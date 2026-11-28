@@ -55,7 +55,7 @@ return baseclass.extend({
 				return;
 			}
 
-			var upToDate = /Уже последняя/.test(text);
+			var upToDate = /Уже последняя|понижение не делаю/.test(text);
 
 			notify(upToDate
 				? 'Установлена последняя версия темы.'
