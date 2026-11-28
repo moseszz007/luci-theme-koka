@@ -102,8 +102,38 @@ ver_newer() {
 	fi
 }
 
+release_lock() {
+	rm -rf "$LOCK" 2>/dev/null
+}
+
+# Замок — каталог с pid внутри. Если прошлый запуск убили (procd, SIGKILL,
+# перезагрузка) каталог остаётся навсегда и все следующие обновления
+# натыкались на «уже идёт обновление». Теперь такой замок распознаётся
+# как осиротевший и забирается.
+take_lock() {
+	if mkdir "$LOCK" 2>/dev/null; then
+		echo $$ > "$LOCK/pid"
+		return 0
+	fi
+
+	_p=""
+
+	if [ -f "$LOCK/pid" ]; then
+		_p=$(cat "$LOCK/pid" 2>/dev/null)
+	fi
+
+	if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null; then
+		return 1
+	fi
+
+	rm -rf "$LOCK"
+	mkdir "$LOCK" 2>/dev/null || return 1
+	echo $$ > "$LOCK/pid"
+
+	return 0
+}
+
 run_update() {
-	trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
 	if command -v apk >/dev/null 2>&1; then
 		MGR="apk"; EXT="apk"
@@ -192,18 +222,28 @@ case "$1" in
 		exit 0
 		;;
 	__run)
-		if ! mkdir "$LOCK" 2>/dev/null; then
+		if ! take_lock; then
 			echo "Уже идёт обновление — смотри лог."
 			echo "$DONE 1"
 			exit 1
 		fi
+
+		# procd убивает процесс при повторном restart: снимаем замок и по
+		# обычному выходу, и по сигналам, иначе обновления блокируются навсегда
+		trap release_lock EXIT
+		trap 'release_lock; exit 143' INT TERM HUP
+
 		run_update
 		;;
 	*)
-		if ! mkdir "$LOCK" 2>/dev/null; then
+		if ! take_lock; then
 			echo "Уже идёт обновление."
 			exit 1
 		fi
+
+		trap release_lock EXIT
+		trap 'release_lock; exit 143' INT TERM HUP
+
 		run_update
 		;;
 esac

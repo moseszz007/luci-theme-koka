@@ -249,6 +249,14 @@
 					]);
 				});
 			})).then(function (rows) {
+				var sig = rows.map(function (r) {
+					return r.textContent;
+				}).join('\u0001');
+
+				if (box.__kokaSig === sig)
+					return;
+
+				box.__kokaSig = sig;
 				box.replaceChildren.apply(box, rows);
 			});
 		});

@@ -14,6 +14,20 @@ const callInet = rpc.declare({ object: 'luci.internet-detector', method: 'InetSt
 
 const PROC_SCRIPT = 'awk \'FNR==1{pid=FILENAME;sub("/proc/","",pid);sub("/stat","",pid);line=$0;p=index(line,"(");q=index(line,")");comm=substr(line,p+1,q-p-1);rest=substr(line,q+2);n=split(rest,a," ");printf "%s\\t%s\\t%s\\t%s\\t%s\\n",pid,a[2],comm,a[12]+a[13],a[22]*4}\' /proc/[0-9]*/stat';
 
+function contentIfChanged(el, content) {
+	const nodes = Array.isArray(content) ? content : [ content ];
+	let html = '';
+
+	for (const n of nodes)
+		html += (n && n.nodeType === 1 ? n.outerHTML : String(n)) + '\u0001';
+
+	if (el.__kokaHtml === html)
+		return;
+
+	el.__kokaHtml = html;
+	dom.content(el, content);
+}
+
 const state = {
 	cpu: null,
 	cpuTotal: 0,
@@ -1125,7 +1139,7 @@ return view.extend({
 			if (!refs.procExpanded)
 				procMore.textContent = 'Ещё';
 
-			dom.content(procBody, list.length ? list.map(function(p) {
+			contentIfChanged(procBody, list.length ? list.map(function(p) {
 				return E('div', { 'class': 'koka-proc-row', 'title': p.cmd || p.name }, [
 					E('span', { 'class': 'koka-proc-name' }, p.name),
 					E('span', { 'class': 'koka-proc-comp' }, [
@@ -1633,7 +1647,7 @@ return view.extend({
 			: 'Нет данных по процессам');
 
 		setText(refs.clientsCount, onlineClients + ' / ' + clients.length);
-		dom.content(refs.clients, clients.length ? clients.slice(0, 7).map(function(client) {
+		contentIfChanged(refs.clients, clients.length ? clients.slice(0, 7).map(function(client) {
 			return E('div', { 'class': 'koka-client' }, [
 				E('span', { 'class': 'koka-dot' + (client.online ? ' on' : '') }),
 				E('div', { 'class': 'koka-client-main' }, [
@@ -1645,7 +1659,7 @@ return view.extend({
 
 		const procs = (data.resources && data.resources.processes) || [];
 
-		dom.content(refs.services, procs.length ? KOKA_SERVICES.map(function(s) {
+		contentIfChanged(refs.services, procs.length ? KOKA_SERVICES.map(function(s) {
 			const matches = procs.filter(function(p) { return s.rx.test(p.name); });
 			const pid = matches.length ? matches[0].pid : null;
 
@@ -1662,7 +1676,7 @@ return view.extend({
 			]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет данных по процессам'));
 
-		dom.content(refs.ports, data.ports.length ? data.ports.map(function(port) {
+		contentIfChanged(refs.ports, data.ports.length ? data.ports.map(function(port) {
 			const wanL2 = wan && wan.getL2Device ? wan.getL2Device() : null;
 			const role = wanL2 && wanL2.getName() === port.name ? 'WAN' : (port.name === 'eth1' ? 'LAN' : '');
 			return E('div', { 'class': 'koka-port' }, [

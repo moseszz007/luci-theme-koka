@@ -140,7 +140,19 @@ return baseclass.extend({
 			started = Date.now();
 			timer = window.setTimeout(poll, 700);
 
-			fs.exec(INIT, [ 'restart' ]).then(function (res) {
+			/* Если лог уже пишется (нет маркера завершения) — обновление идёт.
+			 * Повторный restart убил бы его на середине и оставил замок. */
+			fs.read(LOG).catch(function () { return ''; }).then(function (data) {
+				var text = String(data || '');
+
+				if (/\S/.test(text) && text.indexOf(DONE) < 0)
+					return null;
+
+				return fs.exec(INIT, [ 'restart' ]);
+			}).then(function (res) {
+				if (!res)
+					return;
+
 				if (res.code !== 0)
 					throw new Error(((res.stderr || res.stdout) || 'скрипт не запустился').trim());
 
