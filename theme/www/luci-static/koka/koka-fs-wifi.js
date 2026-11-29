@@ -1025,6 +1025,157 @@
 		});
 	}
 
+	var TOPO_SVG = '<svg class="koka-topo-svg" viewBox="0 0 140 112" aria-hidden="true">' +
+		'<ellipse class="halo" cx="70" cy="68" rx="48" ry="34"/>' +
+		'<g class="ants">' +
+			'<path class="ant" d="M40 60 L27 20"/><path class="ant" d="M54 56 L47 12"/>' +
+			'<path class="ant" d="M86 56 L93 12"/><path class="ant" d="M100 60 L113 20"/>' +
+			'<circle class="tip" cx="27" cy="20" r="2.6"/><circle class="tip" cx="47" cy="12" r="2.6"/>' +
+			'<circle class="tip" cx="93" cy="12" r="2.6"/><circle class="tip" cx="113" cy="20" r="2.6"/>' +
+		'</g>' +
+		'<rect class="body" x="26" y="56" width="88" height="42" rx="12"/>' +
+		'<rect class="trim" x="34" y="62" width="72" height="7" rx="3.5"/>' +
+		'<g class="leds">' +
+			'<circle cx="47" cy="87" r="2.4"/><circle cx="61" cy="87" r="2.4"/>' +
+			'<circle cx="75" cy="87" r="2.4"/><circle cx="89" cy="87" r="2.4"/>' +
+		'</g>' +
+	'</svg>';
+
+	function metricText(re) {
+		var list = [].slice.call(document.querySelectorAll('.koka-hero-metrics .koka-metric'));
+
+		for (var i = 0; i < list.length; i++) {
+			var label = list[i].querySelector('.koka-metric-label');
+			var value = list[i].querySelector('b');
+
+			if (label && re.test((label.textContent || '').trim()))
+				return value ? (value.textContent || '').trim() : '';
+		}
+
+		return '';
+	}
+
+	/* Схема «интернет — роутер — клиенты» в шапке дашборда. */
+	function refreshTopology(topo) {
+		pingLatency('1.1.1.1').then(function (r) {
+			var up = !!(r && r.ok);
+			var wan = metricText(/^WAN IP$/i) || '—';
+			var clientsRaw = metricText(/^Клиент/i) || '';
+			var m = clientsRaw.match(/(\d+)\s*\/\s*(\d+)/);
+			var online = m ? m[1] : (clientsRaw || '0').replace(/[^\d]/g, '');
+			var total = m ? m[2] : online;
+
+			topo.classList.toggle('on', up);
+
+			var status = topo.querySelector('.koka-topo-status');
+
+			if (status) {
+				status.textContent = up ? 'Онлайн' : 'Офлайн';
+				status.setAttribute('data-state', up ? 'ok' : 'bad');
+				status.title = up ? ('пинг ' + Math.round(r.ms || 0) + ' мс') : 'нет ответа от 1.1.1.1';
+			}
+
+			var links = topo.querySelectorAll('.koka-topo-link');
+
+			if (links[0])
+				links[0].setAttribute('data-state', up ? 'on' : 'off');
+
+			if (links[1])
+				links[1].setAttribute('data-state', Number(online) > 0 ? 'on' : 'off');
+
+			var badge = topo.querySelector('[data-topo="clients"]');
+
+			if (badge && badge.textContent !== String(online || 0))
+				badge.textContent = String(online || 0);
+
+			var wanEl = topo.querySelector('[data-topo="wan"]');
+
+			if (wanEl && wanEl.textContent !== wan)
+				wanEl.textContent = wan;
+
+			var sub = topo.querySelector('[data-topo="clients-sub"]');
+
+			if (sub) {
+				var text = total ? ('из ' + total) : (Number(online) ? 'подключены' : 'нет');
+				if (sub.textContent !== text)
+					sub.textContent = text;
+			}
+		}).catch(function () {});
+	}
+
+	function injectTopology() {
+		var hero = document.querySelector('.koka-hero');
+
+		if (!hero)
+			return false;
+
+		if (hero.querySelector('.koka-topo'))
+			return true;
+
+		var topo = E('div', {
+			class: 'koka-topo',
+			role: 'group',
+			'aria-label': 'Схема сети: интернет — роутер — клиенты'
+		});
+
+		var inet = E('a', {
+			class: 'koka-topo-node',
+			href: '/cgi-bin/luci/admin/network/network',
+			title: 'Интернет: состояние подключения'
+		}, [
+			E('span', { class: 'koka-topo-circle' }, E('span', { class: 'koka-ico koka-ico-net' })),
+			E('span', { class: 'koka-topo-label' }, 'Интернет'),
+			E('span', { class: 'koka-topo-sub', 'data-topo': 'wan' }, '—')
+		]);
+
+		var link1 = E('span', { class: 'koka-topo-link', 'data-state': 'off' }, E('i'));
+		var link2 = E('span', { class: 'koka-topo-link dashed', 'data-state': 'off' }, E('i'));
+
+		var svgBox = E('div');
+		svgBox.innerHTML = TOPO_SVG;
+
+		var router = E('div', { class: 'koka-topo-router' }, [
+			svgBox.firstElementChild,
+			E('span', { class: 'koka-topo-status', 'data-state': 'bad' }, 'Офлайн')
+		]);
+
+		var clients = E('a', {
+			class: 'koka-topo-node',
+			href: '/cgi-bin/luci/admin/network/dhcp',
+			title: 'Клиенты: подключённые устройства'
+		}, [
+			E('span', { class: 'koka-topo-circle' }, [
+				E('span', { class: 'koka-ico koka-ico-users' }),
+				E('b', { class: 'koka-topo-badge', 'data-topo': 'clients' }, '0')
+			]),
+			E('span', { class: 'koka-topo-label' }, 'Клиенты'),
+			E('span', { class: 'koka-topo-sub', 'data-topo': 'clients-sub' }, '—')
+		]);
+
+		topo.appendChild(inet);
+		topo.appendChild(link1);
+		topo.appendChild(router);
+		topo.appendChild(link2);
+		topo.appendChild(clients);
+
+		var metrics = hero.querySelector('.koka-hero-metrics');
+		hero.insertBefore(topo, metrics || null);
+
+		refreshTopology(topo);
+
+		(function tick() {
+			window.setTimeout(function () {
+				if (!topo.isConnected)
+					return;
+
+				refreshTopology(topo);
+				tick();
+			}, 10000);
+		})();
+
+		return true;
+	}
+
 	function refresh() {
 			radios().then(function (list) {
 				if (!list.length) {
@@ -1112,6 +1263,7 @@
 			}
 
 			injectInternet();
+			injectTopology();
 			decoratePorts();
 			renderActions();
 			setupHeroTools();
