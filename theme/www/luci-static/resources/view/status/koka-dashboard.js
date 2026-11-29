@@ -630,8 +630,20 @@ function fetchAll() {
 		const fmax = isNaN(fmaxRaw) ? 0 : Math.round(fmaxRaw / 1000);
 		const netStats = parseNetStats(res[15] || '');
 
-		const wan = wans.find(function(n) { return n.getName() === 'wan'; }) || wans[0] || null;
-		const lan = nets.find(function(n) { return n.getName() === 'lan'; }) || null;
+		const wan = wans.find(function(n) { return n.getName() === 'wan'; })
+			|| wans.find(function(n) { return /^(wan|wwan|modem|lte)/.test(n.getName()); })
+			|| wans[0] || null;
+
+		const lan = nets.find(function(n) { return n.getName() === 'lan'; })
+			|| nets.find(function(n) {
+				const d = n.getL3Device ? n.getL3Device() : null;
+				return d && /^br-lan/.test(d.getName());
+			})
+			|| nets.find(function(n) {
+				const d = n.getL3Device ? n.getL3Device() : null;
+				return d && /^br-/.test(d.getName()) && n !== wan;
+			})
+			|| null;
 		const wanDev = wan && wan.getL3Device ? wan.getL3Device() : null;
 		const lanDev = lan && lan.getL3Device ? lan.getL3Device() : null;
 

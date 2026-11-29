@@ -95,6 +95,18 @@
 		catch (e) {}
 	}
 
+	/* ------------------------------------------------ */
+	/* Пустые пункты меню (служебный «Обзор» с title="")
+	 * не должны выглядеть пустой плашкой. */
+	function hideEmptyMenu() {
+		$$('#topmenu > li, #modemenu > li, .fs-sidebar > ul > li').forEach(function (li) {
+			var a = li.querySelector(':scope > a');
+
+			if (a && !a.classList.contains('fs-brand') && !(a.textContent || '').trim())
+				li.style.display = 'none';
+		});
+	}
+
 	/* ---------- меню: aria-current ---------- */
 
 	function markCurrent() {
@@ -730,6 +742,7 @@
 		fixBrand();
 		canonicalDashboardUrl();
 		markCurrent();
+		hideEmptyMenu();
 		quietPoll();
 		leds();
 		decorateTables();

@@ -355,6 +355,13 @@ header.fs-bar {
 #topmenu > li[data-name="vpn"] { --koka-nav-ico: var(--koka-ico-shield-check); }
 #topmenu > li[data-name="docker"] { --koka-nav-ico: var(--koka-ico-container); }
 
+/* Служебная запись «Обзор» (у неё пустой заголовок) на части сборок LuCI
+ * рисуется пустой плашкой в меню — прячем её совсем. */
+#topmenu > li:has(> a[href$="/admin/status/overview"]),
+#modemenu > li:has(> a[href$="/admin/status/overview"]) {
+	display: none !important;
+}
+
 :root[data-layout="top"] #topmenu > li:is([data-name="status"],[data-name="system"],[data-name="services"],[data-name="network"],[data-name="vpn"],[data-name="docker"]) > a > .fs-ico,
 #topmenu > li:is([data-name="status"],[data-name="system"],[data-name="services"],[data-name="network"],[data-name="vpn"],[data-name="docker"]) > a > .fs-ico {
 	display: none !important;
