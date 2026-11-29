@@ -286,16 +286,23 @@
 			read('/sys/class/net/' + name + '/carrier'),
 			read('/sys/class/net/' + name + '/speed'),
 			read('/sys/class/net/' + name + '/statistics/rx_bytes'),
-			read('/sys/class/net/' + name + '/statistics/tx_bytes')
+			read('/sys/class/net/' + name + '/statistics/tx_bytes'),
+			read('/sys/class/net/' + name + '/statistics/rx_errors'),
+			read('/sys/class/net/' + name + '/statistics/tx_errors'),
+			read('/sys/class/net/' + name + '/statistics/rx_dropped'),
+			read('/sys/class/net/' + name + '/statistics/tx_dropped')
 		]).then(function (res) {
 			var speed = parseInt(res[1] || '', 10);
+			var num = function (v) { return parseInt(v || '0', 10) || 0; };
 
 			return {
 				name: name,
 				link: String(res[0] || '').trim() === '1',
 				speed: speed > 0 ? speed : 0,
-				rx: parseInt(res[2] || '0', 10) || 0,
-				tx: parseInt(res[3] || '0', 10) || 0
+				rx: num(res[2]),
+				tx: num(res[3]),
+				errors: num(res[4]) + num(res[5]),
+				drops: num(res[6]) + num(res[7])
 			};
 		});
 	}
@@ -371,13 +378,9 @@
 		native.parentNode.insertBefore(own, native.nextSibling);
 		native.style.display = 'none';
 
-		/* Панель портов «как на корпусе»: заполняет пустое место и сразу показывает,
-		 * какие гнёзда активны. */
-		var panel = E('div', { class: 'koka-portpanel' });
-		own.parentNode.insertBefore(panel, own.nextSibling);
-
 		var signature = '';
 		var last = null;
+		var hist = {};
 
 		function rateStr(v) {
 			v = Math.max(0, Number(v) || 0);
@@ -389,6 +392,31 @@
 				return (v / 1024).toFixed(v < 10240 ? 1 : 0) + ' KB/s';
 
 			return (v / 1048576).toFixed(v < 10485760 ? 1 : 0) + ' MB/s';
+		}
+
+		/* Мини-график скорости порта за последние ~2 минуты. */
+		function spark(p, r) {
+			var arr = (hist[p.name] = (hist[p.name] || []).concat([{ rx: r.rx, tx: r.tx }]).slice(-24));
+			var W = 120, H = 30;
+			var max = 1;
+
+			arr.forEach(function (v) { max = Math.max(max, v.rx, v.tx); });
+
+			function poly(key) {
+				return arr.map(function (v, i) {
+					return (i / Math.max(1, arr.length - 1) * W).toFixed(1) + ',' +
+						(H - 1 - v[key] / max * (H - 2)).toFixed(1);
+				}).join(' ');
+			}
+
+			var box = E('span', { class: 'koka-port-spark' });
+
+			box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+				'<polyline class="rx" fill="none" stroke-width="1.4" points="' + poly('rx') + '"/>' +
+				'<polyline class="tx" fill="none" stroke-width="1.4" points="' + poly('tx') + '"/>' +
+			'</svg>';
+
+			return box;
 		}
 
 		function hideNative() {
@@ -423,7 +451,7 @@
 				});
 
 				var sig = JSON.stringify(ports.map(function (p) {
-					return [ p.name, p.link, p.speed, p.rx, p.tx, p.role, rates[p.name] || 0 ];
+					return [ p.name, p.link, p.speed, p.rx, p.tx, p.role, p.errors, p.drops, rates[p.name] || 0 ];
 				}));
 
 				if (sig === signature)
@@ -433,6 +461,9 @@
 
 				own.replaceChildren.apply(own, ports.map(function (p) {
 					var r = rates[p.name] || { rx: 0, tx: 0 };
+					var errs = (p.errors || p.drops)
+						? (' · ошибки ' + p.errors + ', дропы ' + p.drops)
+						: ' · ошибок нет';
 
 					return E('div', { class: 'koka-port' + (p.link ? '' : ' off') }, [
 						E('span', { class: 'koka-dot' + (p.link ? ' on' : '') }),
@@ -445,17 +476,9 @@
 							E('span', { class: 'koka-port-rates' },
 								p.link ? ('↓ ' + rateStr(r.rx) + '  ↑ ' + rateStr(r.tx)) : ''),
 							E('span', { class: 'koka-port-bytes' },
-								p.link ? ('всего ↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx)) : '')
-						])
-					]);
-				}));
-
-				panel.replaceChildren.apply(panel, ports.map(function (p) {
-					return E('div', { class: 'koka-jack' + (p.link ? ' on' : '') + (p.role === 'WAN' ? ' wan' : '') }, [
-						E('span', { class: 'koka-jack-led' }),
-						E('span', { class: 'koka-ico koka-ico-rj45' }),
-						E('span', { class: 'koka-jack-name' }, p.name),
-						E('span', { class: 'koka-jack-role' }, p.role || '')
+								p.link ? ('всего ↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx) + errs) : '')
+						]),
+						p.link ? spark(p, r) : ''
 					]);
 				}));
 			});
