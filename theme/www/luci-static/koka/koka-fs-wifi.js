@@ -879,55 +879,202 @@
 		return true;
 	}
 
+	/* Каталог страниц для редактора: берём из настоящего меню LuCI, поэтому
+	 * в списке есть и установленные приложения, а не только базовые разделы. */
+	function menuCatalog() {
+		var items = [];
+		var seen = {};
+
+		function push(group, a) {
+			var href = a.getAttribute('href') || '';
+
+			if (href.indexOf('/cgi-bin/luci') !== 0 || seen[href])
+				return;
+
+			seen[href] = 1;
+			items.push({
+				group: group || 'Ещё',
+				label: (a.textContent || '').trim() || href,
+				url: href
+			});
+		}
+
+		var top = document.getElementById('topmenu');
+
+		if (top) {
+			[].slice.call(top.children).forEach(function (li) {
+				var a = li.querySelector(':scope > a');
+				var group = a ? (a.textContent || '').trim() : '';
+
+				if (a)
+					push(group, a);
+
+				[].slice.call(li.querySelectorAll('ul a')).forEach(function (x) {
+					push(group, x);
+				});
+			});
+		}
+
+		var mode = document.getElementById('modemenu');
+
+		if (mode)
+			[].slice.call(mode.querySelectorAll('a')).forEach(function (a) {
+				push('Режим', a);
+			});
+
+		return items;
+	}
+
 	function editHero() {
 		return need('ui').then(function (ui) {
 			var list = (loadHero() || []).map(function (a) {
 				return { label: a.label || '', url: a.url || '', icon: a.icon || 'koka-ico-net' };
 			});
 
-			var body = E('div', { class: 'koka-ae' });
+			var catalog = menuCatalog();
+			var known = {};
+
+			catalog.forEach(function (it) { known[it.url] = it; });
+
+			var body = E('div', { class: 'koka-be' });
+
+			function pageSelect(current) {
+				var sel = E('select', { class: 'cbi-input-select koka-be-page' });
+				var groups = {};
+				var order = [];
+
+				catalog.forEach(function (it) {
+					if (!groups[it.group]) {
+						groups[it.group] = [];
+						order.push(it.group);
+					}
+
+					groups[it.group].push(it);
+				});
+
+				order.forEach(function (g) {
+					sel.appendChild(E('optgroup', { label: g },
+						groups[g].map(function (it) {
+							return E('option', { value: it.url }, it.label);
+						})));
+				});
+
+				sel.appendChild(E('option', { value: '__custom' }, 'Другая ссылка…'));
+				sel.value = known[current] ? current : '__custom';
+
+				return sel;
+			}
 
 			function draw() {
-				var rows = list.map(function (a, i) {
-					var labelInp = E('input', { class: 'cbi-input-text', type: 'text', value: a.label, placeholder: 'Название' });
-					var urlInp = E('input', { class: 'cbi-input-text', type: 'text', value: a.url, placeholder: '/cgi-bin/luci/...' });
-					var iconSel = E('select', { class: 'cbi-select' },
-						ACTION_ICONS.map(function (c) { return E('option', { value: c }, c.replace('koka-ico-', '')); }));
+				var cards = list.map(function (a, i) {
+					var preview = E('span', { class: 'koka-be-preview' }, E('span', { class: 'koka-ico ' + a.icon }));
+					var label = E('input', {
+						class: 'cbi-input-text koka-be-label',
+						type: 'text',
+						value: a.label,
+						placeholder: 'Название кнопки'
+					});
+					var sel = pageSelect(a.url);
+					var custom = E('input', {
+						class: 'cbi-input-text koka-be-url',
+						type: 'text',
+						value: known[a.url] ? '' : a.url,
+						placeholder: '/cgi-bin/luci/...'
+					});
 
-					iconSel.value = a.icon;
+					custom.hidden = !!known[a.url];
 
-					return E('div', { class: 'koka-ae-row' }, [
-						labelInp, urlInp, iconSel,
-						E('button', {
-							class: 'btn cbi-button-remove', type: 'button', click: function (ev) {
+					var icons = E('div', { class: 'koka-be-icons' },
+						ACTION_ICONS.map(function (c) {
+							var b = E('button', {
+								class: 'koka-be-ico' + (c === a.icon ? ' on' : ''),
+								type: 'button',
+								title: ICON_TITLES[c] || c
+							}, E('span', { class: 'koka-ico ' + c }));
+
+							b.addEventListener('click', function (ev) {
 								ev.preventDefault();
-								list.splice(i, 1);
-								draw();
-							}
-						}, '×')
+								a.icon = c;
+								preview.firstChild.className = 'koka-ico ' + c;
+								[].slice.call(icons.children).forEach(function (x) { x.classList.remove('on'); });
+								b.classList.add('on');
+							});
+
+							return b;
+						}));
+
+					label.addEventListener('input', function () { a.label = label.value; });
+
+					sel.addEventListener('change', function () {
+						if (sel.value === '__custom') {
+							custom.hidden = false;
+							a.url = custom.value.trim();
+							custom.focus();
+							return;
+						}
+
+						var prev = known[a.url];
+						var next = known[sel.value];
+
+						custom.hidden = true;
+
+						/* Если название не меняли вручную — подставляем название страницы. */
+						if (next && (!label.value.trim() || (prev && label.value.trim() === prev.label))) {
+							label.value = next.label;
+							a.label = next.label;
+						}
+
+						a.url = sel.value;
+					});
+
+					custom.addEventListener('input', function () { a.url = custom.value.trim(); });
+
+					var del = E('button', { class: 'koka-be-del', type: 'button', title: 'Удалить кнопку' }, '\u2715');
+
+					del.addEventListener('click', function (ev) {
+						ev.preventDefault();
+						list.splice(i, 1);
+						draw();
+					});
+
+					return E('div', { class: 'koka-be-card' }, [
+						E('div', { class: 'koka-be-head' }, [ preview, label, del ]),
+						E('label', { class: 'koka-be-field' }, [
+							E('span', {}, 'Страница'), sel
+						]),
+						custom,
+						E('div', { class: 'koka-be-field' }, [
+							E('span', {}, 'Иконка'), icons
+						])
 					]);
 				});
 
-				body.replaceChildren.apply(body, [
-					E('p', { class: 'cbi-value-description' },
-						'Кнопки в верхнем блоке дашборда. Название, ссылка и иконка из набора темы.'),
-					E('div', {}, rows.length ? rows : [ E('p', { class: 'koka-empty' }, 'Пусто — добавь первую кнопку.') ])
-				]);
+				var add = E('button', { class: 'koka-be-add', type: 'button' }, '+ Добавить кнопку');
+
+				add.addEventListener('click', function (ev) {
+					ev.preventDefault();
+
+					var first = catalog[0];
+
+					list.push({
+						label: first ? first.label : '',
+						url: first ? first.url : '',
+						icon: 'koka-ico-net'
+					});
+
+					draw();
+				});
+
+				body.replaceChildren.apply(body, cards.concat([ add ]));
 			}
 
 			draw();
 
 			ui.showModal('Кнопки верхнего блока', [
+				E('p', { class: 'cbi-value-description' },
+					'Выбери страницу из меню роутера и иконку — ссылку вручную вводить не нужно.'),
 				body,
 				E('div', { class: 'right' }, [
-					E('button', {
-						class: 'btn', type: 'button', click: function (ev) {
-							ev.preventDefault();
-							list.push({ label: '', url: '', icon: 'koka-ico-net' });
-							draw();
-						}
-					}, 'Добавить'),
-					' ',
 					E('button', { class: 'btn cbi-button-negative', type: 'button', click: ui.hideModal }, 'Отмена'),
 					' ',
 					E('button', {
@@ -936,13 +1083,17 @@
 
 							var out = [];
 
-							[].slice.call(body.querySelectorAll('.koka-ae-row')).forEach(function (r) {
-								var f = r.querySelectorAll('input, select');
-								var label = f[0].value.trim();
-								var url = f[1].value.trim();
+							list.forEach(function (a) {
+								var url = (a.url || '').trim();
+								var label = (a.label || '').trim();
 
-								if (label && url)
-									out.push({ label: label, url: url, icon: f[2].value });
+								if (!url)
+									return;
+
+								if (!label)
+									label = (known[url] && known[url].label) || url;
+
+								out.push({ label: label, url: url, icon: a.icon || 'koka-ico-net' });
 							});
 
 							saveHero(out);

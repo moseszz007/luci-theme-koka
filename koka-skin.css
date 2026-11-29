@@ -2603,3 +2603,139 @@ textarea:invalid:focus {
 	flex: 0 0 auto;
 	opacity: .8;
 }
+
+/* ==== Редактор кнопок верхнего блока ==== */
+.koka-be {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: min(560px, 86vw);
+	max-height: 58vh;
+	overflow: auto;
+	padding-right: 4px;
+}
+
+.koka-be-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid var(--fs-border);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--fs-panel) 55%, transparent);
+}
+
+.koka-be-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.koka-be-preview {
+	width: 38px;
+	height: 38px;
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	border: 1px solid color-mix(in srgb, var(--fs-accent) 28%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--fs-accent) 12%, transparent);
+	color: var(--fs-accent);
+}
+
+.koka-be-preview .koka-ico {
+	width: 18px;
+	height: 18px;
+}
+
+.koka-be-label {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.koka-be-del {
+	width: 32px;
+	height: 32px;
+	flex: 0 0 auto;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	border: 1px solid color-mix(in srgb, var(--fs-danger, #f87171) 38%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--fs-danger, #f87171) 12%, transparent);
+	color: var(--fs-danger, #f87171);
+	font-size: 14px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.koka-be-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.koka-be-field > span {
+	font-size: .64rem;
+	font-weight: 600;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--fs-text) 52%, transparent);
+}
+
+.koka-be-icons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.koka-be-ico {
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	border: 1px solid transparent;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--fs-text) 6%, transparent);
+	color: color-mix(in srgb, var(--fs-text) 75%, transparent);
+	cursor: pointer;
+	transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.koka-be-ico .koka-ico {
+	width: 16px;
+	height: 16px;
+}
+
+.koka-be-ico:hover {
+	background: color-mix(in srgb, var(--fs-accent) 12%, transparent);
+	color: var(--fs-text);
+}
+
+.koka-be-ico.on {
+	border-color: var(--fs-accent);
+	background: color-mix(in srgb, var(--fs-accent) 16%, transparent);
+	color: var(--fs-accent);
+}
+
+.koka-be-add {
+	padding: 11px;
+	border: 1px dashed color-mix(in srgb, var(--fs-accent) 38%, transparent);
+	border-radius: 14px;
+	background: transparent;
+	color: var(--fs-accent);
+	font: inherit;
+	font-size: .8rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background .12s ease;
+}
+
+.koka-be-add:hover {
+	background: color-mix(in srgb, var(--fs-accent) 8%, transparent);
+}
+
+.koka-be-url {
+	margin-top: -4px;
+}
