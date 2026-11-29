@@ -1618,3 +1618,14 @@ textarea:invalid:focus {
 		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
 }
 
+/* ==== Заголовки таблиц не липнут ====
+ * Движок делает `th` липкими (`position: sticky; top: 46px`). В таблицах вида
+ * `fs-dt` (Автозапуск и т.п.) шапка при прокрутке наезжала на строки: ячейки
+ * заголовка прозрачны между колонками, и за ними торчали обрезанные кнопки
+ * соседней строки. Пусть шапка уезжает вместе с таблицей. */
+#view .table.fs-dt .tr.table-titles > .th {
+	position: static !important;
+	top: auto !important;
+	z-index: auto !important;
+}
+
