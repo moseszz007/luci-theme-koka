@@ -2749,3 +2749,149 @@ textarea:invalid:focus {
 .koka-be-url {
 	margin-top: -4px;
 }
+
+/* ==== Панель портов и текущие скорости ==== */
+.koka-port-rates {
+	display: block;
+	font-size: .74rem;
+	font-weight: 600;
+	color: var(--fs-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.koka-portpanel {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 14px;
+	padding: 10px 12px;
+	border: 1px dashed color-mix(in srgb, var(--S) 60%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--V) 28%, transparent);
+}
+
+.koka-jack {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 128px;
+	padding: 8px 10px;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent);
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--an) 55%, transparent);
+}
+
+.koka-jack.on {
+	border-color: color-mix(in srgb, var(--O, #34d399) 38%, transparent);
+}
+
+.koka-jack-led {
+	width: 7px;
+	height: 7px;
+	flex: 0 0 auto;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--fs-text) 28%, transparent);
+}
+
+.koka-jack.on .koka-jack-led {
+	background: var(--O, #34d399);
+	box-shadow: 0 0 7px color-mix(in srgb, var(--O, #34d399) 60%, transparent);
+}
+
+.koka-jack .koka-ico {
+	width: 16px;
+	height: 16px;
+	opacity: .8;
+}
+
+.koka-jack-name {
+	font-family: var(--M, ui-monospace);
+	font-size: .72rem;
+	font-weight: 600;
+}
+
+.koka-jack-role {
+	font-size: .6rem;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	color: var(--c);
+}
+
+/* ==== Лёгкая плавность по всей теме ==== */
+@keyframes koka-rise {
+	from { opacity: 0; transform: translateY(6px); }
+	to { opacity: 1; transform: none; }
+}
+
+@keyframes koka-pop {
+	from { opacity: 0; transform: translateY(4px) scale(.985); }
+	to { opacity: 1; transform: none; }
+}
+
+@keyframes koka-dot-breathe {
+	0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--O, #34d399) 10%, transparent); }
+	50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--O, #34d399) 18%, transparent); }
+}
+
+#view .koka-card,
+#view .koka-hero,
+#view .cbi-section {
+	animation: koka-rise .28s ease both;
+}
+
+.koka-card {
+	transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.koka-card:hover {
+	box-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+}
+
+.btn,
+.cbi-button,
+.koka-action,
+.koka-toolbtn,
+.koka-wifi-eye,
+.koka-wifi-qrbtn,
+.koka-service-restart,
+.koka-be-ico {
+	transition: background-color .15s ease, color .15s ease,
+		border-color .15s ease, transform .12s ease, opacity .12s ease;
+}
+
+.btn:active,
+.cbi-button:active,
+.koka-action:active,
+.koka-toolbtn:active {
+	transform: translateY(1px) scale(.99);
+}
+
+.koka-dot.on {
+	animation: koka-dot-breathe 3s ease-in-out infinite;
+}
+
+.koka-hero-menu,
+.koka-menu {
+	animation: koka-pop .14s ease both;
+}
+
+#modal_overlay .modal {
+	animation: koka-pop .18s ease both;
+}
+
+#view a {
+	transition: color .15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#view .koka-card,
+	#view .koka-hero,
+	#view .cbi-section,
+	.koka-dot.on,
+	.koka-hero-menu,
+	.koka-menu,
+	#modal_overlay .modal {
+		animation: none !important;
+	}
+}

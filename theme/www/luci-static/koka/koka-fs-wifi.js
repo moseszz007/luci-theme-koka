@@ -371,7 +371,25 @@
 		native.parentNode.insertBefore(own, native.nextSibling);
 		native.style.display = 'none';
 
+		/* Панель портов «как на корпусе»: заполняет пустое место и сразу показывает,
+		 * какие гнёзда активны. */
+		var panel = E('div', { class: 'koka-portpanel' });
+		own.parentNode.insertBefore(panel, own.nextSibling);
+
 		var signature = '';
+		var last = null;
+
+		function rateStr(v) {
+			v = Math.max(0, Number(v) || 0);
+
+			if (v < 1024)
+				return Math.round(v) + ' B/s';
+
+			if (v < 1024 * 1024)
+				return (v / 1024).toFixed(v < 10240 ? 1 : 0) + ' KB/s';
+
+			return (v / 1048576).toFixed(v < 10485760 ? 1 : 0) + ' MB/s';
+		}
 
 		function hideNative() {
 			if (native.style.display !== 'none')
@@ -383,8 +401,29 @@
 				if (!ports.length)
 					return;
 
+				var now = Date.now();
+				var rates = {};
+
+				if (last) {
+					var dt = Math.max(1, (now - last.t) / 1000);
+
+					ports.forEach(function (p) {
+						rates[p.name] = {
+							rx: Math.max(0, (p.rx - (last.rx[p.name] || p.rx)) / dt),
+							tx: Math.max(0, (p.tx - (last.tx[p.name] || p.tx)) / dt)
+						};
+					});
+				}
+
+				last = { t: now, rx: {}, tx: {} };
+
+				ports.forEach(function (p) {
+					last.rx[p.name] = p.rx;
+					last.tx[p.name] = p.tx;
+				});
+
 				var sig = JSON.stringify(ports.map(function (p) {
-					return [ p.name, p.link, p.speed, p.rx, p.tx, p.role ];
+					return [ p.name, p.link, p.speed, p.rx, p.tx, p.role, rates[p.name] || 0 ];
 				}));
 
 				if (sig === signature)
@@ -393,6 +432,8 @@
 				signature = sig;
 
 				own.replaceChildren.apply(own, ports.map(function (p) {
+					var r = rates[p.name] || { rx: 0, tx: 0 };
+
 					return E('div', { class: 'koka-port' + (p.link ? '' : ' off') }, [
 						E('span', { class: 'koka-dot' + (p.link ? ' on' : '') }),
 						E('span', { class: 'koka-ico koka-ico-rj45' + (p.role === 'WAN' ? ' wan' : '') }),
@@ -401,9 +442,20 @@
 						E('div', { class: 'koka-port-main' }, [
 							E('span', { class: 'koka-port-speed koka-port-chip' },
 								p.link ? (p.speed ? p.speed + ' Mb/s' : 'линк') : 'нет линка'),
+							E('span', { class: 'koka-port-rates' },
+								p.link ? ('↓ ' + rateStr(r.rx) + '  ↑ ' + rateStr(r.tx)) : ''),
 							E('span', { class: 'koka-port-bytes' },
-								p.link ? ('↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx)) : '')
+								p.link ? ('всего ↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx)) : '')
 						])
+					]);
+				}));
+
+				panel.replaceChildren.apply(panel, ports.map(function (p) {
+					return E('div', { class: 'koka-jack' + (p.link ? ' on' : '') + (p.role === 'WAN' ? ' wan' : '') }, [
+						E('span', { class: 'koka-jack-led' }),
+						E('span', { class: 'koka-ico koka-ico-rj45' }),
+						E('span', { class: 'koka-jack-name' }, p.name),
+						E('span', { class: 'koka-jack-role' }, p.role || '')
 					]);
 				}));
 			});
