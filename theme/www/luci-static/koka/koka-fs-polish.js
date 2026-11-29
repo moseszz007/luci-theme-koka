@@ -600,6 +600,10 @@
 				m.remove();
 		});
 
+		/* На странице интерфейсов все действия показываем иконками прямо в строке. */
+		if (document.body.getAttribute('data-page') === 'admin-network-network')
+			return;
+
 		$$('#view .table.fs-dt .tr:not(.table-titles) > .td:last-child, #view .cbi-section-table .tr > .td:last-child')
 			.forEach(function (cell) {
 				if (cell.__kokaMenu)
