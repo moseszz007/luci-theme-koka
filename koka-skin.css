@@ -1569,3 +1569,15 @@ textarea:invalid:focus {
 	border-end-end-radius: 12px;
 }
 
+/* Разделительные линии между строками: тонкая полоска `border-bottom` у каждой
+ * ячейки разрезала подсветку и выглядела грязно. Строку теперь отделяет только
+ * воздух и мягкая подсветка при наведении. */
+#view .cbi-section-table .tr > .td {
+	border-bottom: 0 !important;
+	border-top: 0 !important;
+}
+
+#view .cbi-section-table .tr {
+	border-bottom: 0 !important;
+}
+
