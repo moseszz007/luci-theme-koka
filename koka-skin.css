@@ -1581,3 +1581,31 @@ textarea:invalid:focus {
 	border-bottom: 0 !important;
 }
 
+/* Плавное появление подсветки и тонкая рамка по краю строки.
+ * Без перехода фон включался рывком и при движении курсора между строками
+ * выглядел как мигание; inset-тени дают рамку без сдвига макета (border добавил бы
+ * по 1 px и строка прыгала бы). */
+#view .cbi-section-table .tr > .td {
+	transition: background-color .16s ease, box-shadow .16s ease;
+}
+
+#view .cbi-section-table .tr:not(.placeholder):hover > .td {
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent),
+		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
+}
+
+#view .cbi-section-table .tr:not(.placeholder):hover > .td:first-child {
+	box-shadow:
+		inset 1px 0 0 color-mix(in srgb, var(--fs-accent) 30%, transparent),
+		inset 0 1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent),
+		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
+}
+
+#view .cbi-section-table .tr:not(.placeholder):hover > .td:last-child {
+	box-shadow:
+		inset -1px 0 0 color-mix(in srgb, var(--fs-accent) 30%, transparent),
+		inset 0 1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent),
+		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
+}
+
