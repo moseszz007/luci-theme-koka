@@ -222,6 +222,9 @@ case "$1" in
 		exit 0
 		;;
 	__run)
+		# OpenWrt's default_postinst запускает этот сервис сразу после установки
+		# пакета, пока opkg ещё держит свою блокировку. Даём ему пару секунд.
+		sleep 3
 		if ! take_lock; then
 			echo "Уже идёт обновление — смотри лог."
 			echo "$DONE 1"
