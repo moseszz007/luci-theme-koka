@@ -26,7 +26,7 @@ const SYS_PROBE_SCRIPT = 'T=""; for f in /sys/class/thermal/thermal_zone*/temp /
 
 /* Какие службы вообще есть на этой сборке (иначе карточка пишет «остановлен»
  * про то, что никогда не было установлено). */
-const INIT_PROBE_SCRIPT = 'for s in dnsproxy dnsmasq zapret steer zerotier dropbear uhttpd rpcd; do [ -x /etc/init.d/$s ] && printf "%s " $s; done';
+const INIT_PROBE_SCRIPT = 'for s in dnsproxy dnsmasq zapret steer forkop zerotier dropbear uhttpd rpcd; do [ -x /etc/init.d/$s ] && printf "%s " $s; done';
 
 function contentIfChanged(el, content) {
 	const nodes = Array.isArray(content) ? content : [ content ];
@@ -439,6 +439,7 @@ const KOKA_SERVICES = [
 	{ id: 'dnsmasq', name: 'DNS (dnsmasq)', rx: /^dnsmasq$/, href: 'admin/network/dhcp', restart: 'dnsmasq', init: 'dnsmasq' },
 	{ id: 'zapret', name: 'Zapret', rx: /^nfqws$|^tpws$/, href: 'admin/services/zapret-manager/strategy', restart: 'zapret', init: 'zapret' },
 	{ id: 'steer', name: 'Steer', rx: /^steer/, href: 'admin/services/zapret-manager/steer', restart: 'steer', init: 'steer' },
+	{ id: 'forkop', name: 'Forkop', rx: /^forkop$/, href: 'admin/services/forkop', restart: 'forkop', init: 'forkop' },
 	{ id: 'zerotier', name: 'ZeroTier', rx: /^zerotier/, href: 'admin/network/network', restart: 'zerotier', init: 'zerotier' },
 	{ id: 'ssh', name: 'SSH', rx: /^dropbear$/, href: 'admin/system/admin', init: 'dropbear' },
 	{ id: 'luci', name: 'LuCI', rx: /^uhttpd$|^rpcd$/, href: 'admin/status/overview', init: 'uhttpd' }
