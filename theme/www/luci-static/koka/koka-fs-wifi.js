@@ -1450,7 +1450,10 @@
 	}
 
 	function avatarBg(h) {
-		return 'linear-gradient(135deg, hsl(' + h + ' 70% 55% / .38), hsl(' + ((h + 40) % 360) + ' 70% 45% / .16))';
+		/* Непрозрачный градиент: полупрозрачный давал рваный край круга. */
+		return 'linear-gradient(135deg, ' +
+			'color-mix(in srgb, hsl(' + h + ' 68% 58%) 36%, var(--fs-panel)), ' +
+			'color-mix(in srgb, hsl(' + ((h + 40) % 360) + ' 70% 48%) 18%, var(--fs-panel)))';
 	}
 
 	function avatarFace(node) {
