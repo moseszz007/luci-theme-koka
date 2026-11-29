@@ -100,7 +100,7 @@ html:not([data-palette])[data-darkmode="false"] body {
 
 /* The drifting glow is a constant repaint behind every blurred panel, so it
  * only runs on large screens with a real pointer. Phones and touch devices
- * get the same look, frozen вЂ” that is what keeps scrolling smooth. */
+ * get the same look, frozen — that is what keeps scrolling smooth. */
 @media (min-width: 1024px) and (pointer: fine) {
 	.koka-aurora i { will-change: transform; }
 	.koka-aurora i:nth-child(1) { top: -22%; left: -12%; animation: koka-drift-a 32s ease-in-out infinite alternate; }
@@ -143,16 +143,16 @@ html:not([data-palette])[data-darkmode="false"] body {
 	backdrop-filter: blur(18px) saturate(1.2);
 }
 
-/* РЎС‚РµРєР»Рѕ С€Р°РїРєРё Р¶РёРІС‘С‚ РЅР° РїСЃРµРІРґРѕСЌР»РµРјРµРЅС‚Рµ, Р° РЅРµ РЅР° СЃР°РјРѕРј .fs-sidebar.
- * РџСЂРёС‡РёРЅР°: СЌР»РµРјРµРЅС‚ СЃ backdrop-filter СЃС‚Р°РЅРѕРІРёС‚СЃСЏ В«backdrop rootВ» РґР»СЏ СЃРІРѕРёС…
- * РїРѕС‚РѕРјРєРѕРІ, Рё РІС‹РїР°РґР°СЋС‰РёРµ РјРµРЅСЋ РІРЅСѓС‚СЂРё С€Р°РїРєРё С‚РµСЂСЏР»Рё Р±Р»СЋСЂ (С„РёР»СЊС‚СЂСѓ РїСЂРѕСЃС‚Рѕ
- * РЅРµС‡РµРіРѕ Р±С‹Р»Рѕ СЂР°Р·РјС‹РІР°С‚СЊ). РџСЃРµРІРґРѕСЃР»РѕР№ вЂ” СЃРѕСЃРµРґ РјРµРЅСЋ, Р° РЅРµ РїСЂРµРґРѕРє, РїРѕСЌС‚РѕРјСѓ
- * СЂР°Р±РѕС‚Р°СЋС‚ РѕР±Р° СЃС‚РµРєР»Р°: Рё С€Р°РїРєР°, Рё РјРµРЅСЋ. */
+/* Стекло шапки живёт на псевдоэлементе, а не на самом .fs-sidebar.
+ * Причина: элемент с backdrop-filter становится «backdrop root» для своих
+ * потомков, и выпадающие меню внутри шапки теряли блюр (фильтру просто
+ * нечего было размывать). Псевдослой — сосед меню, а не предок, поэтому
+ * работают оба стекла: и шапка, и меню. */
 .koka-glass .fs-sidebar {
 	background: transparent !important;
-	/* РЁР°РїРєР° РґРѕР»Р¶РЅР° РѕСЃС‚Р°РІР°С‚СЊСЃСЏ Р»РёРїРєРѕР№: РґРІРёР¶РѕРє СЃС‚Р°РІРёС‚ `position: sticky; top: 0`,
-	 * Р° РїСЂРµР¶РЅРёР№ `relative` Р»РѕРјР°Р» СЌС‚Рѕ вЂ” РєРѕРЅС‚РµРЅС‚ СѓРµР·Р¶Р°Р» РІ РїРѕР»РѕСЃСѓ РЅР°Рґ С€Р°РїРєРѕР№, Рё
-	 * Р»РёРїРєРёРµ Р·Р°РіРѕР»РѕРІРєРё С‚Р°Р±Р»РёС† (`top: 46px`) РЅР°РµР·Р¶Р°Р»Рё РЅР° СЃС‚СЂРѕРєРё. */
+	/* Шапка должна оставаться липкой: движок ставит `position: sticky; top: 0`,
+	 * а прежний `relative` ломал это — контент уезжал в полосу над шапкой, и
+	 * липкие заголовки таблиц (`top: 46px`) наезжали на строки. */
 	position: sticky;
 	top: 0;
 	z-index: var(--bF, 50);
@@ -182,11 +182,11 @@ html:not([data-palette])[data-darkmode="false"] body {
 	border-color: rgba(255, 255, 255, .08) !important;
 }
 
-/* Popups: РЅР°СЃС‚РѕСЏС‰РёР№ Р±Р»СЋСЂ РЅР° СЃР°РјРѕРј СЌР»РµРјРµРЅС‚Рµ. РљР»СЋС‡РµРІРѕР№ РјРѕРјРµРЅС‚ вЂ” С‚Р°РєРёРµ
- * СЌР»РµРјРµРЅС‚С‹ РЅРµ РґРѕР»Р¶РЅС‹ Р°РЅРёРјРёСЂРѕРІР°С‚СЊ opacity: Chrome РЅР° РІСЂРµРјСЏ Р°РЅРёРјР°С†РёРё
- * РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚Рё РѕС‚РєР»СЋС‡Р°РµС‚ backdrop-filter, Рё Р±Р»СЋСЂ В«РІРєР»СЋС‡Р°Р»СЃСЏВ» РѕС‚РґРµР»СЊРЅС‹Рј
- * СЃР»РѕРµРј СѓР¶Рµ РїРѕСЃР»Рµ РїРѕСЏРІР»РµРЅРёСЏ РѕРєРЅР°. РџРѕСЏРІР»РµРЅРёРµ вЂ” С‚РѕР»СЊРєРѕ transform (СЃРј.
- * koka-pop-in РЅРёР¶Рµ), С„РёР»СЊС‚СЂ СЂР°Р±РѕС‚Р°РµС‚ СЃ РїРµСЂРІРѕРіРѕ РєР°РґСЂР°. */
+/* Popups: настоящий блюр на самом элементе. Ключевой момент — такие
+ * элементы не должны анимировать opacity: Chrome на время анимации
+ * прозрачности отключает backdrop-filter, и блюр «включался» отдельным
+ * слоем уже после появления окна. Появление — только transform (см.
+ * koka-pop-in ниже), фильтр работает с первого кадра. */
 .koka-glass .modal {
 	background: color-mix(in srgb, var(--an) 78%, transparent) !important;
 	border-color: rgba(255, 255, 255, .12) !important;
@@ -202,8 +202,8 @@ html:not([data-palette])[data-darkmode="false"] body {
 	backdrop-filter: blur(20px) saturate(1.2);
 }
 
-/* РћРІРµСЂР»РµР№ РЅРµ Р°РЅРёРјРёСЂСѓРµРј: РёРЅР°С‡Рµ РјРѕРґР°Р»РєР° РІРЅСѓС‚СЂРё РЅРµРіРѕ РЅРµ РјРѕР¶РµС‚ РїРѕРєР°Р·Р°С‚СЊ Р±Р»СЋСЂ,
- * РїРѕРєР° РЅРµ Р·Р°РєРѕРЅС‡РёС‚СЃСЏ fade РѕРІРµСЂР»РµСЏ. */
+/* Оверлей не анимируем: иначе модалка внутри него не может показать блюр,
+ * пока не закончится fade оверлея. */
 .koka-glass #modal_overlay {
 	background: rgba(3, 7, 18, .55) !important;
 	transition: none !important;
@@ -253,8 +253,8 @@ html:not([data-palette])[data-darkmode="false"] body {
 		var(--an) 55%) !important;
 }
 
-/* Р—Р°РіРѕР»РѕРІРєРё СЃС‚СЂР°РЅРёС†, РєРѕС‚РѕСЂС‹Рµ LuCI СЂРёСЃСѓРµС‚ РІРЅРµ .cbi-map (РЅР°РїСЂРёРјРµСЂ, В«РђРІС‚РѕР·Р°РїСѓСЃРєВ»):
- * С‚Р° Р¶Рµ Р°РєС†РµРЅС‚РЅР°СЏ РєР°СЂС‚РѕС‡РєР°, РёРЅР°С‡Рµ Р·Р°РіРѕР»РѕРІРѕРє РІРёСЃРµР» РіРѕР»С‹Рј С‚РµРєСЃС‚РѕРј. */
+/* Заголовки страниц, которые LuCI рисует вне .cbi-map (например, «Автозапуск»):
+ * та же акцентная карточка, иначе заголовок висел голым текстом. */
 #view > h2:first-child,
 #view > div > h2:first-child {
 	margin: 0 0 14px !important;
@@ -526,8 +526,8 @@ button.cbi-button-reset::before {
 	z-index: 860 !important;
 }
 
-/* Р’С‹РїР°РґР°СЋС‰РёРµ РјРµРЅСЋ: Р±Р»СЋСЂ РЅР° СЃР°РјРѕР№ РїР°РЅРµР»Рё, Р±РµР· РѕС‚РґРµР»СЊРЅРѕРіРѕ СЃР»РѕСЏ-В«РјРѕСЂРѕР·РёР»РєРёВ»,
- * РєРѕС‚РѕСЂС‹Р№ СЂР°РЅСЊС€Рµ РїРѕРґРєР»СЋС‡Р°Р»СЃСЏ С‡РµСЂРµР· opacity СѓР¶Рµ РїРѕСЃР»Рµ РїРѕСЏРІР»РµРЅРёСЏ РјРµРЅСЋ. */
+/* Выпадающие меню: блюр на самой панели, без отдельного слоя-«морозилки»,
+ * который раньше подключался через opacity уже после появления меню. */
 .koka-glass .fs-sidebar ul.nav ul,
 .koka-glass #topmenu ul {
 	background: color-mix(in srgb, var(--an) 78%, transparent) !important;
@@ -812,11 +812,11 @@ textarea:invalid:focus {
 		0 0 20px color-mix(in srgb, var(--fs-danger) 45%, transparent) !important;
 }
 
-/* ==== Р’СЃС‚СЂРѕРµРЅРЅС‹Рµ SVG-СѓР·РѕСЂС‹ С„РѕРЅР° ====
- * РЎР»РѕР№ СЂРёСЃСѓРµС‚СЃСЏ РїСЃРµРІРґРѕСЌР»РµРјРµРЅС‚РѕРј body, РїРѕСЌС‚РѕРјСѓ РЅРµ СѓС‡Р°СЃС‚РІСѓРµС‚ РІ СЂР°СЃРєР»Р°РґРєРµ,
- * РЅРµ РїРµСЂРµС…РІР°С‚С‹РІР°РµС‚ СЃРѕР±С‹С‚РёСЏ Рё РЅРµ РґРѕР±Р°РІР»СЏРµС‚ РїРµСЂРµСЂРёСЃРѕРІРѕРє РїСЂРё СЃРєСЂРѕР»Р»Рµ
- * (position: fixed + РїСЂРѕСЃС‚РѕР№ РїРѕРІС‚РѕСЂСЏРµРјС‹Р№ SVG ~1 РљР‘).
- * Р’С‹Р±РѕСЂ С…СЂР°РЅРёС‚СЃСЏ РІ UCI Рё СЂРµРЅРґРµСЂРёС‚СЃСЏ РІ data-bg РµС‰С‘ РґРѕ РїРµСЂРІРѕР№ РѕС‚СЂРёСЃРѕРІРєРё. */
+/* ==== Встроенные SVG-узоры фона ====
+ * Слой рисуется псевдоэлементом body, поэтому не участвует в раскладке,
+ * не перехватывает события и не добавляет перерисовок при скролле
+ * (position: fixed + простой повторяемый SVG ~1 КБ).
+ * Выбор хранится в UCI и рендерится в data-bg ещё до первой отрисовки. */
 :root[data-bg][data-bg] body {
 	background: transparent !important;
 }
@@ -872,7 +872,7 @@ textarea:invalid:focus {
 	--koka-bg-op: 1;
 }
 
-/* ==== РљРЅРѕРїРєРё-РёРєРѕРЅРєРё В«РћР±РЅРѕРІРёС‚СЊВ» Рё В«РќР°СЃС‚СЂРѕРёС‚СЊВ» РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР° ==== */
+/* ==== Кнопки-иконки «Обновить» и «Настроить» в шапке дашборда ==== */
 .koka-tools {
 	display: inline-flex;
 	align-items: center;
@@ -915,7 +915,7 @@ textarea:invalid:focus {
 	filter: brightness(1.08);
 }
 
-/* ==== Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Рµ РёРєРѕРЅРєРё РґР»СЏ РєРЅРѕРїРѕРє ==== */
+/* ==== Дополнительные иконки для кнопок ==== */
 .koka-ico-lock {
 	-webkit-mask-image: var(--kd-lock);
 	mask-image: var(--kd-lock);
@@ -950,7 +950,7 @@ textarea:invalid:focus {
 	--kd-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10.5' width='16' height='9.5' rx='2.4'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E");
 }
 
-/* ==== РљРЅРѕРїРєРё РІРµСЂС…РЅРµРіРѕ Р±Р»РѕРєР°: СЃРІРѕР№ СЃРїРёСЃРѕРє + С€РµСЃС‚РµСЂС‘РЅРєР° ==== */
+/* ==== Кнопки верхнего блока: свой список + шестерёнка ==== */
 .koka-hero-list {
 	display: flex;
 	flex-wrap: wrap;
@@ -965,7 +965,7 @@ textarea:invalid:focus {
 	align-items: center;
 }
 
-/* ==== РќР°СЃС‚СЂРѕР№РєР° РєРЅРѕРїРѕРє В«Р‘С‹СЃС‚СЂС‹Рµ РґРµР№СЃС‚РІРёСЏВ» ==== */
+/* ==== Настройка кнопок «Быстрые действия» ==== */
 .koka-actions-edit {
 	margin-inline-start: auto;
 	width: 26px;
@@ -1005,7 +1005,7 @@ textarea:invalid:focus {
 	min-height: 34px;
 }
 
-/* ==== РРєРѕРЅРєР° Wi-Fi (РґР»СЏ РєР°СЂС‚РѕС‡РєРё Р±С‹СЃС‚СЂС‹С… РЅР°СЃС‚СЂРѕРµРє) ==== */
+/* ==== Иконка Wi-Fi (для карточки быстрых настроек) ==== */
 .koka-ico-wifi {
 	-webkit-mask-image: var(--kd-wifi);
 	mask-image: var(--kd-wifi);
@@ -1015,7 +1015,7 @@ textarea:invalid:focus {
 	--kd-wifi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2.6 8.4a15 15 0 0 1 18.8 0'/%3E%3Cpath d='M5.7 12.2a10 10 0 0 1 12.6 0'/%3E%3Cpath d='M8.8 15.9a5 5 0 0 1 6.4 0'/%3E%3Ccircle cx='12' cy='19.3' r='1.3' fill='black' stroke='none'/%3E%3C/svg%3E");
 }
 
-/* ==== РРєРѕРЅРєР° RJ-45 РґР»СЏ РєР°СЂС‚РѕС‡РєРё В«РџРѕСЂС‚С‹В» ==== */
+/* ==== Иконка RJ-45 для карточки «Порты» ==== */
 .koka-ico-rj45 {
 	-webkit-mask-image: var(--kd-rj45);
 	mask-image: var(--kd-rj45);
@@ -1034,7 +1034,7 @@ textarea:invalid:focus {
 	--kd-rj45: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v3.5H9z'/%3E%3Cpath d='M6 6.5h12v10a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-10Z'/%3E%3Cpath d='M9.6 10.5v3.5M12 10.5v3.5M14.4 10.5v3.5'/%3E%3C/svg%3E");
 }
 
-/* ==== РРЅРґРёРєР°С‚РѕСЂС‹ РґРµС‚РµРєС‚РѕСЂР° РЅР° РґР°С€Р±РѕСЂРґРµ ==== */
+/* ==== Индикаторы детектора на дашборде ==== */
 .koka-net-extra {
 	margin: 0 0 12px;
 	padding: 0 0 12px;
@@ -1139,7 +1139,7 @@ textarea:invalid:focus {
 	color: var(--O, #15803d);
 }
 
-/* ==== Р‘Р»РѕРє Wi-Fi РЅР° РґР°С€Р±РѕСЂРґРµ ==== */
+/* ==== Блок Wi-Fi на дашборде ==== */
 .koka-wifi-row {
 	display: flex;
 	align-items: center;
@@ -1224,10 +1224,10 @@ textarea:invalid:focus {
 	display: none !important;
 }
 
-/* ==== РЎС‚СЂР°РЅРёС†Р° РІС…РѕРґР° (sysauth) ====
- * РљР°СЂС‚РѕС‡РєР° РІ СЃС‚РµРєР»СЏРЅРЅРѕРј СЃС‚РёР»Рµ С‚РµРјС‹: Р»РѕРіРѕС‚РёРї, С…РѕСЃС‚, РїРѕР»СЏ СЃ РёРєРѕРЅРєР°РјРё,
- * РєРЅРѕРїРєР° РЅР° РІСЃСЋ С€РёСЂРёРЅСѓ. Р‘Р»СЋСЂ вЂ” РЅР° СЃР°РјРѕР№ РєР°СЂС‚РѕС‡РєРµ, Р°РЅРёРјР°С†РёСЏ С‚РѕР»СЊРєРѕ transform,
- * С‡С‚РѕР±С‹ С„РёР»СЊС‚СЂ РЅРµ В«РІРєР»СЋС‡Р°Р»СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рј СЃР»РѕРµРјВ». */
+/* ==== Страница входа (sysauth) ====
+ * Карточка в стеклянном стиле темы: логотип, хост, поля с иконками,
+ * кнопка на всю ширину. Блюр — на самой карточке, анимация только transform,
+ * чтобы фильтр не «включался отдельным слоем». */
 .koka-login {
 	min-height: 100svh;
 	display: flex;
@@ -1401,7 +1401,7 @@ textarea:invalid:focus {
 	border-radius: 12px;
 }
 
-/* РљРЅРѕРїРєР° РІС…РѕРґР° вЂ” Р°РєС†РµРЅС‚РЅС‹Р№ РіСЂР°РґРёРµРЅС‚ С‚РµРјС‹, Р±РµР· В«РіР°Р»РѕС‡РєРёВ» РѕС‚ .cbi-button-apply */
+/* Кнопка входа — акцентный градиент темы, без «галочки» от .cbi-button-apply */
 .koka-login-submit.cbi-button-apply {
 	background-image: linear-gradient(135deg, var(--a), #a78bfa) !important;
 	border-color: transparent !important;
@@ -1455,7 +1455,7 @@ textarea:invalid:focus {
 	}
 }
 
-/* Р›РѕРі РѕР±РЅРѕРІР»РµРЅРёСЏ С‚РµРјС‹ (РЎРёСЃС‚РµРјР° -> Koka -> РћР±РЅРѕРІР»РµРЅРёРµ). */
+/* Лог обновления темы (Система -> Koka -> Обновление). */
 .fs-ap-out {
 	margin-top: 12px;
 	padding: 10px 12px;
@@ -1484,8 +1484,8 @@ textarea:invalid:focus {
 }
 
 /* ==== Popups enter as one piece ====
- * РўРѕР»СЊРєРѕ transform: opacity-Р°РЅРёРјР°С†РёСЏ РІС‹РєР»СЋС‡Р°РµС‚ backdrop-filter Сѓ РїРѕС‚РѕРјРєРѕРІ
- * (Рё Сѓ СЃР°РјРѕРіРѕ СЌР»РµРјРµРЅС‚Р°), РёР·-Р·Р° С‡РµРіРѕ Р±Р»СЋСЂ РїРѕСЏРІР»СЏР»СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рј СЃР»РѕРµРј. */
+ * Только transform: opacity-анимация выключает backdrop-filter у потомков
+ * (и у самого элемента), из-за чего блюр появлялся отдельным слоем. */
 @keyframes koka-pop-in {
 	from { transform: translateY(-4px) scale(.995); }
 	to   { transform: translateY(0) scale(1); }
@@ -1510,9 +1510,9 @@ textarea:invalid:focus {
 		background-attachment: scroll !important;
 	}
 
-	/* РљР°СЂС‚РѕС‡РєРё вЂ” РїР»РѕС‚РЅС‹Рµ: РёРјРµРЅРЅРѕ РѕРЅРё РїРµСЂРµСЃРѕР±РёСЂР°СЋС‚ Р±Р»СЋСЂ РЅР° РєР°Р¶РґРѕРј РєР°РґСЂРµ
-	 * СЃРєСЂРѕР»Р»Р°. РЎС‚РµРєР»Рѕ РѕСЃС‚Р°РІР»СЏРµРј С‚РѕР»СЊРєРѕ С‚Р°Рј, РіРґРµ РѕРЅРѕ СЃС‚Р°С‚РёС‡РЅРѕ Рё РјР°Р»Гі:
-	 * С€Р°РїРєР°, РІС‹РїР°РґР°С€РєРё Рё РјРѕРґР°Р»РєРё. */
+	/* Карточки — плотные: именно они пересобирают блюр на каждом кадре
+	 * скролла. Стекло оставляем только там, где оно статично и малó:
+	 * шапка, выпадашки и модалки. */
 	.koka-glass #view .cbi-section,
 	.koka-glass .fs-ap-card,
 	.koka-glass .fs-sidebar,
@@ -1523,9 +1523,9 @@ textarea:invalid:focus {
 		backdrop-filter: none !important;
 	}
 
-	/* Р’ РІРµСЂС…РЅРµР№ СЂР°СЃРєР»Р°РґРєРµ С€Р°РїРєР° вЂ” СЌС‚Рѕ .fs-sidebar; РІ Р±РѕРєРѕРІРѕР№ (РїР»Р°РЅС€РµС‚) вЂ”
-	 * РІС‹СЃРѕРєР°СЏ РєРѕР»РѕРЅРєР°, РµС‘ РЅРµ Р±Р»СЋСЂРёРј. Р‘Р»СЋСЂ С€Р°РїРєРё вЂ” С‚РѕР»СЊРєРѕ РЅР° РїСЃРµРІРґРѕСЃР»РѕРµ,
-	 * РёРЅР°С‡Рµ РјРµРЅСЋ РІРЅСѓС‚СЂРё РЅРµС‘ СЃРЅРѕРІР° РѕСЃС‚Р°РЅСѓС‚СЃСЏ Р±РµР· Р±Р»СЋСЂР°. */
+	/* В верхней раскладке шапка — это .fs-sidebar; в боковой (планшет) —
+	 * высокая колонка, её не блюрим. Блюр шапки — только на псевдослое,
+	 * иначе меню внутри неё снова останутся без блюра. */
 	.koka-glass[data-layout="top"] .fs-sidebar::before,
 	.koka-glass[data-narrow] .fs-sidebar::before,
 	.koka-glass .fs-bar::before,
@@ -1569,11 +1569,11 @@ textarea:invalid:focus {
 	}
 }
 
-/* ==== РќР°РІРµРґРµРЅРёРµ РЅР° СЃС‚СЂРѕРєРё С‚Р°Р±Р»РёС† ====
- * Р”РІРёР¶РѕРє РєСЂР°СЃРёС‚ РЅР°РІРµРґС‘РЅРЅСѓСЋ СЃС‚СЂРѕРєСѓ РїРѕ СЏС‡РµР№РєР°Рј (`background: var(--i)` РЅР° РєР°Р¶РґРѕРј .td):
- * РїРѕР»СѓС‡Р°СЋС‚СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рµ С‚С‘РјРЅС‹Рµ РїР»Р°С€РєРё СЃ С‰РµР»СЏРјРё РјРµР¶РґСѓ РЅРёРјРё, Рё РїСЂРё РґРІРёР¶РµРЅРёРё РјС‹С€Рё РѕРЅРё
- * РІС‹РіР»СЏРґСЏС‚ РјРёРіР°СЋС‰РёРјРё. РљСЂР°СЃРёРј СЏС‡РµР№РєРё РѕРґРЅРёРј РјСЏРіРєРёРј СЃР»РѕРµРј Рё СЃРєСЂСѓРіР»СЏРµРј С‚РѕР»СЊРєРѕ РІРЅРµС€РЅРёРµ
- * СѓРіР»С‹ СЃС‚СЂРѕРєРё вЂ” Сѓ `<tr>` (display: table-row) СЂР°РґРёСѓСЃ РЅРµ СЂРёСЃСѓРµС‚СЃСЏ РІРѕРѕР±С‰Рµ. */
+/* ==== Наведение на строки таблиц ====
+ * Движок красит наведённую строку по ячейкам (`background: var(--i)` на каждом .td):
+ * получаются отдельные тёмные плашки с щелями между ними, и при движении мыши они
+ * выглядят мигающими. Красим ячейки одним мягким слоем и скругляем только внешние
+ * углы строки — у `<tr>` (display: table-row) радиус не рисуется вообще. */
 #view .cbi-section-table .tr:not(.placeholder):hover > .td,
 #view .cbi-section-table .tr:not(.placeholder):hover > .th,
 #view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover > .td {
@@ -1595,9 +1595,9 @@ textarea:invalid:focus {
 	border-end-end-radius: 12px;
 }
 
-/* Р Р°Р·РґРµР»РёС‚РµР»СЊРЅС‹Рµ Р»РёРЅРёРё РјРµР¶РґСѓ СЃС‚СЂРѕРєР°РјРё: С‚РѕРЅРєР°СЏ РїРѕР»РѕСЃРєР° `border-bottom` Сѓ РєР°Р¶РґРѕР№
- * СЏС‡РµР№РєРё СЂР°Р·СЂРµР·Р°Р»Р° РїРѕРґСЃРІРµС‚РєСѓ Рё РІС‹РіР»СЏРґРµР»Р° РіСЂСЏР·РЅРѕ. РЎС‚СЂРѕРєСѓ С‚РµРїРµСЂСЊ РѕС‚РґРµР»СЏРµС‚ С‚РѕР»СЊРєРѕ
- * РІРѕР·РґСѓС… Рё РјСЏРіРєР°СЏ РїРѕРґСЃРІРµС‚РєР° РїСЂРё РЅР°РІРµРґРµРЅРёРё. */
+/* Разделительные линии между строками: тонкая полоска `border-bottom` у каждой
+ * ячейки разрезала подсветку и выглядела грязно. Строку теперь отделяет только
+ * воздух и мягкая подсветка при наведении. */
 #view .cbi-section-table .tr > .td {
 	border-bottom: 0 !important;
 	border-top: 0 !important;
@@ -1607,10 +1607,10 @@ textarea:invalid:focus {
 	border-bottom: 0 !important;
 }
 
-/* РџР»Р°РІРЅРѕРµ РїРѕСЏРІР»РµРЅРёРµ РїРѕРґСЃРІРµС‚РєРё Рё С‚РѕРЅРєР°СЏ СЂР°РјРєР° РїРѕ РєСЂР°СЋ СЃС‚СЂРѕРєРё.
- * Р‘РµР· РїРµСЂРµС…РѕРґР° С„РѕРЅ РІРєР»СЋС‡Р°Р»СЃСЏ СЂС‹РІРєРѕРј Рё РїСЂРё РґРІРёР¶РµРЅРёРё РєСѓСЂСЃРѕСЂР° РјРµР¶РґСѓ СЃС‚СЂРѕРєР°РјРё
- * РІС‹РіР»СЏРґРµР» РєР°Рє РјРёРіР°РЅРёРµ; inset-С‚РµРЅРё РґР°СЋС‚ СЂР°РјРєСѓ Р±РµР· СЃРґРІРёРіР° РјР°РєРµС‚Р° (border РґРѕР±Р°РІРёР» Р±С‹
- * РїРѕ 1 px Рё СЃС‚СЂРѕРєР° РїСЂС‹РіР°Р»Р° Р±С‹). */
+/* Плавное появление подсветки и тонкая рамка по краю строки.
+ * Без перехода фон включался рывком и при движении курсора между строками
+ * выглядел как мигание; inset-тени дают рамку без сдвига макета (border добавил бы
+ * по 1 px и строка прыгала бы). */
 #view .cbi-section-table .tr > .td {
 	transition: background-color .16s ease, box-shadow .16s ease;
 }
@@ -1635,22 +1635,22 @@ textarea:invalid:focus {
 		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
 }
 
-/* ==== Р—Р°РіРѕР»РѕРІРєРё С‚Р°Р±Р»РёС† РЅРµ Р»РёРїРЅСѓС‚ ====
- * Р”РІРёР¶РѕРє РґРµР»Р°РµС‚ `th` Р»РёРїРєРёРјРё (`position: sticky; top: 46px`). Р’ С‚Р°Р±Р»РёС†Р°С… РІРёРґР°
- * `fs-dt` (РђРІС‚РѕР·Р°РїСѓСЃРє Рё С‚.Рї.) С€Р°РїРєР° РїСЂРё РїСЂРѕРєСЂСѓС‚РєРµ РЅР°РµР·Р¶Р°Р»Р° РЅР° СЃС‚СЂРѕРєРё: СЏС‡РµР№РєРё
- * Р·Р°РіРѕР»РѕРІРєР° РїСЂРѕР·СЂР°С‡РЅС‹ РјРµР¶РґСѓ РєРѕР»РѕРЅРєР°РјРё, Рё Р·Р° РЅРёРјРё С‚РѕСЂС‡Р°Р»Рё РѕР±СЂРµР·Р°РЅРЅС‹Рµ РєРЅРѕРїРєРё
- * СЃРѕСЃРµРґРЅРµР№ СЃС‚СЂРѕРєРё. РџСѓСЃС‚СЊ С€Р°РїРєР° СѓРµР·Р¶Р°РµС‚ РІРјРµСЃС‚Рµ СЃ С‚Р°Р±Р»РёС†РµР№. */
+/* ==== Заголовки таблиц не липнут ====
+ * Движок делает `th` липкими (`position: sticky; top: 46px`). В таблицах вида
+ * `fs-dt` (Автозапуск и т.п.) шапка при прокрутке наезжала на строки: ячейки
+ * заголовка прозрачны между колонками, и за ними торчали обрезанные кнопки
+ * соседней строки. Пусть шапка уезжает вместе с таблицей. */
 #view .table.fs-dt .tr.table-titles > .th {
 	position: static !important;
 	top: auto !important;
 	z-index: auto !important;
 }
 
-/* ==== РџРѕР»РёСЂРѕРІРєР° РёРЅС‚РµСЂС„РµР№СЃР° ====
- * РўРёС…РёРµ РёРЅРґРёРєР°С‚РѕСЂС‹, СЃРєРµР»РµС‚РѕРЅС‹, С„РёР»СЊС‚СЂ РґР»РёРЅРЅС‹С… С‚Р°Р±Р»РёС†, РїР»Р°РІР°СЋС‰Р°СЏ РїР°РЅРµР»СЊ
- * СЃРѕС…СЂР°РЅРµРЅРёСЏ, С‡РёСЃР»РѕРІС‹Рµ РєРѕР»РѕРЅРєРё, РєР°СЂС‚РѕС‡РєРё РЅР° С‚РµР»РµС„РѕРЅРµ, РєРѕРјРїР°РєС‚РЅС‹Р№ РґР°С€Р±РѕСЂРґ. */
+/* ==== Полировка интерфейса ====
+ * Тихие индикаторы, скелетоны, фильтр длинных таблиц, плавающая панель
+ * сохранения, числовые колонки, карточки на телефоне, компактный дашборд. */
 
-/* РњРµРЅСЊС€Рµ РґРІРёР¶РµРЅРёСЏ вЂ” С‚РµРј, РєС‚Рѕ РїСЂРѕСЃРёР» РІ СЃРёСЃС‚РµРјРµ В«СѓРјРµРЅСЊС€РёС‚СЊ Р°РЅРёРјР°С†РёСЋВ». */
+/* Меньше движения — тем, кто просил в системе «уменьшить анимацию». */
 @media (prefers-reduced-motion: reduce) {
 	.koka-aurora i,
 	.koka-card,
@@ -1666,7 +1666,7 @@ textarea:invalid:focus {
 	}
 }
 
-/* РЎРєРµР»РµС‚РѕРЅ РІРјРµСЃС‚Рѕ РіРѕР»РѕРіРѕ В«Р—Р°РіСЂСѓР·РєР° СЃС‚СЂР°РЅРёС†С‹вЂ¦В»: СЃРїРёРЅРЅРµСЂ + РїРѕР»РѕСЃРєР°. */
+/* Скелетон вместо голого «Загрузка страницы…»: спиннер + полоска. */
 #view .spinning {
 	display: flex;
 	align-items: center;
@@ -1709,13 +1709,13 @@ textarea:invalid:focus {
 	100% { background-position: -200% 0; }
 }
 
-/* РРЅРґРёРєР°С‚РѕСЂ РѕРїСЂРѕСЃР° СѓР±РёСЂР°РµРј СЃРѕРІСЃРµРј: РІ С€Р°РїРєРµ РѕРЅ С‚РѕР»СЊРєРѕ РјРµС€Р°Р».
- * РўРµРєСЃС‚ В«РћР±РЅРѕРІР»СЏРµС‚СЃСЏВ» РЅР° РІСЂРµРјСЏ РѕРїСЂРѕСЃР° РѕСЃС‚Р°С‘С‚СЃСЏ РґРѕСЃС‚СѓРїРµРЅ СЃРєСЂРёРЅСЂРёРґРµСЂСѓ. */
+/* Индикатор опроса убираем совсем: в шапке он только мешал.
+ * Текст «Обновляется» на время опроса остаётся доступен скринридеру. */
 .koka-poll {
 	display: none !important;
 }
 
-/* Р§РёСЃР»РѕРІС‹Рµ РєРѕР»РѕРЅРєРё: СЂРѕРІРЅС‹Рµ С†РёС„СЂС‹ Рё РІС‹СЂР°РІРЅРёРІР°РЅРёРµ РїРѕ РїСЂР°РІРѕРјСѓ РєСЂР°СЋ. */
+/* Числовые колонки: ровные цифры и выравнивание по правому краю. */
 #view .koka-num,
 #view .table .td,
 #view .table .th {
@@ -1726,7 +1726,7 @@ textarea:invalid:focus {
 	text-align: right;
 }
 
-/* Р¤РёР»СЊС‚СЂ РїРѕ СЃС‚СЂРѕРєР°Рј РґР»СЏ РґР»РёРЅРЅС‹С… С‚Р°Р±Р»РёС†. */
+/* Фильтр по строкам для длинных таблиц. */
 .koka-filter {
 	display: flex;
 	align-items: center;
@@ -1745,7 +1745,7 @@ textarea:invalid:focus {
 	color: color-mix(in srgb, var(--fs-text) 60%, transparent);
 }
 
-/* РџР»Р°РІР°СЋС‰Р°СЏ РїР°РЅРµР»СЊ В«РµСЃС‚СЊ РЅРµСЃРѕС…СЂР°РЅС‘РЅРЅС‹Рµ РёР·РјРµРЅРµРЅРёСЏВ». */
+/* Плавающая панель «есть несохранённые изменения». */
 .koka-dirtybar {
 	position: fixed;
 	left: 50%;
@@ -1789,10 +1789,10 @@ textarea:invalid:focus {
 	}
 }
 
-/* Р”РµР№СЃС‚РІРёСЏ РІ СЃС‚СЂРѕРєРµ РІРёРґРЅС‹ РІСЃРµРіРґР°: РїСЂСЏС‚Р°С‚СЊ РєРЅРѕРїРєРё РґРѕ РЅР°РІРµРґРµРЅРёСЏ РѕРєР°Р·Р°Р»РѕСЃСЊ
- * РЅРµСѓРґРѕР±РЅРѕ вЂ” С‡РµР»РѕРІРµРє РёС‰РµС‚ В«Р—Р°РїСѓСЃС‚РёС‚СЊВ» Рё РЅРµ РЅР°С…РѕРґРёС‚. */
+/* Действия в строке видны всегда: прятать кнопки до наведения оказалось
+ * неудобно — человек ищет «Запустить» и не находит. */
 
-/* РџСѓСЃС‚С‹Рµ С‚Р°Р±Р»РёС†С‹: СЃРїРѕРєРѕР№РЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РїРѕ С†РµРЅС‚СЂСѓ. */
+/* Пустые таблицы: спокойное сообщение по центру. */
 #view .table .tr.placeholder .td,
 #view .table .tr.placeholder .th {
 	padding: 28px 14px;
@@ -1802,7 +1802,7 @@ textarea:invalid:focus {
 	color: color-mix(in srgb, var(--fs-text) 55%, transparent);
 }
 
-/* РўРµР»РµС„РѕРЅ: С‚Р°Р±Р»РёС†С‹ РїСЂРµРІСЂР°С‰Р°СЋС‚СЃСЏ РІ РєР°СЂС‚РѕС‡РєРё (LuCI РєР»Р°РґС‘С‚ РїРѕРґРїРёСЃРё РІ data-title). */
+/* Телефон: таблицы превращаются в карточки (LuCI кладёт подписи в data-title). */
 @media (max-width: 720px) {
 	#view .table.fs-dt,
 	#view .table.fs-dt > tbody,
@@ -1841,7 +1841,7 @@ textarea:invalid:focus {
 	}
 }
 
-/* РљРѕРјРїР°РєС‚РЅС‹Р№ РґР°С€Р±РѕСЂРґ. */
+/* Компактный дашборд. */
 [data-koka-compact="1"] .koka-grid {
 	gap: 10px !important;
 }
@@ -1862,13 +1862,13 @@ textarea:invalid:focus {
 	padding: 4px 0 !important;
 }
 
-/* РљР°СЂС‚РѕС‡РєР° СЃ РїСЂРѕР±Р»РµРјРѕР№: С‚РѕРЅРєР°СЏ РєСЂР°СЃРЅР°СЏ СЂР°РјРєР°. */
+/* Карточка с проблемой: тонкая красная рамка. */
 .koka-card:has(.koka-net-pill.bad),
 .koka-card:has(.koka-pill.bad) {
 	border-color: color-mix(in srgb, var(--fs-danger) 40%, transparent) !important;
 }
 
-/* Р—РЅР°С‡РѕРє В«РєРѕРјРїР°РєС‚РЅРѕВ» РґР»СЏ РєРЅРѕРїРєРё. */
+/* Значок «компактно» для кнопки. */
 :root {
 	--kd-rows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
 }
@@ -1879,7 +1879,7 @@ textarea:invalid:focus {
 }
 
 
-/* ==== LED-СЂСЏРґ РІ С€Р°РїРєРµ (РєР°Рє РІ Keenetic: РёРЅС‚РµСЂРЅРµС‚, WAN, СЂР°РґРёРѕ, VPN) ==== */
+/* ==== LED-ряд в шапке: иконки как на корпусе роутера ==== */
 .koka-leds {
 	display: flex;
 	align-items: center;
@@ -1890,7 +1890,7 @@ textarea:invalid:focus {
 .koka-led {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
 	padding: 4px 8px;
 	border: 0;
 	border-radius: 999px;
@@ -1909,26 +1909,51 @@ textarea:invalid:focus {
 	color: var(--fs-text);
 }
 
-.koka-led-dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
+.koka-led-ico {
+	display: inline-flex;
+	width: 15px;
+	height: 15px;
 	flex: 0 0 auto;
-	background: color-mix(in srgb, var(--fs-text) 30%, transparent);
+	color: color-mix(in srgb, var(--fs-text) 30%, transparent);
+	transition: color .16s ease, filter .16s ease;
 }
 
-.koka-led[data-state="ok"] .koka-led-dot {
-	background: var(--fs-good, #34d399);
-	box-shadow: 0 0 8px color-mix(in srgb, var(--fs-good, #34d399) 55%, transparent);
+.koka-led-ico svg {
+	width: 15px;
+	height: 15px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
-.koka-led[data-state="bad"] .koka-led-dot {
-	background: var(--fs-danger, #f87171);
+.koka-led[data-state="ok"] .koka-led-ico {
+	color: var(--fs-good, #34d399);
+	filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fs-good, #34d399) 55%, transparent));
+}
+
+.koka-led[data-state="bad"] .koka-led-ico {
+	color: var(--fs-danger, #f87171);
+}
+
+.koka-led[data-state="off"] .koka-led-ico {
+	color: color-mix(in srgb, var(--fs-text) 24%, transparent);
+}
+
+.koka-led-tag {
+	display: none;
+	font-size: .56rem;
+	font-weight: 800;
+	letter-spacing: .02em;
+	opacity: .85;
+	font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 1200px) {
 	.koka-led-text { display: none; }
-	.koka-led { padding: 4px 5px; }
+	.koka-led-tag { display: inline; }
+	.koka-led { padding: 4px 5px; gap: 3px; }
 }
 
 @media (max-width: 720px) {
@@ -1944,13 +1969,14 @@ textarea:invalid:focus {
 		padding: 2px;
 	}
 
-	.koka-led-dot {
-		width: 7px;
-		height: 7px;
+	.koka-led-ico,
+	.koka-led-ico svg {
+		width: 14px;
+		height: 14px;
 	}
 }
 
-/* ==== РњРµРЅСЋ В«в‹ЇВ» РІ СЃС‚СЂРѕРєР°С… С‚Р°Р±Р»РёС† ==== */
+/* ==== Меню «⋯» в строках таблиц ==== */
 #view .koka-td-menu {
 	position: relative;
 	overflow: visible;
@@ -2002,7 +2028,7 @@ textarea:invalid:focus {
 	background: color-mix(in srgb, var(--fs-accent) 14%, transparent) !important;
 }
 
-/* ==== QR-РєРѕРґ РІ РєР°СЂС‚РѕС‡РєРµ Wi-Fi ==== */
+/* ==== QR-код в карточке Wi-Fi ==== */
 .koka-wifi-qrbtn {
 	padding: 2px 7px;
 	border: 1px solid color-mix(in srgb, var(--fs-border) 80%, transparent);
@@ -2036,7 +2062,7 @@ textarea:invalid:focus {
 	background: #fff;
 }
 
-/* ==== РЎС…РµРјР° СЃРµС‚Рё РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР°: РёРЅС‚РµСЂРЅРµС‚ вЂ” СЂРѕСѓС‚РµСЂ вЂ” РєР»РёРµРЅС‚С‹ ==== */
+/* ==== Схема сети в шапке дашборда: интернет — роутер — клиенты ==== */
 .koka-topo {
 	grid-column: 1 / -1;
 	display: flex;

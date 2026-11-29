@@ -1163,6 +1163,42 @@
 
 		refreshTopology(topo);
 
+		/* Метрики шапки заполняются чуть позже — добираем их пару раз. */
+		window.setTimeout(function () {
+			if (topo.isConnected)
+				refreshTopology(topo);
+		}, 1500);
+
+		window.setTimeout(function () {
+			if (topo.isConnected)
+				refreshTopology(topo);
+		}, 4500);
+
+		/* Как только шапка обновила метрики — сразу подтягиваем схему. */
+		var metricsHost = hero.querySelector('.koka-hero-metrics');
+
+		if (metricsHost && window.MutationObserver) {
+			var last = 0;
+			var pend = null;
+
+			new MutationObserver(function () {
+				if (pend)
+					return;
+
+				pend = window.setTimeout(function () {
+					pend = null;
+
+					var now = Date.now();
+
+					if (!topo.isConnected || now - last < 3000)
+						return;
+
+					last = now;
+					refreshTopology(topo);
+				}, 300);
+			}).observe(metricsHost, { childList: true, subtree: true, characterData: true });
+		}
+
 		(function tick() {
 			window.setTimeout(function () {
 				if (!topo.isConnected)

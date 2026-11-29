@@ -344,7 +344,15 @@
 
 	var LED_IFACE = /^(wg|awg|tun|tap|zt|warp|ch|tailscale)/i;
 
-	function ledButton(label, state, title, href) {
+	/* Маленькие иконки как индикаторы на корпусе роутера. */
+	var LED_ICONS = {
+		net: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8a13 13 0 0 1 0 16.4M12 3.8a13 13 0 0 0 0 16.4"/></svg>',
+		plug: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="9.5" rx="2"/><path d="M7.5 9V6.5h9V9M7.5 13h2M11 13h2M14.5 13h2"/></svg>',
+		wifi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.2a14 14 0 0 1 17 0M6.5 12.6a9.5 9.5 0 0 1 11 0M9.5 16a5 5 0 0 1 5 0"/><circle cx="12" cy="19.2" r="1.1"/></svg>',
+		shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7 2.8v6c0 3.9-2.9 6.9-7 8.8-4.1-1.9-7-4.9-7-8.8v-6z"/></svg>'
+	};
+
+	function ledButton(label, state, title, href, icon, tag) {
 		var b = document.createElement('button');
 		b.type = 'button';
 		b.className = 'koka-led';
@@ -352,14 +360,23 @@
 		b.title = title;
 		b.setAttribute('aria-label', label + ': ' + title);
 
-		var dot = document.createElement('span');
-		dot.className = 'koka-led-dot';
+		var ico = document.createElement('span');
+		ico.className = 'koka-led-ico';
+		ico.innerHTML = LED_ICONS[icon] || LED_ICONS.net;
 
 		var text = document.createElement('span');
 		text.className = 'koka-led-text';
 		text.textContent = label;
 
-		b.appendChild(dot);
+		b.appendChild(ico);
+
+		if (tag) {
+			var t = document.createElement('b');
+			t.className = 'koka-led-tag';
+			t.textContent = tag;
+			b.appendChild(t);
+		}
+
 		b.appendChild(text);
 
 		if (href)
@@ -387,13 +404,13 @@
 
 					items.push(ledButton('Интернет', online ? 'ok' : 'bad',
 						online ? ('есть' + (ms ? ', ' + Math.round(ms) + ' мс' : '')) : 'нет ответа от 1.1.1.1',
-						'/cgi-bin/luci/admin/network/network'));
+						'/cgi-bin/luci/admin/network/network', 'net'));
 
 					var wan = route && route.stdout ? (route.stdout.match(/dev\s+(\S+)/) || [])[1] : null;
 
 					items.push(ledButton('WAN', wan ? 'ok' : 'off',
 						wan ? ('маршрут через ' + wan) : 'нет маршрута по умолчанию',
-						'/cgi-bin/luci/admin/network/network'));
+						'/cgi-bin/luci/admin/network/network', 'plug'));
 
 					var bands = { '2g': false, '5g': false };
 
@@ -413,12 +430,12 @@
 					});
 
 					items.push(ledButton('2.4', bands['2g'] ? 'ok' : 'off',
-						bands['2g'] ? 'радио включено' : 'радио выключено',
-						'/cgi-bin/luci/admin/network/wireless'));
+						bands['2g'] ? 'радио 2.4 ГГц включено' : 'радио 2.4 ГГц выключено',
+						'/cgi-bin/luci/admin/network/wireless', 'wifi', '2.4'));
 
 					items.push(ledButton('5', bands['5g'] ? 'ok' : 'off',
-						bands['5g'] ? 'радио включено' : 'радио выключено',
-						'/cgi-bin/luci/admin/network/wireless'));
+						bands['5g'] ? 'радио 5 ГГц включено' : 'радио 5 ГГц выключено',
+						'/cgi-bin/luci/admin/network/wireless', 'wifi', '5'));
 
 					var vpns = [];
 
@@ -433,7 +450,7 @@
 
 					items.push(ledButton('VPN', vpns.length ? 'ok' : 'off',
 						vpns.length ? vpns.join(', ') : 'поднятых туннелей нет',
-						'/cgi-bin/luci/admin/network/network'));
+						'/cgi-bin/luci/admin/network/network', 'shield'));
 
 					var sig = items.map(function (b) { return b.getAttribute('data-state') + b.title; }).join('|');
 
