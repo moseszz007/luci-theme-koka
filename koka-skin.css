@@ -1932,7 +1932,22 @@ textarea:invalid:focus {
 }
 
 @media (max-width: 720px) {
-	.koka-leds { display: none; }
+	.koka-leds {
+		display: flex;
+		gap: 2px;
+		margin-inline-start: 4px;
+		order: 9;
+		flex: 0 0 auto;
+	}
+
+	.koka-led {
+		padding: 2px;
+	}
+
+	.koka-led-dot {
+		width: 7px;
+		height: 7px;
+	}
 }
 
 /* ==== РњРµРЅСЋ В«в‹ЇВ» РІ СЃС‚СЂРѕРєР°С… С‚Р°Р±Р»РёС† ==== */
