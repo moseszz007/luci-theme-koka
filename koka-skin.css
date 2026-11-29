@@ -148,7 +148,16 @@ html:not([data-palette])[data-darkmode="false"] body {
  * потомков, и выпадающие меню внутри шапки теряли блюр (фильтру просто
  * нечего было размывать). Псевдослой — сосед меню, а не предок, поэтому
  * работают оба стекла: и шапка, и меню. */
-.koka-glass .fs-sidebar,
+.koka-glass .fs-sidebar {
+	background: transparent !important;
+	/* Шапка должна оставаться липкой: движок ставит `position: sticky; top: 0`,
+	 * а прежний `relative` ломал это — контент уезжал в полосу над шапкой, и
+	 * липкие заголовки таблиц (`top: 46px`) наезжали на строки. */
+	position: sticky;
+	top: 0;
+	z-index: var(--bF, 50);
+}
+
 .koka-glass .fs-bar,
 .koka-glass header.fs-bar {
 	background: transparent !important;
