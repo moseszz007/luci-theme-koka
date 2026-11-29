@@ -429,12 +429,17 @@ body[data-page="admin-network-network"] .cbi-section-actions .btn {
 	width: 30px;
 	height: 30px;
 	min-width: 30px;
+	min-height: 0;
 	flex: 0 0 auto;
 	align-self: center;
 	padding: 0;
 	margin: 0 2px;
-	display: inline-grid;
-	place-items: center;
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	white-space: nowrap;
 	font-size: 0;
 	line-height: 0;
 	border-radius: 9px;
@@ -447,6 +452,9 @@ body[data-page="admin-network-network"] .cbi-section-actions .btn {
 
 body[data-page="admin-network-network"] .cbi-section-actions .cbi-button::before {
 	content: "";
+	position: absolute !important;
+	top: 6.5px !important;
+	left: 6.5px !important;
 	display: block;
 	width: 15px;
 	height: 15px;
@@ -527,6 +535,8 @@ body[data-page="admin-network-network"] .cbi-section-actions .cbi-button-remove:
 	}
 
 	body[data-page="admin-network-network"] .cbi-section-actions .cbi-button::before {
+		top: 5.5px;
+		left: 5.5px;
 		width: 13px;
 		height: 13px;
 		-webkit-mask-size: 13px 13px;
