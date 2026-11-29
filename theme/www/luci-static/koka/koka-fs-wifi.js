@@ -686,18 +686,108 @@
 		var host = refresh.parentNode;
 		var wrap = E('div', { class: 'koka-tools' });
 
-		[[refresh, 'koka-ico-refresh', 'Обновить', 'accent'], [tune, 'koka-ico-sliders', 'Настроить', '']]
-			.forEach(function (item) {
-				var a = item[0];
+		/* Основная кнопка — только «Обновить». Всё остальное убираем в «⋯». */
+		refresh.textContent = '';
+		refresh.className = 'koka-action koka-toolbtn accent';
+		refresh.setAttribute('title', 'Обновить');
+		refresh.setAttribute('aria-label', 'Обновить');
+		refresh.appendChild(E('span', { class: 'koka-ico koka-ico-refresh' }));
+		wrap.appendChild(refresh);
 
-				a.textContent = '';
-				a.className = 'koka-action koka-toolbtn ' + item[3];
-				a.setAttribute('title', item[2]);
-				a.setAttribute('aria-label', item[2]);
-				a.appendChild(E('span', { class: 'koka-ico ' + item[1] }));
-				wrap.appendChild(a);
-			});
+		/* «Настроить» остаётся в DOM как обработчик перехода в настройки темы. */
+		tune.style.display = 'none';
 
+		var more = E('button', {
+			class: 'koka-action koka-toolbtn koka-more',
+			type: 'button',
+			title: 'Ещё',
+			'aria-haspopup': 'true',
+			'aria-expanded': 'false',
+			'aria-label': 'Ещё действия'
+		}, E('span', { class: 'koka-ico koka-ico-more' }));
+
+		var menu = null;
+
+		function closeMenu() {
+			if (menu && menu.parentNode)
+				menu.parentNode.removeChild(menu);
+
+			menu = null;
+			more.setAttribute('aria-expanded', 'false');
+		}
+
+		function openMenu() {
+			closeMenu();
+
+			menu = E('div', { class: 'koka-hero-menu', role: 'menu' });
+
+			function item(label, icon, fn) {
+				var b = E('button', { class: 'koka-hero-menu-item', type: 'button', role: 'menuitem' }, [
+					E('span', { class: 'koka-ico ' + icon }),
+					E('span', {}, label)
+				]);
+
+				b.addEventListener('click', function (e) {
+					e.preventDefault();
+					e.stopPropagation();
+					closeMenu();
+					fn();
+				});
+
+				return b;
+			}
+
+			menu.appendChild(item('Настроить кнопки', 'koka-ico-edit', function () {
+				var gear = document.querySelector('.koka-hero-edit');
+
+				if (gear)
+					gear.click();
+			}));
+
+			menu.appendChild(item('Компактный вид', 'koka-ico-rows', function () {
+				if (window.kokaCompact)
+					window.kokaCompact.toggle();
+			}));
+
+			menu.appendChild(item('Настройки темы', 'koka-ico-sliders', function () {
+				location.href = '/cgi-bin/luci/admin/system/koka';
+			}));
+
+			document.body.appendChild(menu);
+
+			var r = more.getBoundingClientRect();
+			var mw = menu.offsetWidth || 220;
+			var mh = menu.offsetHeight || 120;
+
+			menu.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, r.right - mw)) + 'px';
+			menu.style.top = Math.max(8, r.top - mh - 8) + 'px';
+
+			more.setAttribute('aria-expanded', 'true');
+		}
+
+		more.addEventListener('click', function (e) {
+			e.preventDefault();
+			e.stopPropagation();
+
+			if (menu)
+				closeMenu();
+			else
+				openMenu();
+		});
+
+		document.addEventListener('click', function (e) {
+			if (menu && !menu.contains(e.target) && e.target !== more)
+				closeMenu();
+		});
+
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape')
+				closeMenu();
+		});
+
+		window.addEventListener('scroll', closeMenu, { passive: true });
+
+		wrap.appendChild(more);
 		host.appendChild(wrap);
 
 		return true;

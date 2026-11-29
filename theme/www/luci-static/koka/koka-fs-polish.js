@@ -336,7 +336,15 @@
 			applyCompact(next);
 		});
 
+		/* Кнопка нужна как обработчик для меню «⋯», сама в ряду не показывается. */
+		btn.style.display = 'none';
 		actions.appendChild(btn);
+
+		window.kokaCompact = {
+			isOn: compactState,
+			toggle: function () { btn.click(); }
+		};
+
 		applyCompact(compactState());
 	}
 
