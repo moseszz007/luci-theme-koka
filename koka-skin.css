@@ -2323,6 +2323,11 @@ textarea:invalid:focus {
 	gap: 8px;
 }
 
+/* Пилюля «Онлайн» дублировала статус под роутером — убираем. */
+.koka-hero-status > .koka-pill {
+	display: none !important;
+}
+
 .koka-hero-noplates .koka-hero-metrics {
 	display: none !important;
 }
@@ -2330,7 +2335,7 @@ textarea:invalid:focus {
 .koka-vitals {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 18px;
 	flex-wrap: wrap;
 	justify-content: flex-end;
 }
@@ -2338,19 +2343,19 @@ textarea:invalid:focus {
 .koka-vital {
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
+	gap: 9px;
 }
 
 .koka-vital-ring {
 	display: inline-flex;
-	width: 26px;
-	height: 26px;
+	width: 34px;
+	height: 34px;
 	flex: 0 0 auto;
 }
 
 .koka-vital-ring svg {
-	width: 26px;
-	height: 26px;
+	width: 34px;
+	height: 34px;
 	transform: rotate(-90deg);
 }
 
@@ -2377,21 +2382,21 @@ textarea:invalid:focus {
 }
 
 .koka-vital-txt b {
-	font-size: .74rem;
+	font-size: .95rem;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
 
 .koka-vital-txt i {
 	font-style: normal;
-	font-size: .58rem;
+	font-size: .64rem;
 	letter-spacing: .05em;
 	text-transform: uppercase;
 	color: color-mix(in srgb, var(--fs-text) 52%, transparent);
 }
 
 .koka-vital-temp {
-	padding: 4px 9px;
+	padding: 6px 12px;
 	border-radius: 999px;
 	background: color-mix(in srgb, var(--fs-text) 8%, transparent);
 }
