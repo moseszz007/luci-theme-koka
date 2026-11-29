@@ -20,6 +20,10 @@ const PROC_SCRIPT = 'awk \'FNR==1{pid=FILENAME;sub("/proc/","",pid);sub("/stat",
  * поэтому getRXBytes() у PPPoE не растёт, и карточка «Интернет» показывала 0 B/s. */
 const NET_STATS_SCRIPT = 'for d in /sys/class/net/*; do n=${d##*/}; [ -r "$d/statistics/rx_bytes" ] && echo "$n $(cat $d/statistics/rx_bytes) $(cat $d/statistics/tx_bytes)"; done';
 
+/* Температура и частота CPU: на разных платах датчики лежат в разных местах
+ * (thermal_zone0/1, hwmon, mtk_thermal и т.п.), поэтому ищем первый живой. */
+const SYS_PROBE_SCRIPT = 'T=""; for f in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp*_input; do [ -r "$f" ] || continue; v=$(cat "$f" 2>/dev/null); case "$v" in ""|*[!0-9-]*) continue;; esac; [ "$v" -gt 0 ] 2>/dev/null || continue; if [ -z "$T" ] || [ "$v" -gt "$T" ]; then T="$v"; fi; done; F=""; for f in /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq; do [ -r "$f" ] && { F=$(cat "$f"); break; }; done; echo "T $T"; echo "F $F"';
+
 function contentIfChanged(el, content) {
 	const nodes = Array.isArray(content) ? content : [ content ];
 	let html = '';
@@ -368,6 +372,22 @@ function parseNetStats(text) {
 	return out;
 }
 
+function parseSysProbe(text) {
+	const out = { temp: null, freq: null };
+
+	(text || '').split('\n').forEach(function(line) {
+		const p = line.trim().split(/\s+/);
+
+		if (p[0] === 'T' && p[1])
+			out.temp = parseInt(p[1]);
+
+		if (p[0] === 'F' && p[1])
+			out.freq = parseInt(p[1]);
+	});
+
+	return out;
+}
+
 function addSample(key, rate) {
 	if (!rate)
 		return;
@@ -585,9 +605,9 @@ function fetchAll() {
 		readFile('/proc/net/arp'),
 		readFile('/proc/sys/net/netfilter/nf_conntrack_count'),
 		readFile('/proc/sys/net/netfilter/nf_conntrack_max'),
-		readFile('/sys/class/thermal/thermal_zone0/temp'),
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', SYS_PROBE_SCRIPT ]), 4000, ''), ''),
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 4000, ''), ''),
-		readFile('/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq'),
+		'',
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), '')
 	]);
 	}).then(function(res) {
@@ -603,10 +623,10 @@ function fetchAll() {
 		const arp = parseArp(res[9] || '');
 		const ctCount = parseInt(res[10]) || 0;
 		const ctMax = parseInt(res[11]) || 0;
-		const tempRaw = parseInt(res[12]);
-		const temp = isNaN(tempRaw) ? null : tempRaw / 1000;
+		const sysProbe = parseSysProbe(res[12] || '');
+		const temp = sysProbe.temp != null ? sysProbe.temp / 1000 : null;
 		const procText = res[13] || '';
-		const fmaxRaw = parseInt(res[14]);
+		const fmaxRaw = parseInt(sysProbe.freq);
 		const fmax = isNaN(fmaxRaw) ? 0 : Math.round(fmaxRaw / 1000);
 		const netStats = parseNetStats(res[15] || '');
 
@@ -648,7 +668,9 @@ function fetchAll() {
 		});
 
 		const ports = devs.filter(function(d) {
-			return /^eth\d+$/.test(d.getName());
+			/* DSA-платы (MTK/Qualcomm) называют порты lan1..lan4 и wan,
+			 * остальные — eth0/eth1. */
+			return /^(eth\d+|lan\d+|wan\d*)$/.test(d.getName());
 		}).map(function(d) {
 			return {
 				name: d.getName(),
@@ -1981,7 +2003,9 @@ return view.extend({
 
 		contentIfChanged(refs.ports, data.ports.length ? data.ports.map(function(port) {
 			const wanL2 = wan && wan.getL2Device ? wan.getL2Device() : null;
-			const role = wanL2 && wanL2.getName() === port.name ? 'WAN' : (port.name === 'eth1' ? 'LAN' : '');
+			const role = wanL2 && wanL2.getName() === port.name
+				? 'WAN'
+				: (/^(eth|lan)/.test(port.name) ? 'LAN' : '');
 			return E('div', { 'class': 'koka-port' }, [
 				E('span', { 'class': 'koka-dot' + (port.carrier ? ' on' : '') }),
 				E('span', { 'class': 'koka-port-name' }, port.name),
