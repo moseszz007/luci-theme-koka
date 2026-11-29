@@ -99,7 +99,7 @@
 	/* Пустые пункты меню (служебный «Обзор» с title="")
 	 * не должны выглядеть пустой плашкой. */
 	function hideEmptyMenu() {
-		$$('#topmenu > li, #modemenu > li, .fs-sidebar > ul > li').forEach(function (li) {
+		$$('#topmenu li, #modemenu li, .fs-sidebar ul li').forEach(function (li) {
 			var a = li.querySelector(':scope > a');
 
 			if (a && !a.classList.contains('fs-brand') && !(a.textContent || '').trim())
@@ -910,6 +910,11 @@
 
 		if (view && window.MutationObserver)
 			new MutationObserver(schedule).observe(view, { childList: true, subtree: true });
+
+		var menu = $('#topmenu');
+
+		if (menu && window.MutationObserver)
+			new MutationObserver(hideEmptyMenu).observe(menu, { childList: true, subtree: true });
 	}
 
 	if (document.readyState === 'loading')

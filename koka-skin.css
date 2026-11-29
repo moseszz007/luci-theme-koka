@@ -357,8 +357,8 @@ header.fs-bar {
 
 /* Служебная запись «Обзор» (у неё пустой заголовок) на части сборок LuCI
  * рисуется пустой плашкой в меню — прячем её совсем. */
-#topmenu > li:has(> a[href$="/admin/status/overview"]),
-#modemenu > li:has(> a[href$="/admin/status/overview"]) {
+#topmenu li:has(> a[href$="/admin/status/overview"]),
+#modemenu li:has(> a[href$="/admin/status/overview"]) {
 	display: none !important;
 }
 
