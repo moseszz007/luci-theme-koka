@@ -1288,6 +1288,140 @@
 		return true;
 	}
 
+	/* ---------- Компактные «кольца» здоровья в шапке ---------- */
+
+	var RING_LEN = 94.25; /* 2πr, r = 15 */
+
+	function vitalRing() {
+		return '<svg viewBox="0 0 36 36" aria-hidden="true">' +
+			'<circle class="t" cx="18" cy="18" r="15"/>' +
+			'<circle class="v" cx="18" cy="18" r="15"/>' +
+		'</svg>';
+	}
+
+	function readVitals() {
+		var out = { cpu: '', ram: '', temp: '' };
+
+		[].slice.call(document.querySelectorAll('.koka-hero-metrics .koka-metric')).forEach(function (m) {
+			var label = ((m.querySelector('.koka-metric-label') || {}).textContent || '').trim();
+			var val = ((m.querySelector('b') || {}).textContent || '').trim();
+
+			if (/^CPU$/i.test(label))
+				out.cpu = val;
+			else if (/^(ОЗУ|RAM)/i.test(label))
+				out.ram = val;
+			else if (/^Темп/i.test(label))
+				out.temp = val;
+		});
+
+		return out;
+	}
+
+	function refreshVitals(box) {
+		var v = readVitals();
+
+		function pct(text) {
+			var m = String(text).match(/([\d.,]+)\s*%/);
+
+			return m ? Math.max(0, Math.min(100, parseFloat(m[1].replace(',', '.')))) : 0;
+		}
+
+		var cells = [
+			{ key: 'cpu', label: 'CPU', val: v.cpu, num: pct(v.cpu) },
+			{ key: 'ram', label: 'ОЗУ', val: v.ram, num: pct(v.ram) }
+		];
+
+		cells.forEach(function (c) {
+			var el = box.querySelector('[data-vital="' + c.key + '"]');
+			var ring = el ? el.querySelector('.v') : null;
+			var num = el ? el.querySelector('b') : null;
+
+			if (ring)
+				ring.style.strokeDashoffset = String(RING_LEN * (1 - c.num / 100));
+
+			if (num && num.textContent !== c.val)
+				num.textContent = c.val || '—';
+		});
+
+		var t = box.querySelector('[data-vital="temp"]');
+
+		if (t) {
+			var tb = t.querySelector('b');
+			var n = parseFloat(String(v.temp).replace(',', '.'));
+
+			if (tb && tb.textContent !== v.temp)
+				tb.textContent = v.temp || '—';
+
+			t.setAttribute('data-state', !isFinite(n) ? 'off' : (n >= 75 ? 'bad' : (n >= 60 ? 'warn' : 'ok')));
+			t.title = v.temp ? ('температура ' + v.temp) : 'температура недоступна';
+		}
+	}
+
+	function injectVitals() {
+		var hero = document.querySelector('.koka-hero');
+
+		if (!hero)
+			return false;
+
+		if (!hero.querySelector('.koka-vitals')) {
+			var box = E('div', { class: 'koka-vitals', 'aria-label': 'Нагрузка роутера' });
+
+			['cpu', 'ram'].forEach(function (key) {
+				var cell = E('div', { class: 'koka-vital', 'data-vital': key }, [
+					E('span', { class: 'koka-vital-ring' }),
+					E('span', { class: 'koka-vital-txt' }, [
+						E('b', {}, '—'),
+						E('i', {}, key === 'cpu' ? 'CPU' : 'ОЗУ')
+					])
+				]);
+
+				cell.querySelector('.koka-vital-ring').innerHTML = vitalRing();
+				box.appendChild(cell);
+			});
+
+			var temp = E('div', { class: 'koka-vital koka-vital-temp', 'data-vital': 'temp' }, [
+				E('span', { class: 'koka-vital-txt' }, [
+					E('b', {}, '—'),
+					E('i', {}, 'темп.')
+				])
+			]);
+
+			box.appendChild(temp);
+
+			var status = hero.querySelector('.koka-hero-status') || hero;
+			status.appendChild(box);
+		}
+
+		/* Ряд плашек больше не нужен: WAN IP и клиенты есть в схеме,
+		 * CPU/ОЗУ/температура — в кольцах справа. */
+		hero.classList.add('koka-hero-noplates');
+
+		var box2 = hero.querySelector('.koka-vitals');
+		refreshVitals(box2);
+
+		var metrics = hero.querySelector('.koka-hero-metrics');
+
+		if (metrics && !metrics.__kokaVitals) {
+			metrics.__kokaVitals = true;
+
+			var pend = null;
+
+			new MutationObserver(function () {
+				if (pend)
+					return;
+
+				pend = window.setTimeout(function () {
+					pend = null;
+
+					if (box2.isConnected)
+						refreshVitals(box2);
+				}, 400);
+			}).observe(metrics, { childList: true, subtree: true, characterData: true });
+		}
+
+		return true;
+	}
+
 	function refresh() {
 			radios().then(function (list) {
 				if (!list.length) {
@@ -1376,6 +1510,7 @@
 
 			injectInternet();
 			injectTopology();
+			injectVitals();
 			decoratePorts();
 			renderActions();
 			setupHeroTools();

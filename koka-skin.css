@@ -2314,3 +2314,115 @@ textarea:invalid:focus {
 		animation: none !important;
 	}
 }
+
+/* ==== Компактные кольца здоровья в шапке дашборда ==== */
+.koka-hero-status {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.koka-hero-noplates .koka-hero-metrics {
+	display: none !important;
+}
+
+.koka-vitals {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.koka-vital {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.koka-vital-ring {
+	display: inline-flex;
+	width: 26px;
+	height: 26px;
+	flex: 0 0 auto;
+}
+
+.koka-vital-ring svg {
+	width: 26px;
+	height: 26px;
+	transform: rotate(-90deg);
+}
+
+.koka-vital-ring .t {
+	fill: none;
+	stroke: color-mix(in srgb, var(--fs-text) 14%, transparent);
+	stroke-width: 3;
+}
+
+.koka-vital-ring .v {
+	fill: none;
+	stroke: var(--fs-accent);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-dasharray: 94.25;
+	stroke-dashoffset: 94.25;
+	transition: stroke-dashoffset .45s ease;
+}
+
+.koka-vital-txt {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.05;
+}
+
+.koka-vital-txt b {
+	font-size: .74rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.koka-vital-txt i {
+	font-style: normal;
+	font-size: .58rem;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--fs-text) 52%, transparent);
+}
+
+.koka-vital-temp {
+	padding: 4px 9px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--fs-text) 8%, transparent);
+}
+
+.koka-vital-temp[data-state="ok"] {
+	color: var(--fs-good, #34d399);
+	background: color-mix(in srgb, var(--fs-good, #34d399) 14%, transparent);
+}
+
+.koka-vital-temp[data-state="warn"] {
+	color: var(--fs-warn, #fbbf24);
+	background: color-mix(in srgb, var(--fs-warn, #fbbf24) 16%, transparent);
+}
+
+.koka-vital-temp[data-state="bad"] {
+	color: var(--fs-danger, #f87171);
+	background: color-mix(in srgb, var(--fs-danger, #f87171) 16%, transparent);
+}
+
+.koka-vital-temp .koka-vital-txt i {
+	color: inherit;
+	opacity: .7;
+}
+
+@media (max-width: 760px) {
+	.koka-hero-status {
+		align-items: flex-start;
+	}
+
+	.koka-vitals {
+		justify-content: flex-start;
+		gap: 10px;
+	}
+}
