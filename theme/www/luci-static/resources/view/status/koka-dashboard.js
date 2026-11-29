@@ -11,6 +11,7 @@ const callInfo = rpc.declare({ object: 'system', method: 'info' });
 const callHostHints = rpc.declare({ object: 'luci-rpc', method: 'getHostHints', expect: { '': {} } });
 const callLeases = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect: { '': {} } });
 const callInet = rpc.declare({ object: 'luci.internet-detector', method: 'InetStatus', expect: { '': {} } });
+const callRcInit = rpc.declare({ object: 'rc', method: 'init', params: [ 'name', 'action' ], expect: { '': {} } });
 
 const PROC_SCRIPT = 'awk \'FNR==1{pid=FILENAME;sub("/proc/","",pid);sub("/stat","",pid);line=$0;p=index(line,"(");q=index(line,")");comm=substr(line,p+1,q-p-1);rest=substr(line,q+2);n=split(rest,a," ");printf "%s\\t%s\\t%s\\t%s\\t%s\\n",pid,a[2],comm,a[12]+a[13],a[22]*4}\' /proc/[0-9]*/stat';
 
@@ -142,6 +143,37 @@ function fmtUptime(value) {
 	return m + 'м';
 }
 
+/* Перезапуск сервиса из карточки «Статусы сервисов». */
+function restartService(s, btn) {
+	ui.showModal('Перезапустить ' + s.name + '?', [
+		E('p', {}, 'Сервис будет остановлен и запущен заново. Активные соединения могут прерваться на несколько секунд.'),
+		E('div', { 'class': 'right' }, [
+			E('button', { 'class': 'btn cbi-button-negative', 'type': 'button', 'click': ui.hideModal }, 'Отмена'),
+			' ',
+			E('button', {
+				'class': 'btn cbi-button-apply',
+				'type': 'button',
+				'click': function(ev) {
+					ev.preventDefault();
+					ui.hideModal();
+
+					btn.disabled = true;
+					btn.classList.add('busy');
+
+					callRcInit(s.restart, 'restart').then(function() {
+						ui.addNotification(null, E('p', {}, s.name + ': перезапущен'), 'info');
+					}, function(e) {
+						ui.addNotification(null, E('p', {}, s.name + ': ' + (e.message || e)), 'error');
+					}).then(function() {
+						btn.disabled = false;
+						btn.classList.remove('busy');
+					});
+				}
+			}, 'Перезапустить')
+		])
+	]);
+}
+
 function cpuUsage(text) {
 	const line = (text || '').split('\n')[0];
 	const parts = line.trim().split(/\s+/).slice(1).map(Number);
@@ -246,11 +278,11 @@ const ZM_BY_ID = {};
 ZM_COMPS.forEach(function(c) { ZM_BY_ID[c.id] = c; });
 
 const KOKA_SERVICES = [
-	{ id: 'dnsproxy', name: 'DNS Proxy', rx: /^dnsproxy$/, href: 'admin/services/dnsproxy' },
-	{ id: 'dnsmasq', name: 'DNS (dnsmasq)', rx: /^dnsmasq$/, href: 'admin/network/dhcp' },
-	{ id: 'zapret', name: 'Zapret', rx: /^nfqws$|^tpws$/, href: 'admin/services/zapret-manager/strategy' },
-	{ id: 'steer', name: 'Steer', rx: /^steer/, href: 'admin/services/zapret-manager/steer' },
-	{ id: 'zerotier', name: 'ZeroTier', rx: /^zerotier/, href: 'admin/network/network' },
+	{ id: 'dnsproxy', name: 'DNS Proxy', rx: /^dnsproxy$/, href: 'admin/services/dnsproxy', restart: 'dnsproxy' },
+	{ id: 'dnsmasq', name: 'DNS (dnsmasq)', rx: /^dnsmasq$/, href: 'admin/network/dhcp', restart: 'dnsmasq' },
+	{ id: 'zapret', name: 'Zapret', rx: /^nfqws$|^tpws$/, href: 'admin/services/zapret-manager/strategy', restart: 'zapret' },
+	{ id: 'steer', name: 'Steer', rx: /^steer/, href: 'admin/services/zapret-manager/steer', restart: 'steer' },
+	{ id: 'zerotier', name: 'ZeroTier', rx: /^zerotier/, href: 'admin/network/network', restart: 'zerotier' },
 	{ id: 'ssh', name: 'SSH', rx: /^dropbear$/, href: 'admin/system/admin' },
 	{ id: 'luci', name: 'LuCI', rx: /^uhttpd$|^rpcd$/, href: 'admin/status/overview' }
 ];
@@ -785,9 +817,17 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-bar.good i{background:linear-gradient(90deg,var(--O),#14b8a6)}
 .koka-bar.warn i{background:linear-gradient(90deg,var(--R),#f97316)}
 .koka-services{display:flex;flex-direction:column;gap:0;min-width:0}
-.koka-service{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid color-mix(in srgb,var(--S) 35%,transparent);text-decoration:none;color:var(--d);min-width:0;border-radius:0}
+.koka-service{display:flex;align-items:center;gap:6px;border-bottom:1px solid color-mix(in srgb,var(--S) 35%,transparent);min-width:0}
 .koka-service:last-child{border-bottom:0}
-.koka-service:hover{background:color-mix(in srgb,var(--a) 9%,transparent);border-radius:8px}
+.koka-service:hover{background:color-mix(in srgb,var(--a) 8%,transparent);border-radius:8px}
+.koka-service-link{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;padding:7px 4px;text-decoration:none;color:var(--d)}
+.koka-service-restart{width:28px;height:28px;flex:0 0 auto;padding:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--S) 55%,transparent);border-radius:8px;background:transparent;color:var(--c);cursor:pointer;opacity:.7;transition:color .12s ease,border-color .12s ease,opacity .12s ease}
+.koka-service-restart:hover{color:var(--a);border-color:color-mix(in srgb,var(--a) 45%,transparent);opacity:1}
+.koka-service-restart .koka-ico{width:14px;height:14px}
+.koka-service-restart.busy .koka-ico{animation:koka-svc-spin .8s linear infinite}
+.koka-service-restart[disabled]{opacity:.35;cursor:default}
+.koka-service-restart-slot{width:28px;flex:0 0 auto}
+@keyframes koka-svc-spin{to{transform:rotate(360deg)}}
 .koka-service-name{flex:1 1 auto;font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .koka-service-meta{font-size:.66rem;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
 .koka-clients{display:flex;flex-direction:column;gap:2px}
@@ -1742,8 +1782,8 @@ return view.extend({
 			const matches = procs.filter(function(p) { return s.rx.test(p.name); });
 			const pid = matches.length ? matches[0].pid : null;
 
-			return E('a', {
-				'class': 'koka-service',
+			const link = E('a', {
+				'class': 'koka-service-link',
 				'href': L.url(s.href),
 				'title': s.name
 			}, [
@@ -1753,6 +1793,23 @@ return view.extend({
 					? (matches.length > 1 ? matches.length + ' проц.' : 'PID ' + pid)
 					: 'остановлен')
 			]);
+
+			const btn = s.restart ? E('button', {
+				'class': 'koka-service-restart',
+				'type': 'button',
+				'title': 'Перезапустить ' + s.name,
+				'aria-label': 'Перезапустить ' + s.name
+			}, E('span', { 'class': 'koka-ico koka-ico-reboot' })) : E('span', { 'class': 'koka-service-restart-slot' });
+
+			if (s.restart) {
+				btn.addEventListener('click', function(ev) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					restartService(s, btn);
+				});
+			}
+
+			return E('div', { 'class': 'koka-service' }, [ link, btn ]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет данных по процессам'));
 
 		const activePorts = data.ports.filter(function(p) { return p.carrier; }).length;
