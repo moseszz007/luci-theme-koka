@@ -1045,7 +1045,8 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-client-badge.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--O) 22%,transparent)}
 .koka-client-state{font-size:.64rem;color:var(--c);white-space:nowrap;flex:0 0 auto}
 .koka-client-state.on{color:var(--O)}
-.koka-client-state.off{color:var(--U)}
+.koka-client-state.off{color:#fff}
+.koka-client.off{opacity:.55}
 .koka-client-link{width:26px;height:26px;flex:0 0 auto;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--c);cursor:pointer;opacity:.55;transition:opacity .12s ease,color .12s ease,border-color .12s ease,background .12s ease}
 .koka-client:hover .koka-client-link{opacity:.85}
 .koka-client-link:hover{opacity:1;color:var(--a);border-color:color-mix(in srgb,var(--a) 42%,transparent);background:color-mix(in srgb,var(--a) 9%,transparent)}
@@ -1986,7 +1987,7 @@ return view.extend({
 				staticLease(client);
 			});
 
-			return E('div', { 'class': 'koka-client' }, [
+			return E('div', { 'class': 'koka-client' + (client.online ? '' : ' off') }, [
 				E('span', {
 					'class': 'koka-client-badge' + (client.online ? ' on' : ''),
 					'style': '--h:' + hue,
