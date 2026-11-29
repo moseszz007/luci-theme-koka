@@ -15,6 +15,10 @@ const callRcInit = rpc.declare({ object: 'rc', method: 'init', params: [ 'name',
 
 const PROC_SCRIPT = 'awk \'FNR==1{pid=FILENAME;sub("/proc/","",pid);sub("/stat","",pid);line=$0;p=index(line,"(");q=index(line,")");comm=substr(line,p+1,q-p-1);rest=substr(line,q+2);n=split(rest,a," ");printf "%s\\t%s\\t%s\\t%s\\t%s\\n",pid,a[2],comm,a[12]+a[13],a[22]*4}\' /proc/[0-9]*/stat';
 
+/* Счётчики трафика всех интерфейсов разом: LuCI кэширует network.interface dump,
+ * поэтому getRXBytes() у PPPoE не растёт, и карточка «Интернет» показывала 0 B/s. */
+const NET_STATS_SCRIPT = 'for d in /sys/class/net/*; do n=${d##*/}; [ -r "$d/statistics/rx_bytes" ] && echo "$n $(cat $d/statistics/rx_bytes) $(cat $d/statistics/tx_bytes)"; done';
+
 function contentIfChanged(el, content) {
 	const nodes = Array.isArray(content) ? content : [ content ];
 	let html = '';
@@ -233,6 +237,39 @@ function netRate(dev, key) {
 		rx: Math.max(0, (rx - prev.rx) / dt),
 		tx: Math.max(0, (tx - prev.tx) / dt)
 	};
+}
+
+function netRateValues(key, rx, tx) {
+	if (rx == null || tx == null)
+		return null;
+
+	const now = Date.now();
+	const prev = state.net[key];
+
+	state.net[key] = { rx: rx, tx: tx, time: now };
+
+	if (!prev || now <= prev.time)
+		return null;
+
+	const dt = Math.max(1, (now - prev.time) / 1000);
+
+	return {
+		rx: Math.max(0, (rx - prev.rx) / dt),
+		tx: Math.max(0, (tx - prev.tx) / dt)
+	};
+}
+
+function parseNetStats(text) {
+	const out = {};
+
+	(text || '').split('\n').forEach(function(line) {
+		const p = line.trim().split(/\s+/);
+
+		if (p.length >= 3)
+			out[p[0]] = { rx: parseInt(p[1]) || 0, tx: parseInt(p[2]) || 0 };
+	});
+
+	return out;
 }
 
 function addSample(key, rate) {
@@ -454,7 +491,8 @@ function fetchAll() {
 		readFile('/proc/sys/net/netfilter/nf_conntrack_max'),
 		readFile('/sys/class/thermal/thermal_zone0/temp'),
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 4000, ''), ''),
-		readFile('/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq')
+		readFile('/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq'),
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), '')
 	]);
 	}).then(function(res) {
 		const board = res[0] || {};
@@ -474,6 +512,7 @@ function fetchAll() {
 		const procText = res[13] || '';
 		const fmaxRaw = parseInt(res[14]);
 		const fmax = isNaN(fmaxRaw) ? 0 : Math.round(fmaxRaw / 1000);
+		const netStats = parseNetStats(res[15] || '');
 
 		const wan = wans.find(function(n) { return n.getName() === 'wan'; }) || wans[0] || null;
 		const lan = nets.find(function(n) { return n.getName() === 'lan'; }) || null;
@@ -525,8 +564,10 @@ function fetchAll() {
 		});
 
 		const cpu = cpuUsage(cpuText);
-		const wanRate = netRate(wanDev, 'wan');
-		const lanRate = netRate(lanDev, 'lan');
+		const wanStat = wanDev ? netStats[wanDev.getName()] : null;
+		const lanStat = lanDev ? netStats[lanDev.getName()] : null;
+		const wanRate = wanStat ? netRateValues('wan', wanStat.rx, wanStat.tx) : netRate(wanDev, 'wan');
+		const lanRate = lanStat ? netRateValues('lan', lanStat.rx, lanStat.tx) : netRate(lanDev, 'lan');
 
 		addSample('wan', wanRate);
 		addSample('lan', lanRate);
