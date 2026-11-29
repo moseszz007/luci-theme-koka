@@ -6,6 +6,9 @@
 				"file": [
 					"read",
 					"stat"
+				],
+				"luci.koka": [
+					"sync_get"
 				]
 			},
 			"file": {
@@ -29,6 +32,9 @@
 				"file": [
 					"remove",
 					"exec"
+				],
+				"luci.koka": [
+					"sync_set"
 				]
 			},
 			"uci": [

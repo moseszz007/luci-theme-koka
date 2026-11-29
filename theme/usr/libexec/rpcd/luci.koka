@@ -1,0 +1,65 @@
+#!/bin/sh
+# Сохранение настроек темы Koka на роутере: один JSON на всех устройствах.
+#
+#   sync_get            -> текущий JSON настроек (или {})
+#   sync_set {json}     -> записать JSON настроек
+#
+# Настройки лежат в /etc/koka/sync.json и переживают перезагрузку. В них же
+# хранится аватар (data URL), поэтому отдельного файла и декодера base64 не нужно.
+
+. /usr/share/libubox/jshn.sh
+
+STATE="/etc/koka/sync.json"
+LIMIT=262144
+
+case "$1" in
+	list)
+		json_init
+		json_add_object "sync_get"
+		json_close_object
+		json_add_object "sync_set"
+			json_add_string "json" "str"
+		json_close_object
+		json_dump
+		;;
+	call)
+		_method="$2"
+		read -r _input
+
+		case "$_method" in
+		sync_get)
+			if [ -s "$STATE" ]; then
+				# Не отдаём повреждённый файл: проверяем, что это объект.
+				_head=$(head -c 1 "$STATE" 2>/dev/null)
+				if [ "$_head" = "{" ]; then
+					cat "$STATE"
+				else
+					echo '{}'
+				fi
+			else
+				echo '{}'
+			fi
+			;;
+		sync_set)
+			json_load "$_input" 2>/dev/null || { echo '{"ok":false}'; exit 0; }
+			json_get_var _payload json
+
+			[ -n "$_payload" ] || { echo '{"ok":false}'; exit 0; }
+
+			# Ограничиваем размер и требуем объект в начале.
+			case "$_payload" in
+				\{*) ;;
+				*) echo '{"ok":false}'; exit 0 ;;
+			esac
+
+			mkdir -p /etc/koka 2>/dev/null
+
+			printf '%s' "$_payload" | head -c "$LIMIT" > "$STATE.tmp" 2>/dev/null && \
+				mv "$STATE.tmp" "$STATE" && echo '{"ok":true}' || echo '{"ok":false}'
+			;;
+		*)
+			echo '{"ok":false}'
+			;;
+		esac
+		;;
+esac

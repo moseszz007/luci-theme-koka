@@ -49,4 +49,10 @@ uci commit luci
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache
 
+# 7. Register the settings object luci.koka in rpcd (shared config for all devices).
+#    rpcd reads /usr/libexec/rpcd only at start, so a theme update needs one reload.
+if command -v ubus >/dev/null 2>&1 && ! ubus -S list 2>/dev/null | grep -qx 'luci\.koka'; then
+	/etc/init.d/rpcd restart >/dev/null 2>&1
+fi
+
 echo 'Koka theme applied. Hard-refresh the browser (Ctrl+F5).'
