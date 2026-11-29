@@ -1542,3 +1542,22 @@ textarea:invalid:focus {
 		content: none;
 	}
 }
+
+/* ==== Наведение на строки таблиц ====
+ * Движок красит наведённую строку по ячейкам (`background: var(--i)` на каждом .td):
+ * получаются отдельные тёмные плашки с щелями между ними, и при движении мыши они
+ * выглядят мигающими. Красим строку целиком одним мягким слоем, ячейки — прозрачные. */
+#view .cbi-section-table .tr:not(.placeholder):hover .td,
+#view .cbi-section-table .tr:not(.placeholder):hover .th,
+#view .cbi-section-table .tr:not(.placeholder):hover:before,
+#view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover .td,
+#view .table.cbi-section-table .tr.cbi-section-table-row:not(.placeholder):hover {
+	background-color: transparent;
+	background-image: none;
+}
+
+#view .cbi-section-table .tr:not(.placeholder):hover {
+	background-color: color-mix(in srgb, var(--fs-accent) 9%, transparent) !important;
+	border-radius: 12px;
+}
+
