@@ -1,4 +1,11 @@
 {
+	"admin/status/overview": {
+		"title": "",
+		"action": {
+			"type": "alias",
+			"path": "admin/status/koka"
+		}
+	},
 	"admin/system/koka": {
 		"title": "Koka",
 		"order": 3,

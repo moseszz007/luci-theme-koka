@@ -24,6 +24,77 @@
 		return [].slice.call((root || document).querySelectorAll(sel));
 	}
 
+	/* ---------- логотип и «Обзор»: всегда ведут на дашборд ---------- */
+
+	function dashboardUrl() {
+		var path = location.pathname || '';
+		var idx = path.indexOf('/admin/');
+
+		return (idx >= 0 ? path.slice(0, idx) : path.replace(/\/+$/, '')) + '/admin/status/koka';
+	}
+
+	function fixBrand() {
+		var brand = $('a.fs-brand');
+
+		if (!brand)
+			return;
+
+		var href = brand.getAttribute('href') || '';
+
+		if (href.indexOf('/admin/') < 0 && href.indexOf('admin/') < 0)
+			brand.setAttribute('href', dashboardUrl());
+	}
+
+	/* Клик по логотипу — это всегда «домой на дашборд». Ведём обычной
+	 * загрузкой: внутренний SPA-роутер мог запомнить старое дерево меню
+	 * (например, в давно открытой вкладке) и увести на «Обзор». */
+	function wireBrand() {
+		document.addEventListener('click', function (ev) {
+			var brand = ev.target && ev.target.closest ? ev.target.closest('a.fs-brand') : null;
+
+			if (!brand)
+				return;
+
+			if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)
+				return;
+
+			ev.preventDefault();
+			ev.stopPropagation();
+
+			var target = dashboardUrl();
+
+			try {
+				if (new URL(target, location.origin).pathname === location.pathname.replace(/\/+$/, ''))
+					return;
+			}
+			catch (e) {}
+
+			window.location.assign(target);
+		}, true);
+	}
+
+	/* Старый «Обзор» (шаблон admin_status/index) заменён дашбордом:
+	 * если страница всё-таки открылась, молча уводим на новый вид. */
+	function offLegacyOverview() {
+		if (document.body && document.body.getAttribute('data-page') === 'admin-status-overview')
+			window.location.replace(dashboardUrl());
+	}
+
+	/* Меню больше не показывает «Обзор», но старые закладки на него ведут
+	 * на дашборд через alias — поправим адрес в строке браузера. */
+	function canonicalDashboardUrl() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-status-koka')
+			return;
+
+		if (!/\/admin\/status\/overview\/?$/.test(location.pathname || ''))
+			return;
+
+		try {
+			history.replaceState(history.state, '', dashboardUrl() + location.search + location.hash);
+		}
+		catch (e) {}
+	}
+
 	/* ---------- меню: aria-current ---------- */
 
 	function markCurrent() {
@@ -651,6 +722,9 @@
 		if (!$('#view'))
 			return;
 
+		offLegacyOverview();
+		fixBrand();
+		canonicalDashboardUrl();
 		markCurrent();
 		quietPoll();
 		leds();
@@ -672,6 +746,8 @@
 
 	function boot() {
 		noBatch();
+		fixBrand();
+		wireBrand();
 		polish();
 
 		var view = $('#view');
@@ -679,6 +755,35 @@
 		if (view && window.MutationObserver)
 			new MutationObserver(schedule).observe(view, { childList: true, subtree: true });
 	}
+
+	/* Тема обновилась, а вкладка осталась на старых скриптах: один раз
+	 * перезагружаем страницу, чтобы не показывать «вчерашний» интерфейс. */
+	function versionGuard() {
+		try {
+			var v = window.__kokaBuild || '';
+
+			if (!v)
+				return;
+
+			var seen = localStorage.getItem('koka-build');
+
+			if (seen === v)
+				return;
+
+			localStorage.setItem('koka-build', v);
+
+			if (seen)
+				window.location.reload();
+		}
+		catch (e) {}
+	}
+
+	versionGuard();
+
+	document.addEventListener('visibilitychange', function () {
+		if (!document.hidden)
+			versionGuard();
+	});
 
 	if (document.readyState === 'loading')
 		document.addEventListener('DOMContentLoaded', boot);
