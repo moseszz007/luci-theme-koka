@@ -1629,3 +1629,285 @@ textarea:invalid:focus {
 	z-index: auto !important;
 }
 
+/* ==== Полировка интерфейса ====
+ * Тихие индикаторы, скелетоны, фильтр длинных таблиц, плавающая панель
+ * сохранения, числовые колонки, карточки на телефоне, компактный дашборд. */
+
+/* Меньше движения — тем, кто просил в системе «уменьшить анимацию». */
+@media (prefers-reduced-motion: reduce) {
+	.koka-aurora i,
+	.koka-card,
+	.koka-action,
+	.koka-toolbtn,
+	.koka-ico,
+	.cbi-button,
+	.btn,
+	#view .table.fs-dt .tr > .td,
+	#view .cbi-section-table .tr > .td {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+/* Скелетон вместо голого «Загрузка страницы…»: спиннер + полоска. */
+#view .spinning {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 72px;
+	font-size: 0 !important;
+	color: transparent !important;
+}
+
+#view .spinning::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 2px solid color-mix(in srgb, var(--fs-accent) 22%, transparent);
+	border-top-color: var(--fs-accent);
+	animation: koka-skel-spin .8s linear infinite;
+}
+
+#view .spinning::after {
+	content: "";
+	flex: 0 1 min(320px, 60%);
+	height: 12px;
+	border-radius: 999px;
+	background: linear-gradient(90deg,
+		color-mix(in srgb, var(--fs-text) 6%, transparent),
+		color-mix(in srgb, var(--fs-text) 14%, transparent),
+		color-mix(in srgb, var(--fs-text) 6%, transparent));
+	background-size: 200% 100%;
+	animation: koka-skel-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes koka-skel-spin {
+	to { transform: rotate(360deg); }
+}
+
+@keyframes koka-skel-shimmer {
+	0% { background-position: 200% 0; }
+	100% { background-position: -200% 0; }
+}
+
+/* Тихий индикатор опроса: точка вместо плашки «Обновляется». */
+.koka-poll {
+	width: 10px !important;
+	min-width: 10px !important;
+	height: 10px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 50% !important;
+	font-size: 0 !important;
+	color: transparent !important;
+	background: var(--fs-accent) !important;
+	box-shadow: 0 0 0 0 color-mix(in srgb, var(--fs-accent) 50%, transparent) !important;
+	animation: koka-poll-pulse 1.6s ease-out infinite;
+	overflow: hidden;
+}
+
+@keyframes koka-poll-pulse {
+	0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--fs-accent) 45%, transparent); }
+	70% { box-shadow: 0 0 0 7px transparent; }
+	100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (max-width: 900px) {
+	.koka-poll {
+		width: auto !important;
+		min-width: 0 !important;
+		height: auto !important;
+		padding: 2px 8px !important;
+		border-radius: 999px !important;
+		font-size: .68rem !important;
+		color: var(--fs-text) !important;
+		background: color-mix(in srgb, var(--fs-accent) 14%, transparent) !important;
+		animation: none;
+	}
+}
+
+/* Числовые колонки: ровные цифры и выравнивание по правому краю. */
+#view .koka-num,
+#view .table .td,
+#view .table .th {
+	font-variant-numeric: tabular-nums;
+}
+
+#view .koka-num {
+	text-align: right;
+}
+
+/* Фильтр по строкам для длинных таблиц. */
+.koka-filter {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 2px 0 10px;
+}
+
+.koka-filter .koka-filter-input {
+	flex: 0 1 320px;
+	max-width: 320px;
+	min-height: 34px;
+}
+
+.koka-filter-count {
+	font-size: .72rem;
+	color: color-mix(in srgb, var(--fs-text) 60%, transparent);
+}
+
+/* Плавающая панель «есть несохранённые изменения». */
+.koka-dirtybar {
+	position: fixed;
+	left: 50%;
+	bottom: 18px;
+	transform: translateX(-50%);
+	z-index: 950;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 16px;
+	background: color-mix(in srgb, var(--fs-panel) 90%, transparent);
+	border: 1px solid color-mix(in srgb, var(--fs-accent) 28%, transparent);
+	box-shadow: 0 12px 34px rgba(0, 0, 0, .35);
+	-webkit-backdrop-filter: blur(16px) saturate(1.2);
+	backdrop-filter: blur(16px) saturate(1.2);
+	max-width: calc(100vw - 24px);
+	flex-wrap: wrap;
+}
+
+.koka-dirtybar[hidden] {
+	display: none !important;
+}
+
+.koka-dirtybar-text {
+	font-size: .78rem;
+	color: var(--fs-text);
+	opacity: .85;
+}
+
+.koka-dirtybar .btn {
+	min-height: 32px;
+}
+
+@media (max-width: 640px) {
+	.koka-dirtybar {
+		left: 12px;
+		right: 12px;
+		transform: none;
+		justify-content: space-between;
+	}
+}
+
+/* Действия в строке: основная кнопка видна, остальные — по наведению/фокусу.
+ * На тач-устройствах правило не работает — там кнопки видны всегда. */
+@media (hover: hover) and (pointer: fine) {
+	#view .table.fs-dt .tr:not(.table-titles) > .td:last-child .btn,
+	#view .cbi-section-table .tr > .td:last-child .btn {
+		transition: opacity .14s ease;
+	}
+
+	#view .table.fs-dt .tr:not(.table-titles) > .td:last-child .btn ~ .btn,
+	#view .cbi-section-table .tr > .td:last-child .btn ~ .btn {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	#view .table.fs-dt .tr:hover > .td:last-child .btn,
+	#view .table.fs-dt .tr:focus-within > .td:last-child .btn,
+	#view .cbi-section-table .tr:hover > .td:last-child .btn,
+	#view .cbi-section-table .tr:focus-within > .td:last-child .btn {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+/* Пустые таблицы: спокойное сообщение по центру. */
+#view .table .tr.placeholder .td,
+#view .table .tr.placeholder .th {
+	padding: 28px 14px;
+	text-align: center;
+	font-size: .82rem;
+	background: transparent !important;
+	color: color-mix(in srgb, var(--fs-text) 55%, transparent);
+}
+
+/* Телефон: таблицы превращаются в карточки (LuCI кладёт подписи в data-title). */
+@media (max-width: 720px) {
+	#view .table.fs-dt,
+	#view .table.fs-dt > tbody,
+	#view .table.fs-dt > tr,
+	#view .table.fs-dt > tbody > tr,
+	#view .table.fs-dt > tr > td,
+	#view .table.fs-dt > tbody > tr > td {
+		display: block;
+		width: auto;
+	}
+
+	#view .table.fs-dt .tr.table-titles {
+		display: none;
+	}
+
+	#view .table.fs-dt .tr:not(.table-titles) {
+		margin: 10px 0;
+		padding: 10px 12px;
+		border: 1px solid var(--fs-border);
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--fs-panel) 72%, transparent);
+	}
+
+	#view .table.fs-dt .tr:not(.table-titles) > .td {
+		padding: 3px 0;
+	}
+
+	#view .table.fs-dt .tr:not(.table-titles) > .td[data-title]::before {
+		content: attr(data-title);
+		display: block;
+		margin-bottom: 2px;
+		font-size: .64rem;
+		letter-spacing: .05em;
+		text-transform: uppercase;
+		color: color-mix(in srgb, var(--fs-text) 55%, transparent);
+	}
+}
+
+/* Компактный дашборд. */
+[data-koka-compact="1"] .koka-grid {
+	gap: 10px !important;
+}
+
+[data-koka-compact="1"] .koka-card .koka-card-body {
+	padding: 8px 12px !important;
+}
+
+[data-koka-compact="1"] .koka-hero {
+	padding: 12px 16px !important;
+}
+
+[data-koka-compact="1"] .koka-det {
+	margin-bottom: 6px !important;
+}
+
+[data-koka-compact="1"] .koka-wifi-row {
+	padding: 4px 0 !important;
+}
+
+/* Карточка с проблемой: тонкая красная рамка. */
+.koka-card:has(.koka-net-pill.bad),
+.koka-card:has(.koka-pill.bad) {
+	border-color: color-mix(in srgb, var(--fs-danger) 40%, transparent) !important;
+}
+
+/* Значок «компактно» для кнопки. */
+:root {
+	--kd-rows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
+}
+
+.koka-ico-rows {
+	-webkit-mask-image: var(--kd-rows);
+	mask-image: var(--kd-rows);
+}
+
