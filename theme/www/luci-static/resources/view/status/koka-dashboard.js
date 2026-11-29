@@ -24,6 +24,10 @@ const NET_STATS_SCRIPT = 'for d in /sys/class/net/*; do n=${d##*/}; [ -r "$d/sta
  * (thermal_zone0/1, hwmon, mtk_thermal и т.п.), поэтому ищем первый живой. */
 const SYS_PROBE_SCRIPT = 'T=""; for f in /sys/class/thermal/thermal_zone*/temp /sys/class/hwmon/hwmon*/temp*_input; do [ -r "$f" ] || continue; v=$(cat "$f" 2>/dev/null); case "$v" in ""|*[!0-9-]*) continue;; esac; [ "$v" -gt 0 ] 2>/dev/null || continue; if [ -z "$T" ] || [ "$v" -gt "$T" ]; then T="$v"; fi; done; F=""; for f in /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq; do [ -r "$f" ] && { F=$(cat "$f"); break; }; done; echo "T $T"; echo "F $F"';
 
+/* Какие службы вообще есть на этой сборке (иначе карточка пишет «остановлен»
+ * про то, что никогда не было установлено). */
+const INIT_PROBE_SCRIPT = 'for s in dnsproxy dnsmasq zapret steer zerotier dropbear uhttpd rpcd; do [ -x /etc/init.d/$s ] && printf "%s " $s; done';
+
 function contentIfChanged(el, content) {
 	const nodes = Array.isArray(content) ? content : [ content ];
 	let html = '';
@@ -431,13 +435,13 @@ const ZM_BY_ID = {};
 ZM_COMPS.forEach(function(c) { ZM_BY_ID[c.id] = c; });
 
 const KOKA_SERVICES = [
-	{ id: 'dnsproxy', name: 'DNS Proxy', rx: /^dnsproxy$/, href: 'admin/services/dnsproxy', restart: 'dnsproxy' },
-	{ id: 'dnsmasq', name: 'DNS (dnsmasq)', rx: /^dnsmasq$/, href: 'admin/network/dhcp', restart: 'dnsmasq' },
-	{ id: 'zapret', name: 'Zapret', rx: /^nfqws$|^tpws$/, href: 'admin/services/zapret-manager/strategy', restart: 'zapret' },
-	{ id: 'steer', name: 'Steer', rx: /^steer/, href: 'admin/services/zapret-manager/steer', restart: 'steer' },
-	{ id: 'zerotier', name: 'ZeroTier', rx: /^zerotier/, href: 'admin/network/network', restart: 'zerotier' },
-	{ id: 'ssh', name: 'SSH', rx: /^dropbear$/, href: 'admin/system/admin' },
-	{ id: 'luci', name: 'LuCI', rx: /^uhttpd$|^rpcd$/, href: 'admin/status/overview' }
+	{ id: 'dnsproxy', name: 'DNS Proxy', rx: /^dnsproxy$/, href: 'admin/services/dnsproxy', restart: 'dnsproxy', init: 'dnsproxy' },
+	{ id: 'dnsmasq', name: 'DNS (dnsmasq)', rx: /^dnsmasq$/, href: 'admin/network/dhcp', restart: 'dnsmasq', init: 'dnsmasq' },
+	{ id: 'zapret', name: 'Zapret', rx: /^nfqws$|^tpws$/, href: 'admin/services/zapret-manager/strategy', restart: 'zapret', init: 'zapret' },
+	{ id: 'steer', name: 'Steer', rx: /^steer/, href: 'admin/services/zapret-manager/steer', restart: 'steer', init: 'steer' },
+	{ id: 'zerotier', name: 'ZeroTier', rx: /^zerotier/, href: 'admin/network/network', restart: 'zerotier', init: 'zerotier' },
+	{ id: 'ssh', name: 'SSH', rx: /^dropbear$/, href: 'admin/system/admin', init: 'dropbear' },
+	{ id: 'luci', name: 'LuCI', rx: /^uhttpd$|^rpcd$/, href: 'admin/status/overview', init: 'uhttpd' }
 ];
 
 function zmCompOf(name, ppid) {
@@ -608,7 +612,8 @@ function fetchAll() {
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', SYS_PROBE_SCRIPT ]), 4000, ''), ''),
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 4000, ''), ''),
 		'',
-		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), '')
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), ''),
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', INIT_PROBE_SCRIPT ]), 4000, ''), '')
 	]);
 	}).then(function(res) {
 		const board = res[0] || {};
@@ -629,6 +634,7 @@ function fetchAll() {
 		const fmaxRaw = parseInt(sysProbe.freq);
 		const fmax = isNaN(fmaxRaw) ? 0 : Math.round(fmaxRaw / 1000);
 		const netStats = parseNetStats(res[15] || '');
+		const installed = (res[16] || '').split(/\s+/).filter(Boolean);
 
 		const wan = wans.find(function(n) { return n.getName() === 'wan'; })
 			|| wans.find(function(n) { return /^(wan|wwan|modem|lte)/.test(n.getName()); })
@@ -652,7 +658,7 @@ function fetchAll() {
 			hintsU[mac.toUpperCase()] = hints[mac];
 		});
 
-		const clients = leases.map(function(lease) {
+		let clients = leases.map(function(lease) {
 			const mac = (lease.macaddr || '').toUpperCase();
 			const hint = hintsU[mac] || {};
 
@@ -669,6 +675,24 @@ function fetchAll() {
 			return a.name.localeCompare(b.name);
 		});
 
+		/* Режим точки доступа: DHCP-сервера нет, аренд нет — показываем
+		 * соседей из ARP, иначе карточка «Клиенты» пустая. */
+		if (!clients.length) {
+			clients = Object.keys(arp).map(function(ip) {
+				const mac = arp[ip];
+				const hint = hintsU[mac] || {};
+
+				return {
+					name: hint.name || mac,
+					ip: ip,
+					mac: mac,
+					online: true
+				};
+			}).sort(function(a, b) {
+				return a.name.localeCompare(b.name);
+			});
+		}
+
 		const vpns = nets.filter(function(n) {
 			const proto = (n.getProtocol() || '').toLowerCase();
 			const dev = n.getL3Device ? n.getL3Device() : null;
@@ -679,10 +703,15 @@ function fetchAll() {
 			return { name: n.getName(), ip: addr, proto: n.getI18n() };
 		});
 
+		/* На DSA-платах (MTK/Qualcomm) физические порты называются lan1..lan4
+		 * и wan, а eth0 — это лишь «мастер»-интерфейс коммутатора: его
+		 * в списке портов показывать нельзя. */
+		const dsa = devs.some(function(d) { return /^(lan\d+|wan\d*)$/.test(d.getName()); });
+
 		const ports = devs.filter(function(d) {
-			/* DSA-платы (MTK/Qualcomm) называют порты lan1..lan4 и wan,
-			 * остальные — eth0/eth1. */
-			return /^(eth\d+|lan\d+|wan\d*)$/.test(d.getName());
+			const n = d.getName();
+
+			return dsa ? /^(lan\d+|wan\d*)$/.test(n) : /^eth\d+$/.test(n);
 		}).map(function(d) {
 			return {
 				name: d.getName(),
@@ -745,6 +774,7 @@ function fetchAll() {
 			ctMax: ctMax,
 			temp: temp,
 			arp: arp,
+			installed: installed,
 			resources: resources,
 			samples: state.samples
 		};
@@ -1001,6 +1031,7 @@ button.koka-action{font:inherit;cursor:pointer}
 @keyframes koka-svc-spin{to{transform:rotate(360deg)}}
 .koka-service-name{flex:1 1 auto;font-size:.8rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .koka-service-meta{font-size:.66rem;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
+.koka-service-absent .koka-service-name,.koka-service-absent .koka-service-meta{opacity:.5}
 .koka-clients{display:flex;flex-direction:column;gap:2px}
 .koka-client{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--S) 35%,transparent);min-width:0}
 .koka-client:last-child{border-bottom:0}
@@ -1971,31 +2002,33 @@ return view.extend({
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет DHCP-аренд'));
 
 		const procs = (data.resources && data.resources.processes) || [];
+		const installed = data.installed || [];
 
 		contentIfChanged(refs.services, procs.length ? KOKA_SERVICES.map(function(s) {
 			const matches = procs.filter(function(p) { return s.rx.test(p.name); });
 			const pid = matches.length ? matches[0].pid : null;
+			const present = !s.init || installed.indexOf(s.init) >= 0;
 
 			const link = E('a', {
-				'class': 'koka-service-link',
+				'class': 'koka-service-link' + (present ? '' : ' koka-service-absent'),
 				'href': L.url(s.href),
 				'title': s.name
 			}, [
 				E('span', { 'class': 'koka-dot' + (pid ? ' on' : '') }),
 				E('span', { 'class': 'koka-service-name' }, s.name),
-				E('span', { 'class': 'koka-service-meta' }, pid
-					? (matches.length > 1 ? matches.length + ' проц.' : 'PID ' + pid)
-					: 'остановлен')
+				E('span', { 'class': 'koka-service-meta' }, !present
+					? 'не установлен'
+					: (pid ? (matches.length > 1 ? matches.length + ' проц.' : 'PID ' + pid) : 'остановлен'))
 			]);
 
-			const btn = s.restart ? E('button', {
+			const btn = present && s.restart ? E('button', {
 				'class': 'koka-service-restart',
 				'type': 'button',
 				'title': 'Перезапустить ' + s.name,
 				'aria-label': 'Перезапустить ' + s.name
 			}, E('span', { 'class': 'koka-ico koka-ico-reboot' })) : E('span', { 'class': 'koka-service-restart-slot' });
 
-			if (s.restart) {
+			if (present && s.restart) {
 				btn.addEventListener('click', function(ev) {
 					ev.preventDefault();
 					ev.stopPropagation();
