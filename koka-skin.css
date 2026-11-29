@@ -1546,18 +1546,26 @@ textarea:invalid:focus {
 /* ==== Наведение на строки таблиц ====
  * Движок красит наведённую строку по ячейкам (`background: var(--i)` на каждом .td):
  * получаются отдельные тёмные плашки с щелями между ними, и при движении мыши они
- * выглядят мигающими. Красим строку целиком одним мягким слоем, ячейки — прозрачные. */
-#view .cbi-section-table .tr:not(.placeholder):hover .td,
-#view .cbi-section-table .tr:not(.placeholder):hover .th,
-#view .cbi-section-table .tr:not(.placeholder):hover:before,
-#view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover .td,
-#view .table.cbi-section-table .tr.cbi-section-table-row:not(.placeholder):hover {
-	background-color: transparent;
+ * выглядят мигающими. Красим ячейки одним мягким слоем и скругляем только внешние
+ * углы строки — у `<tr>` (display: table-row) радиус не рисуется вообще. */
+#view .cbi-section-table .tr:not(.placeholder):hover > .td,
+#view .cbi-section-table .tr:not(.placeholder):hover > .th,
+#view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover > .td {
+	background-color: color-mix(in srgb, var(--fs-accent) 9%, transparent) !important;
 	background-image: none;
 }
 
-#view .cbi-section-table .tr:not(.placeholder):hover {
-	background-color: color-mix(in srgb, var(--fs-accent) 9%, transparent) !important;
-	border-radius: 12px;
+#view .cbi-section-table .tr:not(.placeholder):hover > .td:first-child,
+#view .cbi-section-table .tr:not(.placeholder):hover > .th:first-child,
+#view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover > .td:first-child {
+	border-start-start-radius: 12px;
+	border-end-start-radius: 12px;
+}
+
+#view .cbi-section-table .tr:not(.placeholder):hover > .td:last-child,
+#view .cbi-section-table .tr:not(.placeholder):hover > .th:last-child,
+#view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover > .td:last-child {
+	border-start-end-radius: 12px;
+	border-end-end-radius: 12px;
 }
 
