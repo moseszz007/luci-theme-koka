@@ -108,8 +108,15 @@
 		return E('span', { class: 'koka-net-pill ' + (kind || '') }, text);
 	}
 
-	function pingLatency(host) {
-		return run(PING, [ '-c', '1', '-W', '2', host ]).then(function (res) {
+	function pingLatency(host, iface) {
+		var args = [ '-c', '1', '-W', '3' ];
+
+		if (iface)
+			args = args.concat([ '-I', iface ]);
+
+		args.push(host);
+
+		return run(PING, args).then(function (res) {
 			var out = (res.stdout || '') + (res.stderr || '');
 			var m = out.match(/time[=<]\s*([0-9.]+)\s*ms/i);
 
@@ -215,22 +222,29 @@
 				var type = typeOf(inst);
 				var name = inst.description || inst.name || inst._id;
 				var host = (inst._hosts && inst._hosts[0]) || '1.1.1.1';
-				var ping = type === 'internet' ? pingLatency(host) : Promise.resolve(null);
+				var iface = inst.iface || inst._id;
+				var ping = (type === 'internet' || type === 'vpn')
+					? pingLatency(host, type === 'vpn' ? iface : null)
+					: Promise.resolve(null);
 
 				return ping.then(function (r) {
 					var pill;
 					var note = '';
+					var title = name;
 
 					if (type === 'vpn') {
-						var iface = inst.iface || inst._id;
 						var up = new RegExp(':\\s+' + iface + ':.*\\bUP\\b').test(links);
 
 						pill = netPill(up ? 'поднят' : 'лежит', up ? 'good' : 'bad');
-						note = iface;
+						note = r && r.ms != null
+							? host + ' · ' + Math.round(r.ms) + ' мс'
+							: (r ? host + ' · нет ответа' : iface);
+						title = name + ' · ' + iface + ' · ' + host;
 					}
 					else if (r) {
 						pill = netPill(r.ok ? 'онлайн' : 'офлайн', r.ok ? 'good' : 'bad');
 						note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
+						title = name + ' · ' + host;
 					}
 					else {
 						var online = inst._inet == 0;
@@ -241,7 +255,7 @@
 					if (!note && inst.interval_up)
 						note = 'каждые ' + inst.interval_up + ' с';
 
-					return E('div', { class: 'koka-det' }, [
+					return E('div', { class: 'koka-det', title: title }, [
 						E('div', { class: 'koka-det-main' },
 							[ E('span', { class: 'koka-ico ' + (icons[type] || 'koka-ico-net') }),
 							  E('span', { class: 'koka-det-name' }, name) ].concat(pill ? [ pill ] : [])),
