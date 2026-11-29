@@ -8,7 +8,8 @@
 					"stat"
 				],
 				"luci.koka": [
-					"sync_get"
+					"sync_get",
+					"pkg_log"
 				]
 			},
 			"file": {
@@ -34,7 +35,8 @@
 					"exec"
 				],
 				"luci.koka": [
-					"sync_set"
+					"sync_set",
+					"pkg_install"
 				]
 			},
 			"uci": [

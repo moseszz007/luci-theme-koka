@@ -20,6 +20,11 @@ case "$1" in
 		json_add_object "sync_set"
 			json_add_string "json" "str"
 		json_close_object
+		json_add_object "pkg_install"
+			json_add_string "repo" "str"
+		json_close_object
+		json_add_object "pkg_log"
+		json_close_object
 		json_dump
 		;;
 	call)
@@ -56,6 +61,46 @@ case "$1" in
 
 			printf '%s' "$_payload" | head -c "$LIMIT" > "$STATE.tmp" 2>/dev/null && \
 				mv "$STATE.tmp" "$STATE" && echo '{"ok":true}' || echo '{"ok":false}'
+			;;
+		pkg_install)
+			json_load "$_input" 2>/dev/null
+			json_get_var _repo repo
+
+			case "$_repo" in
+				luci-app-dnsproxy|luci-app-internet-detector|luci-app-zerotier) ;;
+				*) echo '{"ok":false}'; exit 0 ;;
+			esac
+
+			: > /tmp/koka-pkg.log
+
+			if command -v setsid >/dev/null 2>&1; then
+				setsid sh /usr/share/koka/install-app.sh "$_repo" >>/tmp/koka-pkg.log 2>&1 </dev/null &
+			else
+				( sh /usr/share/koka/install-app.sh "$_repo" >>/tmp/koka-pkg.log 2>&1 </dev/null & )
+			fi
+
+			echo '{"ok":true}'
+			;;
+		pkg_log)
+			_text=""
+
+			if [ -f /tmp/koka-pkg.log ]; then
+				_text=$(tail -c 6000 /tmp/koka-pkg.log 2>/dev/null)
+			fi
+
+			_done=0
+			_ok=0
+
+			case "$_text" in
+				*"__KOKA_DONE__ 0"*) _done=1; _ok=1 ;;
+				*"__KOKA_DONE__ 1"*) _done=1 ;;
+			esac
+
+			json_init
+			json_add_string "log" "$_text"
+			json_add_boolean "done" "$_done"
+			json_add_boolean "ok" "$_ok"
+			json_dump
 			;;
 		*)
 			echo '{"ok":false}'

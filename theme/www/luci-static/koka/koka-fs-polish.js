@@ -748,11 +748,150 @@
 		}, 250);
 	}
 
+	/* ---------- установка недостающих приложений ---------- */
+
+	var KOKA_APPS = {
+		'admin/services/dnsproxy': {
+			pkg: 'luci-app-dnsproxy',
+			title: 'DNS Proxy',
+			desc: 'Кэширующий DNS-прокси с DoH/DoT, своими списками upstream-серверов и быстрым переключением.'
+		},
+		'admin/services/internet-detector': {
+			pkg: 'luci-app-internet-detector',
+			title: 'Internet Detector',
+			desc: 'Проверяет доступность интернета через несколько сайтов и показывает задержку до них.'
+		},
+		'admin/vpn/zerotier': {
+			pkg: 'luci-app-zerotier',
+			title: 'ZeroTier',
+			desc: 'Виртуальная сеть ZeroTier: состояние узла, сети, пиры и маршруты.'
+		}
+	};
+
+	function kokaRpc(method, args) {
+		return L.require('rpc').then(function (rpc) {
+			var opts = { object: 'luci.koka', method: method, expect: { '': {} } };
+
+			if (method === 'pkg_install')
+				opts.params = [ 'repo' ];
+
+			var call = rpc.declare(opts);
+
+			return call.apply(null, args || []);
+		});
+	}
+
+	function installApp(app, btn, log) {
+		if (btn.disabled)
+			return;
+
+		btn.disabled = true;
+		btn.textContent = 'Устанавливаю…';
+		log.classList.add('on');
+		log.textContent = 'Запускаю установку…\n';
+
+		kokaRpc('pkg_install', [ app.pkg ]).then(function (res) {
+			if (!res || res.ok !== true)
+				throw new Error('роутер отклонил установку');
+
+			var timer = window.setInterval(function () {
+				kokaRpc('pkg_log').then(function (st) {
+					if (!st)
+						return;
+
+					log.textContent = st.log || '';
+					log.scrollTop = log.scrollHeight;
+
+					if (!st.done)
+						return;
+
+					window.clearInterval(timer);
+
+					if (st.ok) {
+						btn.textContent = 'Готово, открываю…';
+						btn.classList.remove('cbi-button-apply');
+						btn.classList.add('cbi-button-positive');
+						window.setTimeout(function () {
+							window.location.href = window.location.pathname;
+						}, 1200);
+					}
+					else {
+						btn.disabled = false;
+						btn.textContent = 'Повторить';
+
+						try {
+							ui.addNotification(null, E('p', {}, 'Установка не удалась — смотри лог ниже.'), 'error');
+						}
+						catch (e) {}
+					}
+				}).catch(function () {});
+			}, 1000);
+		}).catch(function (e) {
+			log.textContent += '\nОшибка: ' + (e.message || e);
+			btn.disabled = false;
+			btn.textContent = 'Повторить';
+		});
+	}
+
+	/* LuCI показывает «No page is registered», если пакет приложения не стоит.
+	 * Вместо сухой ошибки предлагаем поставить его с GitHub. */
+	function missingApp() {
+		if (!document.body)
+			return;
+
+		var text = document.body.innerText || '';
+		var head = document.querySelector('#view h2');
+		var is404 = (head && /404|not found|не найдено/i.test(head.textContent))
+			|| text.indexOf('No page is registered at') >= 0
+			|| /Страница не зарегистрирована/i.test(text);
+
+		if (!is404)
+			return;
+
+		var path = (location.pathname || '')
+			.replace(/^\/cgi-bin\/luci\//, '')
+			.replace(/^\/+|\/+$/g, '');
+
+		var app = KOKA_APPS[path];
+		var view = document.getElementById('view')
+			|| document.querySelector('.fs-content')
+			|| document.getElementById('maincontent');
+
+		if (!app || !view || view.__kokaMissing)
+			return;
+
+		view.__kokaMissing = true;
+
+		var log = E('pre', { 'class': 'koka-install-log' }, '');
+		var btn = E('button', {
+			'class': 'btn cbi-button cbi-button-apply koka-install-btn',
+			'type': 'button'
+		}, 'Установить');
+
+		btn.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			installApp(app, btn, log);
+		});
+
+		view.replaceChildren(E('div', { 'class': 'koka-install' }, [
+			E('div', { 'class': 'koka-install-head' }, [
+				E('h2', {}, app.title),
+				E('span', { 'class': 'koka-install-badge' }, 'не установлен')
+			]),
+			E('p', { 'class': 'koka-install-desc' }, app.desc),
+			E('div', { 'class': 'koka-install-actions' }, [ btn ]),
+			E('p', { 'class': 'koka-install-note' },
+				'Пакет скачается с GitHub (' + app.pkg + ') и установится на роутер. Нужен доступ в интернет.'),
+			log
+		]));
+	}
+
 	function boot() {
 		noBatch();
 		fixBrand();
 		wireBrand();
 		polish();
+		missingApp();
 
 		var view = $('#view');
 
