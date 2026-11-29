@@ -5,6 +5,7 @@
 'require fs';
 'require dom';
 'require ui';
+'require uci';
 
 const callBoard = rpc.declare({ object: 'system', method: 'board' });
 const callInfo = rpc.declare({ object: 'system', method: 'info' });
@@ -176,6 +177,101 @@ function restartService(s, btn) {
 			}, 'Перезапустить')
 		])
 	]);
+}
+
+/* Постоянная аренда для устройства: создаём секцию host в /etc/config/dhcp
+ * и перезапускаем dnsmasq, чтобы адрес закрепился сразу. */
+function staticLease(client) {
+	uci.load('dhcp').then(function() {
+		const mac = String(client.mac || '').toUpperCase();
+		const hosts = uci.sections('dhcp', 'host') || [];
+		const existing = hosts.filter(function(h) {
+			const list = Array.isArray(h.mac) ? h.mac : (h.mac ? [ h.mac ] : []);
+
+			return list.map(function(m) { return String(m).toUpperCase(); }).indexOf(mac) >= 0;
+		})[0];
+
+		if (existing) {
+			ui.addNotification(null, E('p', {},
+				client.name + ': постоянная аренда уже есть — ' + (existing.ip || 'без IP')), 'info');
+			return;
+		}
+
+		const ipIn = E('input', {
+			'class': 'cbi-input-text', 'type': 'text', 'inputmode': 'decimal',
+			'value': client.ip || '', 'placeholder': '192.168.1.50'
+		});
+		const nameIn = E('input', {
+			'class': 'cbi-input-text', 'type': 'text',
+			'value': /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(client.name) ? '' : client.name,
+			'placeholder': 'Имя устройства'
+		});
+
+		const label = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i.test(client.name)
+			? mac
+			: client.name + ' · ' + mac;
+
+		ui.showModal('Постоянная аренда', [
+			E('p', { 'class': 'cbi-value-description' },
+				label + ' — этот адрес будет закреплён за устройством навсегда.'),
+			E('div', { 'class': 'koka-lease' }, [
+				E('label', {}, [ E('span', {}, 'IP-адрес'), ipIn ]),
+				E('label', {}, [ E('span', {}, 'Имя'), nameIn ])
+			]),
+			E('div', { 'class': 'right' }, [
+				E('button', { 'class': 'btn cbi-button-negative', 'type': 'button', 'click': ui.hideModal }, 'Отмена'),
+				' ',
+				E('button', {
+					'class': 'btn cbi-button-apply',
+					'type': 'button',
+					'click': function(ev) {
+						ev.preventDefault();
+
+						try {
+						const ip = ipIn.value.trim().replace(/\s+/g, '');
+						const name = nameIn.value.trim();
+
+						if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip) || ip.split('.').some(function(o) { return Number(o) > 255; }))
+							return ui.addNotification(null, E('p', {}, 'Некорректный IP-адрес'), 'error');
+
+						const clash = hosts.filter(function(h) { return h.ip === ip; })[0];
+
+						if (clash)
+							return ui.addNotification(null, E('p', {}, 'Адрес ' + ip + ' уже занят другой арендой'), 'error');
+
+						const sid = uci.add('dhcp', 'host');
+
+						uci.set('dhcp', sid, 'mac', [ mac ]);
+						uci.set('dhcp', sid, 'ip', ip);
+						uci.set('dhcp', sid, 'dns', '1');
+
+						if (name)
+							uci.set('dhcp', sid, 'name', name);
+
+						ui.hideModal();
+
+						uci.save();
+
+						uci.apply(10).then(function() {
+							ui.addNotification(null, E('p', {},
+								mac + ' → ' + ip + ': постоянная аренда создана'), 'info');
+						}, function(e) {
+							ui.addNotification(null, E('p', {},
+								'Не удалось сохранить: ' + (e.message || e)), 'error');
+						});
+						}
+						catch (e) {
+							ui.addNotification(null, E('p', {},
+								'Ошибка аренды: ' + (e.message || e)), 'error');
+						}
+					}
+				}, 'Сохранить')
+			])
+		]);
+	}).catch(function(e) {
+		ui.addNotification(null, E('p', {},
+			'Не удалось открыть настройки DHCP: ' + (e.message || e)), 'error');
+	});
 }
 
 function cpuUsage(text) {
@@ -884,6 +980,13 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-client-state{font-size:.64rem;color:var(--c);white-space:nowrap;flex:0 0 auto}
 .koka-client-state.on{color:var(--O)}
 .koka-client-state.off{color:var(--U)}
+.koka-client-link{width:26px;height:26px;flex:0 0 auto;padding:0;display:grid;place-items:center;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--c);cursor:pointer;opacity:.55;transition:opacity .12s ease,color .12s ease,border-color .12s ease,background .12s ease}
+.koka-client:hover .koka-client-link{opacity:.85}
+.koka-client-link:hover{opacity:1;color:var(--a);border-color:color-mix(in srgb,var(--a) 42%,transparent);background:color-mix(in srgb,var(--a) 9%,transparent)}
+.koka-client-link .koka-ico{width:15px;height:15px}
+.koka-lease{display:flex;flex-direction:column;gap:10px;margin:10px 0 16px}
+.koka-lease label{display:flex;flex-direction:column;gap:4px}
+.koka-lease label>span{font-size:.64rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
 .koka-note{margin-top:10px;font-size:.66rem;color:var(--c);display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .koka-ports{display:flex;flex-direction:column;gap:4px}
 .koka-port{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--S) 35%,transparent);min-width:0}
@@ -1805,6 +1908,18 @@ return view.extend({
 			for (let i = 0; i < name.length; i++)
 				hue = (hue * 31 + name.charCodeAt(i)) % 360;
 
+			const lease = E('button', {
+				'class': 'koka-client-link',
+				'type': 'button',
+				'title': 'Назначить постоянную аренду',
+				'aria-label': 'Постоянная аренда для ' + name
+			}, E('span', { 'class': 'koka-ico koka-ico-link' }));
+
+			lease.addEventListener('click', function(ev) {
+				ev.preventDefault();
+				staticLease(client);
+			});
+
 			return E('div', { 'class': 'koka-client' }, [
 				E('span', {
 					'class': 'koka-client-badge' + (client.online ? ' on' : ''),
@@ -1816,7 +1931,8 @@ return view.extend({
 					E('span', { 'class': 'koka-client-ip' }, client.ip)
 				]),
 				E('span', { 'class': 'koka-client-state' + (client.online ? ' on' : ' off') },
-					client.online ? '' : 'офлайн')
+					client.online ? '' : 'офлайн'),
+				lease
 			]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет DHCP-аренд'));
 
