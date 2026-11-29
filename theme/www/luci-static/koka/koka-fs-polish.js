@@ -756,35 +756,6 @@
 			new MutationObserver(schedule).observe(view, { childList: true, subtree: true });
 	}
 
-	/* Тема обновилась, а вкладка осталась на старых скриптах: один раз
-	 * перезагружаем страницу, чтобы не показывать «вчерашний» интерфейс. */
-	function versionGuard() {
-		try {
-			var v = window.__kokaBuild || '';
-
-			if (!v)
-				return;
-
-			var seen = localStorage.getItem('koka-build');
-
-			if (seen === v)
-				return;
-
-			localStorage.setItem('koka-build', v);
-
-			if (seen)
-				window.location.reload();
-		}
-		catch (e) {}
-	}
-
-	versionGuard();
-
-	document.addEventListener('visibilitychange', function () {
-		if (!document.hidden)
-			versionGuard();
-	});
-
 	if (document.readyState === 'loading')
 		document.addEventListener('DOMContentLoaded', boot);
 	else

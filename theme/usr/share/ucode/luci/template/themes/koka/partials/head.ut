@@ -110,7 +110,7 @@ try { has_catalog = length(require('fs').glob(`/usr/lib/lua/luci/i18n/*.${dispat
 		<script>window.TR={};</script>
 {% endif %}
 
-<script>window.__kokaBuild="{{ pkgs_update_time }}";</script>
+<script>try{var q=localStorage.getItem('koka-qa');if(q)document.documentElement.setAttribute('data-koka-qa',q);}catch(e){}</script>
 <script src="{{ resource }}/cbi.js?v={{ pkgs_update_time }}"></script>
 <script src="{{ media }}/koka-fs-sync.js?v={{ pkgs_update_time }}"></script>
 <script src="{{ media }}/koka-icon-bust.js?v={{ pkgs_update_time }}"></script>

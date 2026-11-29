@@ -965,6 +965,31 @@ textarea:invalid:focus {
 	align-items: center;
 }
 
+/* ==== Цвет кнопок быстрых действий: несколько сочетаемых с темой вариантов ==== */
+html[data-koka-qa="accent"] {
+	--qa: var(--a);
+}
+
+html[data-koka-qa="sky"] {
+	--qa: #5ea8ff;
+}
+
+html[data-koka-qa="mint"] {
+	--qa: #34d399;
+}
+
+html[data-koka-qa="amber"] {
+	--qa: #f0b429;
+}
+
+html[data-koka-qa="lilac"] {
+	--qa: #a78bfa;
+}
+
+html[data-koka-qa="mono"] {
+	--qa: #a8b3c4;
+}
+
 /* ==== Настройка кнопок «Быстрые действия» ==== */
 .koka-actions-edit {
 	margin-inline-start: auto;
@@ -2697,6 +2722,52 @@ textarea:invalid:focus {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
+}
+
+.koka-be-tint {
+	margin-bottom: 4px;
+}
+
+.koka-be-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.koka-be-swatch {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	border: 1px solid color-mix(in srgb, var(--sw, var(--fs-accent)) 45%, transparent);
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--sw, var(--fs-accent)) 16%, transparent);
+	color: #fff;
+	cursor: pointer;
+	transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+
+.koka-be-swatch > span {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--sw, var(--fs-accent));
+}
+
+.koka-be-swatch:hover {
+	transform: translateY(-1px);
+	background: color-mix(in srgb, var(--sw, var(--fs-accent)) 26%, transparent);
+}
+
+.koka-be-swatch.on {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--sw, var(--fs-accent)) 55%, transparent);
+}
+
+.koka-be-tintname {
+	font-size: .68rem;
+	color: color-mix(in srgb, var(--fs-text) 70%, transparent);
 }
 
 .koka-be-ico {

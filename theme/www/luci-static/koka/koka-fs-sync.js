@@ -12,7 +12,7 @@
 	'use strict';
 
 	var KEYS = [
-		'koka-actions', 'koka-hero-actions', 'koka-avatar', 'koka-compact',
+		'koka-actions', 'koka-hero-actions', 'koka-avatar', 'koka-compact', 'koka-qa',
 		'fs-layout', 'fs-darkmode', 'fs-palette', 'fs-rail', 'fs-density', 'fs-radius',
 		'fs-tint', 'fs-accent', 'fs-good', 'fs-warn', 'fs-danger', 'fs-card', 'fs-control',
 		'fs-bar', 'fs-line', 'fs-wallpaper', 'fs-pattern', 'fs-pattern-size',
@@ -28,7 +28,11 @@
 	window.__kokaSync = { loaded: true, pulled: false, error: null, keys: 0 };
 
 	function managed(key) {
-		/* Всё, что тема пишет в localStorage: кнопки, аватар и оформление. */
+		/* Всё, что тема пишет в localStorage: кнопки, аватар и оформление.
+		 * koka-build — служебная метка старой версии, на роутер её не шлём. */
+		if (key === 'koka-build')
+			return false;
+
 		return key.indexOf('koka-') === 0 || key.indexOf('fs-') === 0;
 	}
 

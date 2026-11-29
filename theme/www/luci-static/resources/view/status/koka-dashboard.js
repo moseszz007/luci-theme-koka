@@ -857,6 +857,9 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-action{display:flex;align-items:center;gap:9px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--S) 50%,transparent);background:color-mix(in srgb,var(--V) 45%,transparent);color:var(--d);text-decoration:none;font-size:.8rem;font-weight:600;min-width:0;transition:background .15s,border-color .15s,transform .15s}
 .koka-action:hover{background:color-mix(in srgb,var(--a) 10%,var(--V));border-color:color-mix(in srgb,var(--a) 35%,transparent);transform:translateY(-1px)}
 .koka-action .koka-ico{width:17px;height:17px;color:var(--a);flex:0 0 auto}
+.koka-hero-list .koka-action{border-color:color-mix(in srgb,var(--qa,var(--a)) 26%,transparent);background:color-mix(in srgb,var(--qa,var(--a)) 6%,color-mix(in srgb,var(--V) 45%,transparent))}
+.koka-hero-list .koka-action:hover{background:color-mix(in srgb,var(--qa,var(--a)) 13%,var(--V));border-color:color-mix(in srgb,var(--qa,var(--a)) 45%,transparent)}
+.koka-hero-list .koka-action .koka-ico{color:var(--qa,var(--a))}
 .koka-action span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .koka-res{display:flex;flex-direction:column;gap:14px}
 .koka-gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;border:0;border-radius:0;background:none}

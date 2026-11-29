@@ -578,6 +578,32 @@
 		'koka-ico-trash': 'Удалить', 'koka-ico-reset': 'Сброс', 'koka-ico-help': 'Справка'
 	};
 
+	/* Цвет кнопок верхнего блока: один общий оттенок на все кнопки —
+	 * так список выглядит собранно, а не как набор разноцветных плашек. */
+	var QA_KEY = 'koka-qa';
+
+	var QA_PRESETS = [
+		{ id: 'accent', name: 'Как тема', color: 'var(--a)' },
+		{ id: 'sky', name: 'Небо', color: '#5ea8ff' },
+		{ id: 'mint', name: 'Мята', color: '#34d399' },
+		{ id: 'amber', name: 'Янтарь', color: '#f0b429' },
+		{ id: 'lilac', name: 'Лаванда', color: '#a78bfa' },
+		{ id: 'mono', name: 'Графит', color: '#a8b3c4' }
+	];
+
+	function loadQa() {
+		try {
+			return localStorage.getItem(QA_KEY) || 'accent';
+		}
+		catch (e) { return 'accent'; }
+	}
+
+	function applyQa(id) {
+		document.documentElement.setAttribute('data-koka-qa', id);
+
+		try { localStorage.setItem(QA_KEY, id); } catch (e) {}
+	}
+
 	function loadActions() {
 		try {
 			var v = JSON.parse(localStorage.getItem('koka-actions') || 'null');
@@ -1013,6 +1039,41 @@
 
 			var body = E('div', { class: 'koka-be' });
 
+			/* Один оттенок на все кнопки: выбор из готовых, сочетаемых с темой. */
+			var qaWas = loadQa();
+			var qaName = E('span', { class: 'koka-be-tintname' });
+			var swatches = QA_PRESETS.map(function (p) {
+				var b = E('button', {
+					class: 'koka-be-swatch' + (p.id === qaWas ? ' on' : ''),
+					type: 'button',
+					title: p.name,
+					'aria-label': 'Цвет кнопок: ' + p.name,
+					style: '--sw:' + p.color
+				}, E('span', {}));
+
+				b.setAttribute('data-qa', p.id);
+
+				b.addEventListener('click', function (ev) {
+					ev.preventDefault();
+					applyQa(p.id);
+
+					[].slice.call(swatches).forEach(function (x) {
+						x.classList.toggle('on', x === b);
+					});
+
+					qaName.textContent = p.name;
+				});
+
+				return b;
+			});
+
+			qaName.textContent = (QA_PRESETS.filter(function (p) { return p.id === qaWas; })[0] || QA_PRESETS[0]).name;
+
+			var tintRow = E('div', { class: 'koka-be-field koka-be-tint' }, [
+				E('span', {}, 'Цвет кнопок'),
+				E('div', { class: 'koka-be-swatches' }, swatches.concat([ qaName ]))
+			]);
+
 			function pageSelect(current) {
 				var sel = E('select', { class: 'cbi-input-select koka-be-page' });
 				var groups = {};
@@ -1148,9 +1209,16 @@
 			ui.showModal('Кнопки верхнего блока', [
 				E('p', { class: 'cbi-value-description' },
 					'Выбери страницу из меню роутера и иконку — ссылку вручную вводить не нужно.'),
+				tintRow,
 				body,
 				E('div', { class: 'right' }, [
-					E('button', { class: 'btn cbi-button-negative', type: 'button', click: ui.hideModal }, 'Отмена'),
+					E('button', {
+						class: 'btn cbi-button-negative', type: 'button', click: function (ev) {
+							ev.preventDefault();
+							applyQa(qaWas);
+							ui.hideModal();
+						}
+					}, 'Отмена'),
 					' ',
 					E('button', {
 						class: 'btn cbi-button-apply', type: 'button', click: function (ev) {
