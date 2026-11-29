@@ -958,7 +958,8 @@
 			if (!ssidEl || row.querySelector('.koka-wifi-eye'))
 				return;
 
-			var key = keys[ssidEl.textContent.trim()];
+			var ssid = ssidEl.textContent.trim();
+			var key = keys[ssid];
 
 			if (!key)
 				return;
@@ -982,6 +983,43 @@
 				eye.title = keyEl.classList.contains('koka-hidden') ? 'Показать пароль' : 'Скрыть пароль';
 			});
 
+			/* QR для подключения телефона: WIFI:T:WPA;S:…;P:…;;
+			 * Рисует LuCI-библиотека uqr — без интернета и внешних сервисов. */
+			var qr = E('button', {
+				class: 'koka-wifi-qrbtn',
+				type: 'button',
+				title: 'QR-код для подключения'
+			}, 'QR');
+
+			qr.addEventListener('click', function (ev) {
+				ev.preventDefault();
+
+				var next = row.nextElementSibling;
+
+				if (next && next.classList.contains('koka-wifi-qr')) {
+					next.parentNode.removeChild(next);
+					qr.classList.remove('on');
+					return;
+				}
+
+				var panel = E('div', { class: 'koka-wifi-qr' }, 'Готовлю QR…');
+
+				row.parentNode.insertBefore(panel, row.nextSibling);
+				qr.classList.add('on');
+
+				L.require('uqr').then(function (uqr) {
+					var esc = function (s) {
+						return String(s).replace(/([\\;,:"])/g, '\\$1');
+					};
+
+					panel.innerHTML = uqr.renderSVG('WIFI:T:WPA;S:' + esc(ssid) + ';P:' + esc(key) + ';;',
+						{ pixelSize: 4, whiteColor: '#ffffff', blackColor: '#0b1220' });
+				}).catch(function () {
+					panel.textContent = 'QR недоступен';
+				});
+			});
+
+			row.insertBefore(qr, toggle);
 			row.insertBefore(eye, toggle);
 			row.insertBefore(keyEl, toggle);
 		});

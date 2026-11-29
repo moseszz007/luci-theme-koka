@@ -340,6 +340,252 @@
 		applyCompact(compactState());
 	}
 
+	/* ---------- LED-ряд в шапке ---------- */
+
+	var LED_IFACE = /^(wg|awg|tun|tap|zt|warp|ch|tailscale)/i;
+
+	function ledButton(label, state, title, href) {
+		var b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'koka-led';
+		b.setAttribute('data-state', state);
+		b.title = title;
+		b.setAttribute('aria-label', label + ': ' + title);
+
+		var dot = document.createElement('span');
+		dot.className = 'koka-led-dot';
+
+		var text = document.createElement('span');
+		text.className = 'koka-led-text';
+		text.textContent = label;
+
+		b.appendChild(dot);
+		b.appendChild(text);
+
+		if (href)
+			b.addEventListener('click', function () {
+				location.href = href;
+			});
+
+		return b;
+	}
+
+	function refreshLeds(box) {
+		L.require('fs').then(function (fs) {
+			L.require('rpc').then(function (rpc) {
+				Promise.all([
+					fs.exec('/bin/ping', [ '-c', '1', '-W', '2', '1.1.1.1' ]).catch(function () { return null; }),
+					fs.exec('/sbin/ip', [ '-4', 'route', 'show', 'default' ]).catch(function () { return null; }),
+					fs.exec('/sbin/ip', [ '-o', 'link', 'show' ]).catch(function () { return null; }),
+					rpc.call('network.wireless', 'status').catch(function () { return null; })
+				]).then(function (res) {
+					var ping = res[0], route = res[1], links = res[2], wifi = res[3] || {};
+					var items = [];
+
+					var ms = ping && ping.stdout ? (ping.stdout.match(/time[=<]\s*([\d.]+)/) || [])[1] : null;
+					var online = !!(ping && ping.code === 0);
+
+					items.push(ledButton('Интернет', online ? 'ok' : 'bad',
+						online ? ('есть' + (ms ? ', ' + Math.round(ms) + ' мс' : '')) : 'нет ответа от 1.1.1.1',
+						'/cgi-bin/luci/admin/network/network'));
+
+					var wan = route && route.stdout ? (route.stdout.match(/dev\s+(\S+)/) || [])[1] : null;
+
+					items.push(ledButton('WAN', wan ? 'ok' : 'off',
+						wan ? ('маршрут через ' + wan) : 'нет маршрута по умолчанию',
+						'/cgi-bin/luci/admin/network/network'));
+
+					var bands = { '2g': false, '5g': false };
+
+					Object.keys(wifi).forEach(function (k) {
+						var r = wifi[k];
+
+						if (!r || typeof r !== 'object')
+							return;
+
+						var conf = r.config || {};
+						var band = conf.band || (conf.channel && Number(conf.channel) > 14 ? '5g' : '2g');
+
+						if (band === '5g' && r.up)
+							bands['5g'] = true;
+						else if (band !== '5g' && r.up)
+							bands['2g'] = true;
+					});
+
+					items.push(ledButton('2.4', bands['2g'] ? 'ok' : 'off',
+						bands['2g'] ? 'радио включено' : 'радио выключено',
+						'/cgi-bin/luci/admin/network/wireless'));
+
+					items.push(ledButton('5', bands['5g'] ? 'ok' : 'off',
+						bands['5g'] ? 'радио включено' : 'радио выключено',
+						'/cgi-bin/luci/admin/network/wireless'));
+
+					var vpns = [];
+
+					if (links && links.stdout) {
+						links.stdout.split('\n').forEach(function (line) {
+							var m = line.match(/^\d+:\s+([^:@]+)[^>]*<([^>]*)>/);
+
+							if (m && /\bUP\b/.test(m[2]) && LED_IFACE.test(m[1]))
+								vpns.push(m[1]);
+						});
+					}
+
+					items.push(ledButton('VPN', vpns.length ? 'ok' : 'off',
+						vpns.length ? vpns.join(', ') : 'поднятых туннелей нет',
+						'/cgi-bin/luci/admin/network/network'));
+
+					var sig = items.map(function (b) { return b.getAttribute('data-state') + b.title; }).join('|');
+
+					if (box.__kokaSig === sig)
+						return;
+
+					box.__kokaSig = sig;
+					box.replaceChildren.apply(box, items);
+				}).catch(function () {});
+			}).catch(function () {});
+		}).catch(function () {});
+	}
+
+	function leds() {
+		var host = document.getElementById('indicators');
+
+		if (!host || host.__kokaLeds)
+			return;
+
+		host.__kokaLeds = true;
+
+		var box = document.createElement('div');
+		box.className = 'koka-leds';
+		box.setAttribute('role', 'group');
+		box.setAttribute('aria-label', 'Состояние сети');
+		host.appendChild(box);
+
+		refreshLeds(box);
+
+		(function tick() {
+			window.setTimeout(function () {
+				refreshLeds(box);
+				tick();
+			}, 15000);
+		})();
+	}
+
+	/* ---------- меню «⋯» в строках таблиц ---------- */
+
+	var openMenu = null;
+
+	function closeMenus() {
+		if (!openMenu)
+			return;
+
+		openMenu.pop.hidden = true;
+		openMenu.btn.setAttribute('aria-expanded', 'false');
+		openMenu = null;
+	}
+
+	function menuCells() {
+		/* Меню, оставшиеся от прошлой страницы, убираем: их ячейки уже мертвы. */
+		$$('body > .koka-menu').forEach(function (m) {
+			if (m.__kokaCell && !m.__kokaCell.isConnected)
+				m.remove();
+		});
+
+		$$('#view .table.fs-dt .tr:not(.table-titles) > .td:last-child, #view .cbi-section-table .tr > .td:last-child')
+			.forEach(function (cell) {
+				if (cell.__kokaMenu)
+					return;
+
+				var wrap = cell.firstElementChild && cell.firstElementChild.classList.contains('btn') ? cell : cell.firstElementChild;
+
+				if (!wrap)
+					return;
+
+				var btns = [].slice.call(wrap.children).filter(function (n) {
+					return n.classList && (n.classList.contains('btn') || n.classList.contains('cbi-button'));
+				});
+
+				if (btns.length < 4)
+					return;
+
+				cell.__kokaMenu = true;
+				cell.classList.add('koka-td-menu');
+
+				var pop = document.createElement('div');
+				pop.className = 'koka-menu';
+				pop.hidden = true;
+				pop.setAttribute('role', 'menu');
+				pop.__kokaCell = cell;
+
+				btns.slice(2).forEach(function (b) {
+					b.setAttribute('role', 'menuitem');
+					pop.appendChild(b);
+				});
+
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'btn koka-menu-btn';
+				btn.textContent = '⋯';
+				btn.title = 'Ещё действия';
+				btn.setAttribute('aria-haspopup', 'true');
+				btn.setAttribute('aria-expanded', 'false');
+
+				btn.addEventListener('click', function (e) {
+					e.preventDefault();
+					e.stopPropagation();
+
+					var wasOpen = openMenu && openMenu.pop === pop;
+
+					closeMenus();
+
+					if (wasOpen)
+						return;
+
+					/* Меню живёт в body: иначе его обрезает карточка с overflow. */
+					if (pop.parentNode !== document.body)
+						document.body.appendChild(pop);
+
+					pop.hidden = false;
+					btn.setAttribute('aria-expanded', 'true');
+
+					var r = btn.getBoundingClientRect();
+					var pw = pop.offsetWidth || 200;
+					var ph = pop.offsetHeight || 120;
+					var left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw));
+					var top = r.bottom + 6;
+
+					if (top + ph > window.innerHeight - 8)
+						top = Math.max(8, r.top - ph - 6);
+
+					pop.style.left = left + 'px';
+					pop.style.top = top + 'px';
+
+					openMenu = { pop: pop, btn: btn };
+				});
+
+				pop.addEventListener('click', function (e) {
+					if (e.target.closest && e.target.closest('.btn, .cbi-button'))
+						window.setTimeout(closeMenus, 60);
+				});
+
+				cell.appendChild(btn);
+				cell.appendChild(pop);
+			});
+	}
+
+	document.addEventListener('click', function (e) {
+		if (openMenu && !openMenu.pop.contains(e.target) && e.target !== openMenu.btn)
+			closeMenus();
+	});
+
+	document.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape')
+			closeMenus();
+	});
+
+	window.addEventListener('scroll', closeMenus, { passive: true });
+	window.addEventListener('resize', closeMenus);
+
 	/* ---------- запуск ---------- */
 
 	/* LuCI собирает вызовы ubus в пакеты. Если один пакет завис (например, он
@@ -369,7 +615,9 @@
 
 		markCurrent();
 		quietPoll();
+		leds();
 		decorateTables();
+		menuCells();
 		dirtyBar();
 		compactToggle();
 	}
