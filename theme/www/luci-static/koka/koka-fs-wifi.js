@@ -1055,6 +1055,51 @@
 		return '';
 	}
 
+	/* «16д 7ч», «7ч 20м», «12м» — коротко и по-человечески. */
+	function fmtAge(sec) {
+		sec = Math.max(0, Math.floor(Number(sec) || 0));
+
+		var d = Math.floor(sec / 86400);
+		var h = Math.floor((sec % 86400) / 3600);
+		var m = Math.floor((sec % 3600) / 60);
+
+		if (d > 0)
+			return d + 'д ' + h + 'ч';
+
+		if (h > 0)
+			return h + 'ч ' + m + 'м';
+
+		return m + 'м';
+	}
+
+	var topoRpc = null;
+
+	function topoCalls() {
+		return L.require('rpc').then(function (rpc) {
+			if (!topoRpc)
+				topoRpc = {
+					info: rpc.declare({ object: 'system', method: 'info', expect: { '': {} } })
+				};
+
+			return topoRpc;
+		});
+	}
+
+	/* ubus через exec: rpcd не даёт сессии LuCI звать network.interface/status
+	 * напрямую (Access denied), а /bin/ubus у темы разрешён. */
+	function wanStatus() {
+		return L.require('fs').then(function (fs) {
+			return fs.exec('/bin/ubus', [ 'call', 'network.interface.wan', 'status' ]).then(function (r) {
+				try {
+					return JSON.parse((r && r.stdout) || '{}');
+				}
+				catch (e) {
+					return null;
+				}
+			});
+		}).catch(function () { return null; });
+	}
+
 	/* Схема «интернет — роутер — клиенты» в шапке дашборда. */
 	function refreshTopology(topo) {
 		pingLatency('1.1.1.1').then(function (r) {
@@ -1100,6 +1145,35 @@
 				if (sub.textContent !== text)
 					sub.textContent = text;
 			}
+
+			/* Счётчики времени: сессия WAN и аптайм роутера. */
+			topoCalls().then(function (c) {
+				Promise.all([
+					wanStatus().catch(function () { return null; }),
+					c.info().catch(function () { return null; })
+				]).then(function (res) {
+					var wanUp = res[0] && Number(res[0].uptime || 0);
+					var sysUp = res[1] && Number(res[1].uptime || 0);
+
+					var sEl = topo.querySelector('[data-topo="session"]');
+
+					if (sEl) {
+						var sText = wanUp > 0 ? ('сессия ' + fmtAge(wanUp)) : '';
+						if (sEl.textContent !== sText)
+							sEl.textContent = sText;
+						sEl.title = wanUp > 0 ? 'подключение активно ' + fmtAge(wanUp) : '';
+					}
+
+					var uEl = topo.querySelector('[data-topo="uptime"]');
+
+					if (uEl) {
+						var uText = sysUp > 0 ? fmtAge(sysUp) : '';
+						if (uEl.textContent !== uText)
+							uEl.textContent = uText;
+						uEl.title = sysUp > 0 ? 'роутер работает ' + fmtAge(sysUp) : '';
+					}
+				}).catch(function () {});
+			}).catch(function () {});
 		}).catch(function () {});
 	}
 
@@ -1125,7 +1199,8 @@
 		}, [
 			E('span', { class: 'koka-topo-circle' }, E('span', { class: 'koka-ico koka-ico-net' })),
 			E('span', { class: 'koka-topo-label' }, 'Интернет'),
-			E('span', { class: 'koka-topo-sub', 'data-topo': 'wan' }, '—')
+			E('span', { class: 'koka-topo-sub', 'data-topo': 'wan' }, '—'),
+			E('span', { class: 'koka-topo-age', 'data-topo': 'session' }, '')
 		]);
 
 		var link1 = E('span', { class: 'koka-topo-link', 'data-state': 'off' }, E('i'));
@@ -1136,7 +1211,8 @@
 
 		var router = E('div', { class: 'koka-topo-router' }, [
 			svgBox.firstElementChild,
-			E('span', { class: 'koka-topo-status', 'data-state': 'bad' }, 'Офлайн')
+			E('span', { class: 'koka-topo-status', 'data-state': 'bad' }, 'Офлайн'),
+			E('span', { class: 'koka-topo-age', 'data-topo': 'uptime' }, '')
 		]);
 
 		var clients = E('a', {

@@ -2122,6 +2122,22 @@ textarea:invalid:focus {
 	font-variant-numeric: tabular-nums;
 }
 
+.koka-topo-age {
+	font-size: .62rem;
+	font-weight: 500;
+	line-height: 1.1;
+	color: color-mix(in srgb, var(--fs-text) 48%, transparent);
+	font-variant-numeric: tabular-nums;
+}
+
+.koka-topo-age:empty {
+	display: none;
+}
+
+.koka-topo-router .koka-topo-age {
+	margin-top: 1px;
+}
+
 .koka-topo-badge {
 	position: absolute;
 	top: -5px;

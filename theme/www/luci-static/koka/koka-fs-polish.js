@@ -344,6 +344,21 @@
 
 	var LED_IFACE = /^(wg|awg|tun|tap|zt|warp|ch|tailscale)/i;
 
+	/* ubus через exec: сессии LuCI rpcd может ответить Access denied на
+	 * network status, а /bin/ubus у темы разрешён. */
+	function wirelessStatus() {
+		return L.require('fs').then(function (fs) {
+			return fs.exec('/bin/ubus', [ 'call', 'network.wireless', 'status' ]).then(function (r) {
+				try {
+					return JSON.parse((r && r.stdout) || '{}');
+				}
+				catch (e) {
+					return null;
+				}
+			});
+		}).catch(function () { return null; });
+	}
+
 	/* Маленькие иконки как индикаторы на корпусе роутера. */
 	var LED_ICONS = {
 		net: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8a13 13 0 0 1 0 16.4M12 3.8a13 13 0 0 0 0 16.4"/></svg>',
@@ -389,13 +404,12 @@
 
 	function refreshLeds(box) {
 		L.require('fs').then(function (fs) {
-			L.require('rpc').then(function (rpc) {
-				Promise.all([
-					fs.exec('/bin/ping', [ '-c', '1', '-W', '2', '1.1.1.1' ]).catch(function () { return null; }),
-					fs.exec('/sbin/ip', [ '-4', 'route', 'show', 'default' ]).catch(function () { return null; }),
-					fs.exec('/sbin/ip', [ '-o', 'link', 'show' ]).catch(function () { return null; }),
-					rpc.call('network.wireless', 'status').catch(function () { return null; })
-				]).then(function (res) {
+			Promise.all([
+				fs.exec('/bin/ping', [ '-c', '1', '-W', '2', '1.1.1.1' ]).catch(function () { return null; }),
+				fs.exec('/sbin/ip', [ '-4', 'route', 'show', 'default' ]).catch(function () { return null; }),
+				fs.exec('/sbin/ip', [ '-o', 'link', 'show' ]).catch(function () { return null; }),
+				wirelessStatus().catch(function () { return null; })
+			]).then(function (res) {
 					var ping = res[0], route = res[1], links = res[2], wifi = res[3] || {};
 					var items = [];
 
@@ -461,7 +475,6 @@
 					box.replaceChildren.apply(box, items);
 				}).catch(function () {});
 			}).catch(function () {});
-		}).catch(function () {});
 	}
 
 	function leds() {
