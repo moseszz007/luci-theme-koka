@@ -126,6 +126,22 @@ function fmtSpeed(value) {
 	return value + ' Mb/s';
 }
 
+/* «19д 15ч», «7ч 20м», «12м» — по-русски и коротко. */
+function fmtUptime(value) {
+	const sec = Math.max(0, Math.floor(Number(value) || 0));
+	const d = Math.floor(sec / 86400);
+	const h = Math.floor((sec % 86400) / 3600);
+	const m = Math.floor((sec % 3600) / 60);
+
+	if (d > 0)
+		return d + 'д ' + h + 'ч';
+
+	if (h > 0)
+		return h + 'ч ' + m + 'м';
+
+	return m + 'м';
+}
+
 function cpuUsage(text) {
 	const line = (text || '').split('\n')[0];
 	const parts = line.trim().split(/\s+/).slice(1).map(Number);
@@ -746,6 +762,15 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-spark{width:100%;height:44px;display:block;margin-top:2px;opacity:.95}
 .koka-spark .rx{stroke:var(--a)}
 .koka-spark .tx{stroke:var(--O)}
+.koka-sparkwrap{margin-top:8px}
+.koka-sparkhead{display:flex;align-items:center;gap:10px;font-size:.66rem;color:var(--c);margin-bottom:2px}
+.koka-sparktitle{font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c)}
+.koka-sparklegend{display:inline-flex;align-items:center;gap:5px}
+.koka-sparklegend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.koka-sparklegend i.rx{background:var(--a)}
+.koka-sparklegend i.tx{background:var(--O)}
+.koka-spark-note{margin-inline-start:auto;font-variant-numeric:tabular-nums;opacity:.9}
+.koka-sparkwrap.idle .koka-spark{opacity:.45}
 .koka-sys-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .koka-ring{--p:0;position:relative;width:94px;height:94px;border-radius:50%;background:conic-gradient(var(--a) calc(var(--p)*1%),var(--E) 0);display:grid;place-items:center;flex:0 0 auto}
 .koka-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--an)}
@@ -773,6 +798,12 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-client-main{flex:1 1 auto;min-width:0}
 .koka-client-name{display:block;font-size:.83rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .koka-client-ip{display:block;font-family:var(--M);font-size:.68rem;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.koka-client-badge{width:28px;height:28px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;text-transform:uppercase;background:hsl(var(--h,220) 55% 50% / .18);color:hsl(var(--h,220) 80% 72%);border:1px solid hsl(var(--h,220) 60% 55% / .28)}
+.koka-client-badge.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--O) 22%,transparent)}
+.koka-client-state{font-size:.64rem;color:var(--c);white-space:nowrap;flex:0 0 auto}
+.koka-client-state.on{color:var(--O)}
+.koka-client-state.off{color:var(--U)}
+.koka-note{margin-top:10px;font-size:.66rem;color:var(--c);display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
 .koka-ports{display:flex;flex-direction:column;gap:4px}
 .koka-port{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--S) 35%,transparent);min-width:0}
 .koka-port:last-child{border-bottom:0}
@@ -781,6 +812,7 @@ button.koka-action{font:inherit;cursor:pointer}
 .koka-port-main{flex:1 1 auto;min-width:0}
 .koka-port-speed{display:block;font-size:.72rem;color:var(--c)}
 .koka-port-bytes{display:block;font-size:.68rem;color:var(--c);font-family:var(--M);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.koka-port-chip{display:inline-block;padding:1px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--S) 55%,transparent);font-size:.64rem;font-variant-numeric:tabular-nums}
 .koka-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .koka-action{display:flex;align-items:center;gap:9px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--S) 50%,transparent);background:color-mix(in srgb,var(--V) 45%,transparent);color:var(--d);text-decoration:none;font-size:.8rem;font-weight:600;min-width:0;transition:background .15s,border-color .15s,transform .15s}
 .koka-action:hover{background:color-mix(in srgb,var(--a) 10%,var(--V));border-color:color-mix(in srgb,var(--a) 35%,transparent);transform:translateY(-1px)}
@@ -974,8 +1006,23 @@ return view.extend({
 		internet.body.appendChild(row('Исходящий', refs.wanTx));
 
 		const spark = makeSpark();
-		internet.body.appendChild(spark);
+		const sparkNote = E('span', { 'class': 'koka-spark-note' }, 'последние 2 мин');
+		const sparkWrap = E('div', { 'class': 'koka-sparkwrap', 'aria-label': 'График трафика WAN' }, [
+			E('div', { 'class': 'koka-sparkhead' }, [
+				E('span', { 'class': 'koka-sparktitle' }, 'Трафик'),
+				E('span', { 'class': 'koka-sparklegend' }, [
+					E('i', { 'class': 'rx' }), E('span', {}, 'вход'),
+					E('i', { 'class': 'tx' }), E('span', {}, 'исход')
+				]),
+				sparkNote
+			]),
+			spark
+		]);
+
+		internet.body.appendChild(sparkWrap);
 		refs.wanSpark = spark;
+		refs.sparkWrap = sparkWrap;
+		refs.sparkNote = sparkNote;
 
 		refs.detector = E('div', { 'class': 'koka-vpns' });
 		internet.body.appendChild(refs.detector);
@@ -1015,15 +1062,19 @@ return view.extend({
 
 		refs.load = E('span', { 'class': 'koka-value' }, '—');
 		refs.temp = E('span', { 'class': 'koka-value' }, '—');
+		refs.uptime = E('span', { 'class': 'koka-value' }, '—');
 		system.body.appendChild(row('Средняя нагрузка', refs.load));
 		system.body.appendChild(row('Температура', refs.temp));
+		system.body.appendChild(row('Аптайм', refs.uptime));
 
 		const clients = card('koka-ico-users', 'Клиенты');
 		clients.el.classList.add('span5');
 		refs.clientsCount = E('span', { 'class': 'koka-pill muted' }, '—');
 		clients.el.firstElementChild.appendChild(refs.clientsCount);
 		refs.clients = E('div', { 'class': 'koka-clients' });
+		refs.clientsNote = E('div', { 'class': 'koka-note' }, '—');
 		clients.body.appendChild(refs.clients);
+		clients.body.appendChild(refs.clientsNote);
 		clients.body.appendChild(E('a', {
 			'class': 'koka-action',
 			'href': L.url('admin/network/dhcp')
@@ -1040,7 +1091,11 @@ return view.extend({
 		const ports = card('koka-ico-plug', 'Порты');
 		ports.el.classList.add('span7');
 		refs.ports = E('div', { 'class': 'koka-ports' });
+		refs.portsCount = E('span', { 'class': 'koka-pill muted' }, '—');
+		refs.portsNote = E('div', { 'class': 'koka-note' }, '—');
+		ports.el.firstElementChild.appendChild(refs.portsCount);
 		ports.body.appendChild(refs.ports);
+		ports.body.appendChild(refs.portsNote);
 
 		const quick = card('koka-ico-bolt', 'Быстрые действия');
 		quick.el.classList.add('span7');
@@ -1551,11 +1606,20 @@ return view.extend({
 		setText(refs.wanIpCard, wanIp);
 		setText(refs.wanGw, wan && wan.getGatewayAddr ? (wan.getGatewayAddr() || '—') : '—');
 		setText(refs.wanDns, wan && wan.getDNSAddrs ? (wan.getDNSAddrs().join(', ') || 'Локальный') : 'Локальный');
-		setText(refs.wanUptime, wan && wan.getUptime ? fmtDuration(wan.getUptime()) : '—');
+		setText(refs.wanUptime, wan && wan.getUptime ? fmtUptime(wan.getUptime()) : '—');
 		setText(refs.wanRx, data.wanRate ? fmtRate(data.wanRate.rx) : '—');
 		setText(refs.wanTx, data.wanRate ? fmtRate(data.wanRate.tx) : '—');
 
 		updateSpark(refs.wanSpark, data.samples.wan);
+
+		const wanSamples = (data.samples && data.samples.wan) || { rx: [], tx: [] };
+		const sparkSum = (wanSamples.rx || []).concat(wanSamples.tx || [])
+			.reduce(function (a, b) { return a + (b || 0); }, 0);
+
+		if (refs.sparkWrap)
+			refs.sparkWrap.classList.toggle('idle', sparkSum <= 0);
+
+		setText(refs.sparkNote, sparkSum > 0 ? 'последние 2 мин' : 'тишина — трафика нет');
 
 		dom.content(refs.detector, detector.length ? detector.map(function(item) {
 			const cls = item.inet == 0 ? 'ok' : (item.inet == -1 ? 'warn' : 'bad');
@@ -1581,6 +1645,7 @@ return view.extend({
 		const load = Array.isArray(info.load) ? info.load : [0, 0, 0];
 		setText(refs.load, (load[0] / 65535).toFixed(2) + ' / ' + (load[1] / 65535).toFixed(2) + ' / ' + (load[2] / 65535).toFixed(2));
 		setText(refs.temp, temp == null ? '—' : temp.toFixed(1) + ' °C');
+		setText(refs.uptime, info.uptime != null ? fmtUptime(info.uptime) : '—');
 
 		const resData = data.resources || {};
 		const resHist = resData.history || { cpu: [], ram: [], temp: [] };
@@ -1647,13 +1712,27 @@ return view.extend({
 			: 'Нет данных по процессам');
 
 		setText(refs.clientsCount, onlineClients + ' / ' + clients.length);
+		setText(refs.clientsNote, onlineClients + ' из ' + clients.length + ' в сети · обновление каждые 5 с');
 		contentIfChanged(refs.clients, clients.length ? clients.slice(0, 7).map(function(client) {
+			const name = (client.name || '?').trim();
+			const initial = name.charAt(0).toUpperCase();
+			let hue = 0;
+
+			for (let i = 0; i < name.length; i++)
+				hue = (hue * 31 + name.charCodeAt(i)) % 360;
+
 			return E('div', { 'class': 'koka-client' }, [
-				E('span', { 'class': 'koka-dot' + (client.online ? ' on' : '') }),
+				E('span', {
+					'class': 'koka-client-badge' + (client.online ? ' on' : ''),
+					'style': '--h:' + hue,
+					'title': client.online ? 'в сети' : 'не в сети'
+				}, initial),
 				E('div', { 'class': 'koka-client-main' }, [
 					E('span', { 'class': 'koka-client-name' }, client.name),
 					E('span', { 'class': 'koka-client-ip' }, client.ip)
-				])
+				]),
+				E('span', { 'class': 'koka-client-state' + (client.online ? ' on' : ' off') },
+					client.online ? '' : 'офлайн')
 			]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет DHCP-аренд'));
 
@@ -1676,6 +1755,13 @@ return view.extend({
 			]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет данных по процессам'));
 
+		const activePorts = data.ports.filter(function(p) { return p.carrier; }).length;
+		setText(refs.portsCount, activePorts + ' из ' + data.ports.length + ' активны');
+
+		const portRx = data.ports.reduce(function(a, p) { return a + (p.rx || 0); }, 0);
+		const portTx = data.ports.reduce(function(a, p) { return a + (p.tx || 0); }, 0);
+		setText(refs.portsNote, 'Всего ↓ ' + fmtBytes(portRx) + '  ↑ ' + fmtBytes(portTx));
+
 		contentIfChanged(refs.ports, data.ports.length ? data.ports.map(function(port) {
 			const wanL2 = wan && wan.getL2Device ? wan.getL2Device() : null;
 			const role = wanL2 && wanL2.getName() === port.name ? 'WAN' : (port.name === 'eth1' ? 'LAN' : '');
@@ -1684,7 +1770,7 @@ return view.extend({
 				E('span', { 'class': 'koka-port-name' }, port.name),
 				role ? E('span', { 'class': 'koka-role' }, role) : '',
 				E('div', { 'class': 'koka-port-main' }, [
-					E('span', { 'class': 'koka-port-speed' }, fmtSpeed(port.speed)),
+					E('span', { 'class': 'koka-port-speed koka-port-chip' }, fmtSpeed(port.speed)),
 					E('span', { 'class': 'koka-port-bytes' }, '↓ ' + fmtBytes(port.rx) + '  ↑ ' + fmtBytes(port.tx))
 				])
 			]);

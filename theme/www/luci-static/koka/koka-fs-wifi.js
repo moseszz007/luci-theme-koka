@@ -399,7 +399,7 @@
 						E('span', { class: 'koka-port-name' }, p.name),
 						E('span', { class: 'koka-role' + (p.role === 'WAN' ? ' wan' : '') }, p.role),
 						E('div', { class: 'koka-port-main' }, [
-							E('span', { class: 'koka-port-speed' },
+							E('span', { class: 'koka-port-speed koka-port-chip' },
 								p.link ? (p.speed ? p.speed + ' Mb/s' : 'линк') : 'нет линка'),
 							E('span', { class: 'koka-port-bytes' },
 								p.link ? ('↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx)) : '')
