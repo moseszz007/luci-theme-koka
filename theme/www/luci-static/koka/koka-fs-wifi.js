@@ -1422,6 +1422,186 @@
 		return true;
 	}
 
+	/* ---------- Аватар хозяина в шапке дашборда ---------- */
+
+	var AVATAR_KEY = 'koka-avatar';
+
+	var AVATARS = [
+		{ e: '\u{1F98A}', h: 24 },   /* лиса */
+		{ e: '\u{1F431}', h: 190 },  /* кот */
+		{ e: '\u{1F43C}', h: 210 },  /* панда */
+		{ e: '\u{1F989}', h: 38 },   /* сова */
+		{ e: '\u{1F916}', h: 220 },  /* робот */
+		{ e: '\u{1F9D9}', h: 265 },  /* маг */
+		{ e: '\u{1F680}', h: 250 },  /* ракета */
+		{ e: '\u{1F33F}', h: 130 },  /* растение */
+		{ e: '\u{1F977}', h: 200 },  /* ниндзя */
+		{ e: '\u{1F419}', h: 350 }   /* осьминог */
+	];
+
+	function avatarLoad() {
+		try { return JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null'); }
+		catch (e) { return null; }
+	}
+
+	function avatarSave(v) {
+		try { localStorage.setItem(AVATAR_KEY, JSON.stringify(v)); }
+		catch (e) { notify('Не удалось сохранить аватар: хранилище занято'); }
+	}
+
+	function avatarBg(h) {
+		return 'linear-gradient(135deg, hsl(' + h + ' 70% 55% / .38), hsl(' + ((h + 40) % 360) + ' 70% 45% / .16))';
+	}
+
+	function avatarFace(node) {
+		var v = avatarLoad();
+
+		node.replaceChildren();
+
+		var face = E('span', { class: 'koka-avatar-face' });
+
+		if (v && v.t === 'img' && v.src) {
+			face.appendChild(E('img', { src: v.src, alt: '' }));
+		}
+		else {
+			var i = (v && v.t === 'preset' && Number(v.i) >= 0 && Number(v.i) < AVATARS.length) ? Number(v.i) : 0;
+			var p = AVATARS[i] || AVATARS[0];
+
+			face.textContent = p.e;
+			face.style.background = avatarBg(p.h);
+		}
+
+		node.appendChild(face);
+		node.appendChild(E('span', { class: 'koka-avatar-edit' }, '\u270E'));
+	}
+
+	function avatarPicker(host) {
+		L.require('ui').then(function (ui) {
+			var body = E('div', { class: 'koka-avatar-picker' });
+			var grid = E('div', { class: 'koka-avatar-grid' });
+
+			function mark() {
+				var cur = avatarLoad();
+				[].slice.call(grid.children).forEach(function (b, idx) {
+					var on = cur ? (cur.t === 'preset' && Number(cur.i) === idx) : idx === 0;
+					b.classList.toggle('on', on);
+				});
+			}
+
+			AVATARS.forEach(function (p, idx) {
+				var b = E('button', { class: 'koka-avatar-opt', type: 'button', title: 'Аватар ' + (idx + 1) }, p.e);
+				b.style.background = avatarBg(p.h);
+
+				b.addEventListener('click', function () {
+					avatarSave({ t: 'preset', i: idx });
+					avatarFace(host);
+					mark();
+				});
+
+				grid.appendChild(b);
+			});
+
+			mark();
+
+			var file = E('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+
+			file.addEventListener('change', function () {
+				var f = file.files && file.files[0];
+
+				if (!f)
+					return;
+
+				var img = new Image();
+				var url = URL.createObjectURL(f);
+
+				img.onload = function () {
+					var s = Math.min(img.width, img.height);
+					var c = document.createElement('canvas');
+					var ctx;
+
+					c.width = 128;
+					c.height = 128;
+					ctx = c.getContext('2d');
+					ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 128, 128);
+
+					URL.revokeObjectURL(url);
+
+					try {
+						avatarSave({ t: 'img', src: c.toDataURL('image/jpeg', 0.85) });
+					}
+					catch (e) {
+						notify('Фото слишком большое для хранилища браузера');
+						return;
+					}
+
+					avatarFace(host);
+					mark();
+					ui.hideModal();
+				};
+
+				img.onerror = function () {
+					URL.revokeObjectURL(url);
+					notify('Не удалось прочитать изображение');
+				};
+
+				img.src = url;
+			});
+
+			body.appendChild(grid);
+			body.appendChild(E('p', { class: 'cbi-value-description' },
+				'Аватар виден только в этом браузере: он хранится в localStorage. Своё фото уменьшается до 128×128.'));
+			body.appendChild(file);
+
+			ui.showModal('Аватар хозяина', [
+				body,
+				E('div', { class: 'right' }, [
+					E('button', {
+						class: 'btn', type: 'button', click: function () { file.click(); }
+					}, 'Загрузить фото'),
+					' ',
+					E('button', {
+						class: 'btn cbi-button-neutral', type: 'button', click: function () {
+							avatarSave({ t: 'preset', i: 0 });
+							avatarFace(host);
+							mark();
+						}
+					}, 'Сбросить'),
+					' ',
+					E('button', { class: 'btn cbi-button-negative', type: 'button', click: ui.hideModal }, 'Закрыть')
+				])
+			]);
+		});
+	}
+
+	function applyAvatar() {
+		var ico = document.querySelector('.koka-hero-ico');
+
+		if (!ico || ico.querySelector('.koka-avatar'))
+			return false;
+
+		var inner = ico.querySelector('.koka-ico');
+
+		if (inner)
+			inner.style.display = 'none';
+
+		ico.classList.add('koka-hero-avatar');
+
+		var btn = E('button', {
+			class: 'koka-avatar',
+			type: 'button',
+			title: 'Сменить аватар',
+			'aria-label': 'Сменить аватар'
+		});
+
+		avatarFace(btn);
+
+		btn.addEventListener('click', function () { avatarPicker(btn); });
+
+		ico.appendChild(btn);
+
+		return true;
+	}
+
 	function refresh() {
 			radios().then(function (list) {
 				if (!list.length) {
@@ -1511,6 +1691,7 @@
 			injectInternet();
 			injectTopology();
 			injectVitals();
+			applyAvatar();
 			decoratePorts();
 			renderActions();
 			setupHeroTools();
