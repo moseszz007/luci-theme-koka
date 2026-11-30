@@ -103,18 +103,21 @@ try {
 								return orig.apply(v, arguments);
 							}
 							catch (e) {
-								/* Ядро LuCI иногда спрашивает фичи до их загрузки.
-								 * Перезагружаемся, но не чаще раза в 3 секунды и не
-								 * больше трёх раз подряд — иначе можно зациклиться. */
-								try {
-									var n = parseInt(sessionStorage.getItem('koka-feat-n') || '0', 10);
-									var at = parseInt(sessionStorage.getItem('koka-feat-at') || '0', 10);
-									if (n < 3 && Date.now() - at > 3000) {
-										sessionStorage.setItem('koka-feat-n', String(n + 1));
-										sessionStorage.setItem('koka-feat-at', String(Date.now()));
-										window.setTimeout(function () { window.location.reload(); }, 300);
-									}
-								} catch (_) {}
+								return (arguments[0] === 'wifi') ? true : false;
+							}
+						};
+					}
+
+					/* Модули LuCI наследуются от прототипа L и вызывают
+					 * hasSystemFeature через него — патчим и прототип. */
+					var proto = Object.getPrototypeOf(v);
+					if (proto && typeof proto.hasSystemFeature === 'function') {
+						var origP = proto.hasSystemFeature;
+						proto.hasSystemFeature = function () {
+							try {
+								return origP.apply(this, arguments);
+							}
+							catch (e) {
 								return (arguments[0] === 'wifi') ? true : false;
 							}
 						};
@@ -124,6 +127,56 @@ try {
 		});
 	} catch (e) {}
 })();
+
+/* Ядро LuCI читает фичи из sessionStorage при старте. Если там пусто —
+ * подставляем сохранённую копию ДО загрузки видов, иначе network.js падает
+ * с «reading 'wifi'» на первом открытии в новой вкладке. */
+(function () {
+	try {
+		if (!sessionStorage.getItem('features')) {
+			var kf = localStorage.getItem('koka-features');
+			if (kf)
+				sessionStorage.setItem('features', kf);
+		}
+	} catch (e) {}
+
+	try {
+		var n = 0;
+		var t = window.setInterval(function () {
+			try {
+				var f = sessionStorage.getItem('features');
+				if (f) {
+					localStorage.setItem('koka-features', f);
+					window.clearInterval(t);
+				}
+			} catch (e) {
+				window.clearInterval(t);
+			}
+			if (++n > 20)
+				window.clearInterval(t);
+		}, 500);
+	} catch (e) {}
+})();
+
+window.__kokaFeatureRetry = function () {
+	try {
+		var n = parseInt(sessionStorage.getItem('koka-feat-n') || '0', 10);
+		var at = parseInt(sessionStorage.getItem('koka-feat-at') || '0', 10);
+		if (n < 3 && Date.now() - at > 3000) {
+			sessionStorage.setItem('koka-feat-n', String(n + 1));
+			sessionStorage.setItem('koka-feat-at', String(Date.now()));
+			window.setTimeout(function () { window.location.reload(); }, 300);
+		}
+	} catch (e) {}
+};
+
+window.addEventListener('error', function (ev) {
+	try {
+		var m = String((ev && ev.message) || '');
+		if (m.indexOf("reading 'wifi'") >= 0 || m.indexOf('reading "wifi"') >= 0)
+			window.__kokaFeatureRetry();
+	} catch (e) {}
+}, true);
 window.setTimeout(function () {
 	try {
 		var p = document.body ? (document.body.getAttribute('data-page') || '') : '';
