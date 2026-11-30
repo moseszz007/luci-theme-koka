@@ -3980,8 +3980,8 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
  * ============================================================ */
 
 /* Геометрия всех обычных кнопок (кроме иконочных/чипов/переключателей). */
-#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle),
-#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle) {
+#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act),
+#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act) {
 	min-height: 36px !important;
 	padding: 0 14px !important;
 	border-radius: 10px !important;
@@ -4156,8 +4156,8 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 
 /* Мобильные: та же форма, чуть крупнее для пальца. */
 @media (max-width: 767px) {
-	#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle),
-	#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle) {
+	#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act),
+	#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act) {
 		min-height: 42px !important;
 	}
 }
@@ -4200,3 +4200,103 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 	color: var(--z) !important;
 	box-shadow: 0 8px 20px color-mix(in srgb, var(--a) 26%, transparent) !important;
 }
+
+/* Интерфейсы: возвращаем иконочные кнопки после общей кнопочной системы. */
+body[data-page="admin-network-network"] .cbi-section-actions .cbi-button,
+body[data-page="admin-network-network"] .cbi-section-actions .btn {
+	width: 30px !important;
+	height: 30px !important;
+	min-width: 30px !important;
+	min-height: 0 !important;
+	margin: 0 2px !important;
+	padding: 0 !important;
+	gap: 0 !important;
+	font-size: 0 !important;
+	line-height: 0 !important;
+	border-radius: 9px !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+}
+
+body[data-page="admin-network-network"] .cbi-section-actions .reconnect {
+	color: var(--a) !important;
+	border-color: color-mix(in srgb, var(--a) 42%, transparent) !important;
+	background: color-mix(in srgb, var(--a) 12%, var(--V)) !important;
+}
+
+body[data-page="admin-network-network"] .cbi-section-actions .down {
+	color: var(--K) !important;
+	border-color: color-mix(in srgb, var(--K) 42%, transparent) !important;
+	background: color-mix(in srgb, var(--K) 12%, var(--V)) !important;
+}
+
+/* ==== Интерфейсы: карточки по категориям ==== */
+.koka-iface-page { display: flex; flex-direction: column; gap: 14px; }
+.koka-iface-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#view .koka-iface-search { flex: 1 1 260px; max-width: 360px; }
+.koka-iface-groups { display: flex; flex-direction: column; gap: 20px; }
+.koka-iface-group > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .72rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, transparent); }
+.koka-iface-count { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c) 8%, transparent); font-size: .65rem; letter-spacing: 0; }
+.koka-iface-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.koka-iface-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent); border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--an) 97%, #fff 3%), var(--an)); box-shadow: 0 6px 18px rgba(2, 8, 23, .10); }
+.koka-iface-card.is-down { opacity: .72; }
+.koka-iface-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.koka-iface-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent); background: color-mix(in srgb, var(--a) 8%, transparent); overflow: hidden; }
+.koka-iface-icon img { width: 26px; height: 26px; object-fit: contain; }
+.koka-iface-name { font-size: 1rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.koka-iface-sub { font-size: .72rem; color: color-mix(in srgb, var(--c) 55%, transparent); }
+.koka-iface-state { margin-left: auto; flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; font-size: .66rem; font-weight: 650; }
+.koka-iface-state.on { color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); }
+.koka-iface-state.off { color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.koka-iface-details { flex: 1; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .78rem; line-height: 1.5; color: color-mix(in srgb, var(--c) 62%, transparent); }
+.koka-iface-details strong { color: color-mix(in srgb, var(--c) 82%, transparent); font-weight: 600; }
+.koka-iface-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); }
+.koka-iface-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+@media (max-width: 560px) { .koka-iface-grid { grid-template-columns: 1fr; } }
+
+.koka-iface-actions > div { display: flex; align-items: center; gap: 4px; }
+
+/* Кнопки внутри карточек интерфейсов — те же 30×30 иконки. */
+#view .koka-iface-act {
+	position: relative;
+	width: 30px !important;
+	height: 30px !important;
+	min-width: 30px !important;
+	min-height: 0 !important;
+	margin: 0 2px !important;
+	padding: 0 !important;
+	gap: 0 !important;
+	font-size: 0 !important;
+	line-height: 0 !important;
+	border-radius: 9px !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+}
+
+#view .koka-iface-act::before {
+	content: "";
+	position: absolute;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: 15px 15px;
+	mask-size: 15px 15px;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+}
+
+body[data-page="admin-network-network"] .koka-iface-card .reconnect { color: var(--a) !important; border-color: color-mix(in srgb, var(--a) 42%, transparent) !important; background: color-mix(in srgb, var(--a) 12%, var(--V)) !important; }
+body[data-page="admin-network-network"] .koka-iface-card .down { color: var(--K) !important; border-color: color-mix(in srgb, var(--K) 42%, transparent) !important; background: color-mix(in srgb, var(--K) 12%, var(--V)) !important; }
+body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add { color: var(--a) !important; border-color: color-mix(in srgb, var(--a) 38%, transparent) !important; background: color-mix(in srgb, var(--a) 10%, var(--V)) !important; }
+body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add.is-on { color: var(--t) !important; border-color: color-mix(in srgb, var(--t) 45%, transparent) !important; background: color-mix(in srgb, var(--t) 14%, var(--V)) !important; }
+
+body[data-page="admin-network-network"] .koka-iface-card .reconnect::before { -webkit-mask-image: var(--koka-ico-reset); mask-image: var(--koka-ico-reset); }
+body[data-page="admin-network-network"] .koka-iface-card .down::before { -webkit-mask-image: var(--koka-ico-power); mask-image: var(--koka-ico-power); }
+body[data-page="admin-network-network"] .koka-iface-card .cbi-button-edit::before { -webkit-mask-image: var(--koka-ico-edit); mask-image: var(--koka-ico-edit); }
+body[data-page="admin-network-network"] .koka-iface-card .cbi-button-remove::before { -webkit-mask-image: var(--koka-ico-trash); mask-image: var(--koka-ico-trash); }
+body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add::before { -webkit-mask-image: var(--koka-ico-radar); mask-image: var(--koka-ico-radar); }

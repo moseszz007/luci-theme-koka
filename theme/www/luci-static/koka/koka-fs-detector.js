@@ -36,6 +36,9 @@
 	}
 
 	function inject(row) {
+		if (!row.offsetParent)
+			return;
+
 		if (row.querySelector('.' + BTN_CLASS))
 			return;
 

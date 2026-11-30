@@ -84,6 +84,41 @@ try {
 <head>
 <meta charset="utf-8">
 <script>window.__kokaTok='{{ _koka_tok }}';</script>
+<script>
+/* Перехватываем создание L ещё до загрузки страниц: ядро LuCI иногда
+ * спрашивает hasSystemFeature('wifi') до ответа getFeatures и падает. */
+(function () {
+	try {
+		var _L;
+		Object.defineProperty(window, 'L', {
+			configurable: true,
+			get: function () { return _L; },
+			set: function (v) {
+				_L = v;
+				try {
+					if (v && typeof v.hasSystemFeature === 'function') {
+						var orig = v.hasSystemFeature;
+						v.hasSystemFeature = function () {
+							try {
+								return orig.apply(v, arguments);
+							}
+							catch (e) {
+								try {
+									if (sessionStorage.getItem('koka-feat-retry') !== '1') {
+										sessionStorage.setItem('koka-feat-retry', '1');
+										window.setTimeout(function () { window.location.reload(); }, 400);
+									}
+								} catch (_) {}
+								return (arguments[0] === 'wifi') ? true : false;
+							}
+						};
+					}
+				} catch (e) {}
+			}
+		});
+	} catch (e) {}
+})();
+</script>
 <title>{{ entityencode(striptags(`${boardinfo.hostname ?? 'OpenWrt'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`), true) }}</title>
 <script>window.__kokaSyncData={{ replace(sprintf('%J', _sync ?? {}), /</g, '\\u003c') }};{% if (_sync): %}(function(){var d=window.__kokaSyncData;if(!d)return;try{for(var k in d){var v=d[k];if(typeof v==='string'&&(k.indexOf('koka-')===0||k.indexOf('fs-')===0))localStorage.setItem(k,v);}}catch(e){}})();{% endif %}</script>
 <script>window.__fsSD={layout:"{{ _sd_lay }}",darkmode:"{{ _sd_dark }}",palette:"{{ _sd_pal }}",wallpaper:"{{ _sd_wall }}",tint:"{{ _sd_tint }}",accent:"{{ _sd_acc }}",good:"{{ _sd_good }}",warn:"{{ _sd_warn }}",danger:"{{ _sd_dang }}",card:"{{ _sd_card }}",control:"{{ _sd_ctrl }}",bar:"{{ _sd_bar }}",line:"{{ _sd_line }}",rounding:{{ _sd_round }},autocollapse:"{{ _sd_ac }}",login_bg:"{{ _sd_lbg }}",tint_strength:{{ _sd_tstr }},photo_dim:{{ _sd_pdim }},density:"{{ _sd_dens }}",pattern:"{{ _sd_pat }}",pattern_size:{{ _sd_psize }},pattern_strength:{{ _sd_pstr }},pattern_ink:"{{ _sd_pink }}",content_width:{{ _sd_cwidth }}};</script>

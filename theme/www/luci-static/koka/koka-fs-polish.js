@@ -1005,6 +1005,152 @@
 		updateChips();
 	}
 
+	/* Интерфейсы: карточки по категориям, действия переносятся вместе с обработчиками. */
+	function interfacesCards() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-network-network')
+			return;
+
+		var table = document.querySelector('#view table');
+		if (!table || table.__kokaIfaceCards)
+			return;
+
+		/* Ждём, пока Koka-детектор добавит кнопку-радар в строки. */
+		var hasDetector = !!document.querySelector('#modemenu a[href*="internet-detector"], #topmenu a[href*="internet-detector"]');
+		if (hasDetector && !document.querySelector('.koka-detector-add')) {
+			table.__kokaIfaceWait = (table.__kokaIfaceWait || 0) + 1;
+			if (table.__kokaIfaceWait < 12) {
+				window.setTimeout(interfacesCards, 300);
+				return;
+			}
+		}
+
+		var rows = [].slice.call(table.querySelectorAll('tr')).filter(function (tr) {
+			return /^cbi-network-/.test(tr.id) && tr.querySelector('.cbi-section-actions');
+		});
+		if (!rows.length)
+			return;
+
+		table.__kokaIfaceCards = true;
+
+		var old = document.querySelector('#view .koka-iface-groups');
+		if (old)
+			old.parentNode.removeChild(old);
+
+		var GROUPS = {
+			wan: { title: 'Интернет (WAN)', items: [] },
+			lan: { title: 'Локальная сеть', items: [] },
+			vpn: { title: 'VPN и туннели', items: [] },
+			other: { title: 'Другие', items: [] }
+		};
+		var cards = [];
+
+		rows.forEach(function (tr) {
+			var name = tr.id.replace(/^cbi-network-/, '');
+			var detailsCell = tr.children[1];
+			var actions = tr.querySelector('.cbi-section-actions');
+			if (!name || !detailsCell || !actions)
+				return;
+
+			var text = (detailsCell.textContent || '').replace(/\s+/g, ' ').trim();
+			var proto = text.split(/Время работы/i)[0].replace(/^Протокол:\s*/i, '').trim();
+			if (proto.length > 60)
+				proto = proto.slice(0, 57) + '…';
+
+			var up = /время работы|подключено|connected/i.test(text) && !/не подключено|disconnected|остановлен/i.test(text);
+			var down = /не подключено|disconnected|остановлен/i.test(text);
+
+			var img = tr.querySelector('.ifacebox-body img');
+			var icon = E('span', { 'class': 'koka-iface-icon' },
+				img ? E('img', { 'src': img.getAttribute('src'), 'alt': '' }) : null);
+
+			var state = null;
+			if (up)
+				state = E('span', { 'class': 'koka-iface-state on' }, 'подключено');
+			else if (down)
+				state = E('span', { 'class': 'koka-iface-state off' }, 'отключено');
+
+			var headChildren = [
+				icon,
+				E('div', { 'class': 'koka-iface-title' }, [
+					E('div', { 'class': 'koka-iface-name', 'title': name }, name),
+					E('div', { 'class': 'koka-iface-sub' }, proto || 'интерфейс')
+				])
+			];
+			if (state)
+				headChildren.push(state);
+
+			var head = E('div', { 'class': 'koka-iface-head' }, headChildren);
+
+			var details = E('div', { 'class': 'koka-iface-details' });
+			while (detailsCell.firstChild)
+				details.appendChild(detailsCell.firstChild);
+
+			var acts = E('div', { 'class': 'koka-iface-actions' });
+			while (actions.firstChild)
+				acts.appendChild(actions.firstChild);
+			[].slice.call(acts.querySelectorAll('button')).forEach(function (b) {
+				b.classList.add('koka-iface-act');
+			});
+
+			var card = E('article', {
+				'class': 'koka-iface-card' + (down ? ' is-down' : ''),
+				'data-name': name.toLowerCase(),
+				'data-text': text.toLowerCase()
+			}, [
+				head,
+				details,
+				E('div', { 'class': 'koka-iface-foot' }, [ acts ])
+			]);
+
+			var cat = 'other';
+			var hint = name + ' ' + proto;
+
+			if (/(wg|awg|wireguard|amnezia|zerotier|tailscale|openvpn|warp|vpn|tun)/i.test(hint))
+				cat = 'vpn';
+			else if (/^(wan|wwan|wan6)/i.test(name) || /pppoe|dhcp.?client|modem|lte|5g/i.test(proto))
+				cat = 'wan';
+			else if (/^(lan|guest|iot)/i.test(name) || /мост|bridge|статич/i.test(proto))
+				cat = 'lan';
+
+			GROUPS[cat].items.push(card);
+			cards.push({ el: card, name: name, text: text.toLowerCase() });
+		});
+
+		var wrap = E('div', { 'class': 'koka-iface-groups' });
+
+		[ 'wan', 'lan', 'vpn', 'other' ].forEach(function (key) {
+			var g = GROUPS[key];
+			if (!g.items.length)
+				return;
+
+			wrap.appendChild(E('section', { 'class': 'koka-iface-group' }, [
+				E('h4', {}, [ E('span', {}, g.title), E('span', { 'class': 'koka-iface-count' }, String(g.items.length)) ]),
+				E('div', { 'class': 'koka-iface-grid' }, g.items)
+			]));
+		});
+
+		var search = E('input', {
+			'class': 'cbi-input-text koka-iface-search',
+			'placeholder': 'Поиск интерфейса…',
+			'input': function (ev) {
+				var q = (ev.target.value || '').trim().toLowerCase();
+				cards.forEach(function (c) {
+					c.el.hidden = !!q && c.name.toLowerCase().indexOf(q) < 0 &&
+						(c.text || '').indexOf(q) < 0;
+				});
+				[].slice.call(wrap.querySelectorAll('.koka-iface-group')).forEach(function (g) {
+					g.hidden = !g.querySelector('.koka-iface-card:not([hidden])');
+				});
+			}
+		});
+
+		var toolbar = E('div', { 'class': 'koka-iface-toolbar' }, [ search ]);
+		var page = E('div', { 'class': 'koka-iface-page' }, [ toolbar, wrap ]);
+
+		table.parentNode.insertBefore(page, table);
+		table.style.display = 'none';
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -1019,6 +1165,7 @@
 		decorateTables();
 		startupButtons();
 		startupCards();
+		interfacesCards();
 		menuCells();
 		dirtyBar();
 		compactToggle();
