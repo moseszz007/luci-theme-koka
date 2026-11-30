@@ -118,6 +118,12 @@ try {
 		});
 	} catch (e) {}
 })();
+window.setTimeout(function () {
+	try {
+		if (!document.querySelector('.koka-iface-card') && !document.querySelector('.koka-svc-card'))
+			document.body && document.body.classList.add('koka-raw');
+	} catch (e) {}
+}, 4000);
 </script>
 <title>{{ entityencode(striptags(`${boardinfo.hostname ?? 'OpenWrt'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`), true) }}</title>
 <script>window.__kokaSyncData={{ replace(sprintf('%J', _sync ?? {}), /</g, '\\u003c') }};{% if (_sync): %}(function(){var d=window.__kokaSyncData;if(!d)return;try{for(var k in d){var v=d[k];if(typeof v==='string'&&(k.indexOf('koka-')===0||k.indexOf('fs-')===0))localStorage.setItem(k,v);}}catch(e){}})();{% endif %}</script>

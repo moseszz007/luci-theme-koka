@@ -4504,3 +4504,18 @@ body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add::bef
 		font-size: 1.15rem !important;
 	}
 }
+
+/* Старый табличный список не показываем даже на кадр: карточки собираются сразу. */
+body[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]) {
+	display: none !important;
+}
+
+body[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) {
+	display: none !important;
+}
+
+/* Аварийный возврат, если JS по какой-то причине не собрал карточки. */
+body.koka-raw[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]),
+body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) {
+	display: table !important;
+}
