@@ -4133,16 +4133,16 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 	color: #fff !important;
 }
 
-/* Reset / нейтральные — призрачные. */
+/* Reset / нейтральные — призрачные. Радар детектора стилизуется отдельно. */
 #view .cbi-button-reset,
-#view .cbi-button-neutral {
+#view .cbi-button-neutral:not(.koka-detector-add) {
 	color: color-mix(in srgb, var(--c) 72%, transparent) !important;
 	border-color: color-mix(in srgb, var(--S) 65%, transparent) !important;
 	background: transparent !important;
 }
 
 #view .cbi-button-reset:hover,
-#view .cbi-button-neutral:hover {
+#view .cbi-button-neutral:not(.koka-detector-add):hover {
 	color: var(--c) !important;
 	background: color-mix(in srgb, var(--c) 7%, transparent) !important;
 	border-color: color-mix(in srgb, var(--c) 25%, transparent) !important;
@@ -4351,6 +4351,8 @@ body[data-page="admin-network-network"] .koka-iface-card .reconnect { color: var
 body[data-page="admin-network-network"] .koka-iface-card .down { color: var(--K) !important; border-color: color-mix(in srgb, var(--K) 42%, transparent) !important; background: color-mix(in srgb, var(--K) 12%, var(--V)) !important; }
 body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add { color: var(--a) !important; border-color: color-mix(in srgb, var(--a) 38%, transparent) !important; background: color-mix(in srgb, var(--a) 10%, var(--V)) !important; }
 body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add.is-on { color: var(--t) !important; border-color: color-mix(in srgb, var(--t) 45%, transparent) !important; background: color-mix(in srgb, var(--t) 14%, var(--V)) !important; }
+body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add:hover { color: #fff !important; border-color: var(--a) !important; background: var(--a) !important; }
+body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add.is-on:hover { color: #06210f !important; border-color: var(--t) !important; background: var(--t) !important; }
 
 body[data-page="admin-network-network"] .koka-iface-card .reconnect::before { -webkit-mask-image: var(--koka-ico-reset); mask-image: var(--koka-ico-reset); }
 body[data-page="admin-network-network"] .koka-iface-card .down::before { -webkit-mask-image: var(--koka-ico-power); mask-image: var(--koka-ico-power); }
