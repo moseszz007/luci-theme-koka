@@ -4632,6 +4632,10 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 	box-shadow: none !important;
 }
 
+#tabmenu.koka-zm-below {
+	margin: 18px 0 0 !important;
+}
+
 .koka-zm-nav {
 	display: grid;
 	grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -4705,7 +4709,7 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 
 .koka-zm-links {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 8px;
 }
 
@@ -4908,6 +4912,7 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 
 @media (max-width: 760px) {
 	.koka-zm-group { grid-column: span 12 !important; }
+	.koka-zm-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 560px) {

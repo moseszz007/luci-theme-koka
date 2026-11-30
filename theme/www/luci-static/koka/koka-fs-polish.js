@@ -1283,8 +1283,7 @@
 	/* ---------- Zapret Manager: вкладки → карточки по категориям ---------- */
 
 	var ZM_GROUPS = [
-		{ id: 'overview', title: 'Обзор', span: 4, items: ['dashboard'] },
-		{ id: 'bypass', title: 'Обход блокировок', span: 8, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
+		{ id: 'bypass', title: 'Обход блокировок', span: 12, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
 		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'doh', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
 		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt', 'terminal'] }
 	];
@@ -1444,9 +1443,48 @@
 		host.appendChild(nav);
 		host.classList.add('koka-zm-ready');
 
+		/* На дашборде родные блоки — большая карточка сверху, наши категории ниже.
+		 * На внутренних страницах навигация остаётся сверху. */
+		var view = $('#view');
+		if (view) {
+			if (current === 'dashboard') {
+				host.classList.add('koka-zm-below');
+				if (view.nextSibling !== host)
+					view.parentNode.insertBefore(host, view.nextSibling);
+			} else {
+				host.classList.remove('koka-zm-below');
+				if (host.nextSibling !== view)
+					view.parentNode.insertBefore(host, view);
+			}
+		}
+
 		zmChrome();
 		window.setTimeout(zmChrome, 700);
 		window.setTimeout(zmChrome, 1800);
+	}
+
+	/* Родной дашборд собираем в одну большую карточку с секциями. */
+	function zmDashboard() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+
+		if (page !== 'admin-services-zapret-manager-dashboard')
+			return;
+
+		var wrap = $('.zm-wrap');
+		if (!wrap || wrap.classList.contains('koka-zm-big'))
+			return;
+
+		wrap.classList.add('koka-zm-big');
+
+		var blocks = [].slice.call(wrap.children).filter(function (el) {
+			return el.classList.contains('zm-card') || el.querySelector('.zm-card');
+		});
+
+		blocks.forEach(function (el, i) {
+			el.classList.add('koka-zm-block');
+			if (i === 0)
+				el.classList.add('koka-zm-block-first');
+		});
 	}
 
 	/* Авторские ссылки и упоминания убираем; шапка менеджера становится
@@ -1454,6 +1492,7 @@
 	function zmChrome() {
 		$$('.zm-webui-link, .zm-header-links, .zm-tm-ed').forEach(function (n) { n.remove(); });
 		$$('a[href*="stresskvn"], a[href*="t.me/stressozz"]').forEach(function (n) { n.remove(); });
+		zmDashboard();
 
 		$$('.zm-header-by').forEach(function (n) {
 			var m = (n.textContent || '').match(/v[\d.]+/i);
