@@ -8,6 +8,7 @@
 	var BTN_CLASS = 'koka-detector-add';
 	var detectorHref = null;
 	var monitored = null;
+	var devices = {};
 	var scanTimer = null;
 
 	function isInterfacesPage() {
@@ -29,10 +30,26 @@
 		return row.id.replace(/^cbi-network-/, '');
 	}
 
+	function hasKey(name) {
+		if (monitored === null)
+			return false;
+		var key = String(name || '').toLowerCase();
+		if (!key)
+			return false;
+		return Object.prototype.hasOwnProperty.call(monitored, key);
+	}
+
+	function deviceFor(name) {
+		return devices[name] || name;
+	}
+
 	function isOn(name) {
 		if (monitored === null)
 			return false;
-		return Object.prototype.hasOwnProperty.call(monitored, name);
+
+		/* Детектор хранит имя устройства (pppoe-wan, br-lan, ch),
+		   а строки интерфейсов — имена секций UCI (wan, lan, ch). */
+		return hasKey(name) || hasKey(deviceFor(name));
 	}
 
 	function inject(row) {
@@ -72,7 +89,9 @@
 			'click': function (ev) {
 				ev.preventDefault();
 				ev.stopPropagation();
-				window.location.href = detectorHref + '?add=' + encodeURIComponent(name);
+				/* В детектор передаём устройство: для wan это pppoe-wan/eth0,
+				   иначе быстрый сценарий создаст нерабочий экземпляр «wan». */
+				window.location.href = detectorHref + '?add=' + encodeURIComponent(deviceFor(name));
 			}
 		});
 
@@ -105,8 +124,13 @@
 			return uci.load('internet-detector').then(function () {
 				monitored = {};
 				uci.sections('internet-detector', 'instance').forEach(function (s) {
-					if (s.iface)
-						monitored[s.iface] = s['.name'];
+					if (!s.iface)
+						return;
+					String(s.iface).split(/[\s,]+/).forEach(function (iface) {
+						var key = iface.trim().toLowerCase();
+						if (key)
+							monitored[key] = s['.name'];
+					});
 				});
 			});
 		}).catch(function () {
@@ -114,8 +138,29 @@
 		});
 	}
 
+	/** Разрешаем имя секции UCI (wan) в устройство (pppoe-wan), как его хранит детектор. */
+	function loadDevices() {
+		if (typeof L === 'undefined' || !L.require)
+			return Promise.resolve();
+
+		return L.require('network').then(function (network) {
+			return network.getNetworks().then(function (nets) {
+				(nets || []).forEach(function (net) {
+					var l3 = net.getL3Device && net.getL3Device();
+					var dev = l3 || (net.getDevice && net.getDevice());
+					var devName = dev && dev.getName ? dev.getName() : null;
+					var section = net.getName && net.getName();
+					if (section && devName)
+						devices[section] = devName;
+				});
+			});
+		}).catch(function () {
+			devices = {};
+		});
+	}
+
 	function start() {
-		loadMonitored().then(function () {
+		Promise.all([loadMonitored(), loadDevices()]).then(function () {
 			scan();
 
 			var root = document.getElementById('view') || document.body;
