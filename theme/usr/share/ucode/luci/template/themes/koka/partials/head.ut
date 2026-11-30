@@ -103,10 +103,16 @@ try {
 								return orig.apply(v, arguments);
 							}
 							catch (e) {
+								/* Ядро LuCI иногда спрашивает фичи до их загрузки.
+								 * Перезагружаемся, но не чаще раза в 3 секунды и не
+								 * больше трёх раз подряд — иначе можно зациклиться. */
 								try {
-									if (sessionStorage.getItem('koka-feat-retry') !== '1') {
-										sessionStorage.setItem('koka-feat-retry', '1');
-										window.setTimeout(function () { window.location.reload(); }, 400);
+									var n = parseInt(sessionStorage.getItem('koka-feat-n') || '0', 10);
+									var at = parseInt(sessionStorage.getItem('koka-feat-at') || '0', 10);
+									if (n < 3 && Date.now() - at > 3000) {
+										sessionStorage.setItem('koka-feat-n', String(n + 1));
+										sessionStorage.setItem('koka-feat-at', String(Date.now()));
+										window.setTimeout(function () { window.location.reload(); }, 300);
 									}
 								} catch (_) {}
 								return (arguments[0] === 'wifi') ? true : false;
@@ -126,6 +132,17 @@ window.setTimeout(function () {
 			document.body.classList.add('koka-raw');
 	} catch (e) {}
 }, 4000);
+window.setTimeout(function () {
+	try {
+		var v = document.getElementById('view');
+		var bad = document.querySelector('.alert-message--error, .alert-message.error');
+		if (v && v.children.length && !bad) {
+			sessionStorage.removeItem('koka-feat-n');
+			sessionStorage.removeItem('koka-feat-at');
+			sessionStorage.removeItem('koka-feat-retry');
+		}
+	} catch (e) {}
+}, 9000);
 </script>
 <title>{{ entityencode(striptags(`${boardinfo.hostname ?? 'OpenWrt'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`), true) }}</title>
 <script>window.__kokaSyncData={{ replace(sprintf('%J', _sync ?? {}), /</g, '\\u003c') }};{% if (_sync): %}(function(){var d=window.__kokaSyncData;if(!d)return;try{for(var k in d){var v=d[k];if(typeof v==='string'&&(k.indexOf('koka-')===0||k.indexOf('fs-')===0))localStorage.setItem(k,v);}}catch(e){}})();{% endif %}</script>

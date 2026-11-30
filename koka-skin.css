@@ -4505,8 +4505,10 @@ body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add::bef
 	}
 }
 
-/* Старый табличный список не показываем даже на кадр: карточки собираются сразу. */
-body[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]) {
+/* Старый табличный список не показываем даже на кадр: карточки собираются сразу.
+ * Только таблицу интерфейсов: у вкладки «Устройства» строки тоже начинаются
+ * с cbi-network-, но с cbi-network-cfg… / cbi-network-dev:… — её не трогаем. */
+body[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]):not(:has(tr[id^="cbi-network-cfg"])):not(:has(tr[id^="cbi-network-dev"])) {
 	display: none !important;
 }
 
@@ -4515,7 +4517,7 @@ body[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) 
 }
 
 /* Аварийный возврат, если JS по какой-то причине не собрал карточки. */
-body.koka-raw[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]),
+body.koka-raw[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]):not(:has(tr[id^="cbi-network-cfg"])):not(:has(tr[id^="cbi-network-dev"])),
 body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) {
 	display: table !important;
 }
