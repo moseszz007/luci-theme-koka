@@ -4588,3 +4588,37 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 	.koka-grid { gap: 20px; }
 	#view .koka-page-head h2 { font-size: 1.5rem !important; }
 }
+
+/* ==== Дашборд: крупнее и читаемее ==== */
+.koka-dash .koka-hero-name { font-size: 1.62rem; }
+.koka-dash .koka-hero-sub { font-size: 13.5px; }
+.koka-dash .koka-action { font-size: 13.3px; }
+.koka-dash .koka-kicker { font-size: 11.5px; }
+.koka-dash .koka-metric-label { font-size: 11.4px; }
+.koka-dash .koka-topo-label { font-size: 12px; }
+.koka-dash .koka-topo-sub { font-size: 11.2px; }
+.koka-dash .koka-topo-age { font-size: 10.6px; }
+.koka-dash .koka-topo-status,
+.koka-dash .koka-topo-badge { font-size: 11.4px; }
+.koka-dash .koka-det-params { font-size: 12.2px; }
+.koka-dash .koka-sparktitle,
+.koka-dash .koka-spark-note { font-size: 11.2px; }
+.koka-dash .koka-client-name { font-size: 14px; }
+.koka-dash .koka-client-ip { font-size: 11.5px; }
+.koka-dash .koka-client-badge { font-size: 12px; }
+.koka-dash .koka-note { font-size: 11.2px; }
+.koka-dash .koka-role { font-size: 10.5px; }
+.koka-dash .koka-port-speed { font-size: 11px; }
+.koka-dash .koka-port-bytes { font-size: 11.5px; }
+.koka-dash .koka-port-rates { font-size: 12.3px; }
+.koka-dash .koka-proc-head { font-size: 10.5px; }
+.koka-dash .koka-svc-name { font-size: 13.3px; }
+
+@media (min-width: 1720px) {
+	.koka-dash .koka-hero-name { font-size: 1.75rem; }
+	.koka-dash .koka-hero-sub { font-size: 14px; }
+	.koka-dash .koka-action { font-size: 13.8px; }
+	.koka-dash .koka-client-name { font-size: 14.6px; }
+	.koka-dash .koka-metric-label,
+	.koka-dash .koka-topo-label { font-size: 12px; }
+}
