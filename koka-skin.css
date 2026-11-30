@@ -4813,18 +4813,97 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 }
 
 /* Встроенная веб-панель выключена — ссылку не показываем. */
-.zm-webui-link { display: none !important; }
+.zm-webui-link,
+.zm-header-links,
+.zm-tm-ed { display: none !important; }
 
-#view .zm-header h2::before {
+/* Шапка менеджера — такая же секция, как наши карточки категорий. */
+#view .koka-zm-head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px 12px;
+	margin: 0 !important;
+	padding: 14px 16px !important;
+	border: 1px solid color-mix(in srgb, var(--a) 24%, color-mix(in srgb, var(--S) 55%, transparent)) !important;
+	border-left: 3px solid var(--a) !important;
+	border-radius: 16px !important;
+	background:
+		linear-gradient(135deg,
+			color-mix(in srgb, var(--a) 9%, var(--an)),
+			var(--an) 64%) !important;
+	box-shadow: 0 10px 26px rgba(2, 8, 23, .12) !important;
+}
+
+#view .koka-zm-head h2 {
+	margin: 0 !important;
+	font-size: 1.15rem !important;
+	font-weight: 700 !important;
+	line-height: 1.25 !important;
+}
+
+.koka-zm-hico {
+	position: relative;
+	flex: 0 0 auto;
+	width: 34px;
+	height: 34px;
+	border: 1px solid color-mix(in srgb, var(--a) 30%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--a) 14%, transparent);
+	color: var(--a);
+}
+
+.koka-zm-hico::before {
 	content: "";
-	display: inline-block;
-	width: 20px;
-	height: 20px;
-	margin-right: 9px;
-	vertical-align: -4px;
+	position: absolute;
+	inset: 8px;
 	background: currentColor;
 	-webkit-mask: var(--koka-ico-shield-check) center / contain no-repeat;
 	mask: var(--koka-ico-shield-check) center / contain no-repeat;
+}
+
+.koka-zm-verchip {
+	margin-left: auto;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--a) 14%, transparent);
+	color: color-mix(in srgb, var(--a) 85%, var(--c));
+	font-size: .7rem !important;
+	font-weight: 700;
+	letter-spacing: .02em;
+}
+
+.koka-zm-hsub {
+	flex-basis: 100%;
+	margin-top: -2px;
+	color: color-mix(in srgb, var(--c) 62%, transparent);
+	font-size: .8rem;
+	line-height: 1.4;
+}
+
+/* Нативные блоки менеджера — в едином ритме с карточками. */
+#view .zm-wrap { gap: 16px !important; }
+#view .zm-wrap > div > .zm-card { margin: 0 !important; }
+
+.koka-zm-off {
+	max-width: 560px;
+	margin: 8px 0;
+	padding: 22px 24px;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent);
+	border-radius: 16px;
+	background: var(--an);
+	box-shadow: 0 10px 26px rgba(2, 8, 23, .12);
+}
+
+.koka-zm-off h2 {
+	margin: 0 0 8px;
+	font-size: 1.15rem;
+}
+
+.koka-zm-off p {
+	margin: 0 0 16px;
+	color: color-mix(in srgb, var(--c) 70%, transparent);
+	font-size: .86rem;
 }
 
 @media (max-width: 760px) {

@@ -1240,7 +1240,7 @@
 			document.querySelector('#view > div > h2');
 		if (!h2)
 			return;
-		if (h2.closest('.koka-hero, .koka-svc-hero, .koka-wiz-hero'))
+		if (h2.closest('.koka-hero, .koka-svc-hero, .koka-wiz-hero, .koka-zm-off'))
 			return;
 
 		var title = (h2.textContent || '').trim();
@@ -1286,9 +1286,7 @@
 		{ id: 'overview', title: 'Обзор', span: 4, items: ['dashboard'] },
 		{ id: 'bypass', title: 'Обход блокировок', span: 8, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
 		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'doh', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
-		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt'] },
-		{ id: 'tools', title: 'Инструменты', span: 6, items: ['terminal'] },
-		{ id: 'help', title: 'Помощь', span: 6, items: ['thanks'] }
+		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt', 'terminal'] }
 	];
 
 	var ZM_INFO = {
@@ -1308,9 +1306,10 @@
 		system: ['Система', 'Службы, обновления, обслуживание', 'gear'],
 		monitor: ['Монитор ресурсов', 'CPU, память и нагрузка', 'chart'],
 		openwrt: ['Настройка OpenWrt', 'Тонкая настройка роутера', 'box'],
-		terminal: ['Терминал', 'Командная строка в браузере', 'edit'],
-		thanks: ['Спасибо и поддержка', 'Автор и способы помочь', 'help']
+		terminal: ['Терминал', 'Командная строка в браузере', 'edit']
 	};
+
+	var zmFound = null;
 
 	function zmSlug(href) {
 		var clean = String(href || '').split('?')[0].split('#')[0].replace(/\/+$/, '');
@@ -1344,25 +1343,44 @@
 		zmCss();
 
 		var host = $('#tabmenu');
-		if (!host || host.classList.contains('koka-zm-ready'))
+
+		/* Страница поддержки удалена из сборки: уводим на дашборд. */
+		if (/-thanks$/.test(page)) {
+			location.replace(location.pathname.replace(/\/thanks\/?$/, '/dashboard') + location.search);
 			return;
+		}
 
-		var ul = host.querySelector('ul.tabs');
-		if (!ul)
-			return;
-
-		var found = {};
-		$$('a', ul).forEach(function (a) {
-			var slug = zmSlug(a.getAttribute('href'));
-			if (slug)
-				found[slug] = a.getAttribute('href');
-		});
-
-		if (!Object.keys(found).length)
+		if (!host)
 			return;
 
 		var current = zmSlug(location.pathname);
-		var nav = E('div', { 'class': 'koka-zm-nav' });
+		var nav = host.querySelector('.koka-zm-nav');
+
+		/* Уже собрано для этой страницы — второй раз не перерисовываем. */
+		if (nav && nav.getAttribute('data-cur') === current) {
+			zmChrome();
+			return;
+		}
+
+		/* Список разделов кэшируем: после первой сборки LuCI может убрать
+		 * исходный ul.tabs, а при переходах внутри SPA он нужен снова. */
+		var ul = host.querySelector('ul.tabs');
+		if (ul) {
+			var fresh = {};
+			$$('a', ul).forEach(function (a) {
+				var slug = zmSlug(a.getAttribute('href'));
+				if (slug)
+					fresh[slug] = a.getAttribute('href');
+			});
+			if (Object.keys(fresh).length)
+				zmFound = fresh;
+		}
+
+		if (!zmFound || !Object.keys(zmFound).length)
+			return;
+
+		var found = zmFound;
+		nav = E('div', { 'class': 'koka-zm-nav', 'data-cur': current });
 
 		var currentGroup = null;
 		ZM_GROUPS.forEach(function (g) {
@@ -1431,13 +1449,35 @@
 		window.setTimeout(zmChrome, 1800);
 	}
 
-	/* Встроенная веб-панель выключена: убираем ссылки на неё и лишний текст. */
+	/* Авторские ссылки и упоминания убираем; шапка менеджера становится
+	 * обычной секцией Koka, чтобы не висеть отдельным блоком. */
 	function zmChrome() {
-		$$('.zm-webui-link').forEach(function (a) { a.remove(); });
-		$$('.zm-header h2').forEach(function (h) {
-			var t = (h.textContent || '').trim();
-			if (/для LuCI и Web/i.test(t))
-				h.textContent = 'Zapret Manager';
+		$$('.zm-webui-link, .zm-header-links, .zm-tm-ed').forEach(function (n) { n.remove(); });
+		$$('a[href*="stresskvn"], a[href*="t.me/stressozz"]').forEach(function (n) { n.remove(); });
+
+		$$('.zm-header-by').forEach(function (n) {
+			var m = (n.textContent || '').match(/v[\d.]+/i);
+			if (!m) {
+				n.remove();
+				return;
+			}
+			n.textContent = m[0];
+			n.classList.add('koka-zm-verchip');
+		});
+
+		$$('.zm-header').forEach(function (h) {
+			if (h.classList.contains('koka-zm-head'))
+				return;
+
+			h.classList.add('koka-zm-head');
+
+			var h2 = h.querySelector('h2');
+			if (h2 && /для LuCI и Web/i.test(h2.textContent || ''))
+				h2.textContent = 'Zapret Manager';
+			if (h2 && !h.querySelector('.koka-zm-hico'))
+				h.insertBefore(E('span', { 'class': 'koka-zm-hico', 'aria-hidden': 'true' }), h2);
+			if (h2 && !h.querySelector('.koka-zm-hsub'))
+				h.appendChild(E('div', { 'class': 'koka-zm-hsub' }, 'Состояние и управление обходом блокировок'));
 		});
 	}
 
