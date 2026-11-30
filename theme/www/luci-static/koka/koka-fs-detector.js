@@ -52,6 +52,29 @@
 		return hasKey(name) || hasKey(deviceFor(name));
 	}
 
+	function refreshState(btn, name) {
+		if (!btn || !name)
+			return;
+
+		var on = isOn(name);
+		btn.classList.toggle('is-on', on);
+
+		var label = on ? 'Открыть в Интернет-детекторе' : 'Добавить в Интернет-детектор';
+		if (btn.title !== label)
+			btn.title = label;
+		btn.setAttribute('aria-label', label);
+	}
+
+	/** Пересчитать состояние уже вставленных кнопок (когда устройства догрузились позже). */
+	function refreshStates() {
+		[].slice.call(document.querySelectorAll('.' + BTN_CLASS)).forEach(function (btn) {
+			var tr = btn.closest('tr');
+			var card = btn.closest('.koka-iface-card');
+			var name = tr ? ifaceOf(tr) : (card && card.getAttribute('data-name'));
+			refreshState(btn, name);
+		});
+	}
+
 	function inject(row) {
 		if (row.dataset.kokaRadarDone)
 			return;
@@ -98,6 +121,7 @@
 		/* Кнопки строки LuCI держит во вложенном div — встаём в одну группу с ними. */
 		var group = actions.querySelector('div') || actions;
 		group.insertBefore(btn, group.firstChild);
+		refreshState(btn, name);
 	}
 
 	function scan() {
@@ -160,7 +184,10 @@
 	}
 
 	function start() {
-		Promise.all([loadMonitored(), loadDevices()]).then(function () {
+		/* Сначала показываем радары (это быстро), затем уточняем состояние
+		   по устройствам. Если network.getNetworks() зависнет, кнопки всё
+		   равно появятся — просто без зелёной подсветки. */
+		loadMonitored().then(function () {
 			scan();
 
 			var root = document.getElementById('view') || document.body;
@@ -171,9 +198,13 @@
 			var tries = 0;
 			var timer = window.setInterval(function () {
 				scan();
+				refreshStates();
 				if (interfaceRows().length || ++tries > 40)
 					window.clearInterval(timer);
 			}, 250);
+
+			loadDevices().then(refreshStates);
+			window.setTimeout(refreshStates, 2600);
 		});
 	}
 
