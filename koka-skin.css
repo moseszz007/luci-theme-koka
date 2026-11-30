@@ -3236,3 +3236,339 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 @media (pointer: coarse) {
 	.koka-grip { display: none !important; }
 }
+
+/* ============================================================
+ * Единый «page kit»: заголовки, карточки, формы, таблицы, вкладки.
+ * Все типовые страницы LuCI приводятся к стилю дашборда.
+ * ============================================================ */
+
+/* --- Заголовок страницы: одна склеенная шапка, без второй плашки --- */
+#view .cbi-map > h2 {
+	margin: 0 !important;
+	padding: 14px 18px 13px !important;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important;
+	border-left: 3px solid var(--a) !important;
+	border-radius: 14px !important;
+	background: linear-gradient(135deg,
+		color-mix(in srgb, var(--a) 10%, var(--an)),
+		var(--an) 62%) !important;
+	font-size: 1.18rem !important;
+	font-weight: 700 !important;
+	line-height: 1.25 !important;
+	letter-spacing: -.01em;
+}
+
+#view .cbi-map > h2:has(+ .cbi-map-descr) {
+	padding-bottom: 4px !important;
+	border-bottom: 0 !important;
+	border-radius: 14px 14px 0 0 !important;
+	background: color-mix(in srgb, var(--an) 96%, var(--a) 4%) !important;
+}
+
+#view .cbi-map-descr {
+	margin: 0 0 18px !important;
+	padding: 0 18px 13px !important;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important;
+	border-left: 3px solid var(--a) !important;
+	border-top: 0 !important;
+	border-radius: 0 0 14px 14px !important;
+	background: color-mix(in srgb, var(--an) 96%, var(--a) 4%) !important;
+	color: color-mix(in srgb, var(--c) 64%, transparent) !important;
+	font-size: .83rem !important;
+	line-height: 1.55 !important;
+}
+
+/* Заголовок без описания — обычная карточка с полным скруглением. */
+#view .cbi-map > h2:not(:has(+ .cbi-map-descr)) {
+	padding-bottom: 13px !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important;
+	margin-bottom: 18px !important;
+}
+
+/* --- Карточки секций --- */
+#view .cbi-section {
+	margin: 0 0 16px !important;
+	padding: 18px !important;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important;
+	border-radius: 16px !important;
+	background: linear-gradient(180deg,
+		color-mix(in srgb, var(--an) 97%, #fff 3%),
+		var(--an)) !important;
+	box-shadow: 0 10px 28px rgba(2, 8, 23, .12) !important;
+}
+
+#view .cbi-section > h3 {
+	margin: 0 0 14px !important;
+	padding: 0 0 10px !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--S) 40%, transparent) !important;
+	font-size: .97rem !important;
+	font-weight: 650 !important;
+	letter-spacing: -.005em;
+}
+
+#view .cbi-section > h3::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 9px;
+	border-radius: 50%;
+	background: var(--a);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 16%, transparent);
+	vertical-align: .14em;
+}
+
+/* --- Формы --- */
+#view .cbi-value {
+	padding: 10px 0 !important;
+}
+
+#view .cbi-value + .cbi-value {
+	border-top: 1px solid color-mix(in srgb, var(--S) 22%, transparent);
+}
+
+#view .cbi-value-title {
+	font-weight: 600 !important;
+	color: color-mix(in srgb, var(--c) 78%, transparent) !important;
+}
+
+#view .cbi-value-description {
+	margin-top: 4px !important;
+	font-size: .78rem !important;
+	line-height: 1.45 !important;
+	color: color-mix(in srgb, var(--c) 55%, transparent) !important;
+}
+
+#view .cbi-input-text,
+#view .cbi-input-select,
+#view .cbi-input-password,
+#view .cbi-input-textarea {
+	min-height: 36px;
+	border: 1px solid color-mix(in srgb, var(--S) 70%, transparent) !important;
+	border-radius: 10px !important;
+	background: color-mix(in srgb, var(--V) 94%, transparent) !important;
+	transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+#view .cbi-input-text:focus,
+#view .cbi-input-select:focus,
+#view .cbi-input-password:focus,
+#view .cbi-input-textarea:focus {
+	border-color: var(--a) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 20%, transparent) !important;
+	outline: none !important;
+}
+
+/* --- Кнопки --- */
+#view .btn,
+#view .cbi-button {
+	min-height: 34px;
+	padding: 7px 14px;
+	border-radius: 10px !important;
+	font-weight: 600;
+}
+
+#view .btn:focus-visible,
+#view .cbi-button:focus-visible {
+	outline: 2px solid var(--a);
+	outline-offset: 2px;
+}
+
+/* --- Вкладки --- */
+#view .cbi-tabmenu {
+	gap: 4px !important;
+	padding: 5px !important;
+	border-radius: 12px !important;
+}
+
+#view .cbi-tabmenu > li > a {
+	padding: 7px 13px !important;
+	border-radius: 9px !important;
+	font-weight: 600;
+	color: color-mix(in srgb, var(--c) 62%, transparent) !important;
+}
+
+#view .cbi-tabmenu > li > a:hover {
+	color: var(--c) !important;
+	background: color-mix(in srgb, var(--c) 7%, transparent) !important;
+}
+
+#view .cbi-tabmenu > li.cbi-tab > a {
+	background: var(--a) !important;
+	color: var(--z) !important;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--a) 28%, transparent);
+}
+
+/* --- Таблицы --- */
+#view .cbi-section-table .th,
+#view table#packages .th {
+	padding: 9px 10px !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--S) 45%, transparent) !important;
+	font-size: 10px !important;
+	font-weight: 650 !important;
+	text-transform: uppercase;
+	letter-spacing: .07em;
+	color: color-mix(in srgb, var(--c) 52%, transparent) !important;
+}
+
+#view .cbi-section-table .tr > .td,
+#view table#packages .tr > .td {
+	padding: 9px 10px !important;
+}
+
+#view .cbi-section-table,
+#view table#packages {
+	font-variant-numeric: tabular-nums;
+}
+
+#view .cbi-section-table .tr.cbi-rowstyle-2 > .td,
+#view table#packages .tr.cbi-rowstyle-2 > .td {
+	background: color-mix(in srgb, var(--c) 3%, transparent);
+}
+
+#view .cbi-section-table .tr.placeholder > .td,
+#view .table .tr.placeholder > .td {
+	padding: 26px 12px !important;
+	font-style: normal !important;
+	text-align: center;
+	color: color-mix(in srgb, var(--c) 52%, transparent) !important;
+}
+
+#view table#packages .td .cbi-button {
+	min-height: 30px;
+	padding: 4px 10px;
+}
+
+#view .controls {
+	gap: 10px;
+}
+
+/* --- Уведомления --- */
+#view .alert-message {
+	--alert: var(--a);
+	margin: 0 0 14px !important;
+	padding: 10px 14px !important;
+	border: 1px solid color-mix(in srgb, var(--alert) 35%, transparent) !important;
+	border-left: 3px solid var(--alert) !important;
+	border-radius: 12px !important;
+	background: color-mix(in srgb, var(--alert) 9%, var(--an)) !important;
+}
+
+#view .alert-message.warning { --alert: #eab308; }
+#view .alert-message.danger,
+#view .alert-message.error { --alert: #ef4444; }
+#view .alert-message.success { --alert: #22c55e; }
+
+/* --- Мобильные отступы --- */
+@media (max-width: 767px) {
+	#view .cbi-map > h2 {
+		padding: 12px 14px 4px !important;
+		font-size: 1.06rem !important;
+	}
+
+	#view .cbi-map-descr {
+		padding: 0 14px 11px !important;
+		font-size: .8rem !important;
+	}
+
+	#view .cbi-section {
+		padding: 14px !important;
+	}
+}
+
+/* Пагинация: компактные квадратные стрелки, текст по центру. */
+#view .pager {
+	justify-content: center !important;
+	gap: 14px !important;
+}
+
+#view .pager .btn {
+	flex: 0 0 auto !important;
+	width: 40px !important;
+	min-width: 40px !important;
+	height: 36px;
+	padding: 0 !important;
+	font-size: 1rem;
+	line-height: 1;
+}
+
+#view .pager .text {
+	flex: 0 1 auto;
+	font-size: .82rem;
+	color: color-mix(in srgb, var(--c) 62%, transparent);
+	text-align: center;
+}
+
+/* Тулбар фильтров: подписи сверху, поля в одну линию. */
+#view .controls {
+	justify-content: flex-start !important;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 14px 24px;
+}
+
+#view .controls > div:has(> label) {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 220px;
+}
+
+#view .controls > div:has(> label) > label {
+	font-size: .7rem;
+	font-weight: 650;
+	letter-spacing: .07em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+#view .controls .control-group {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#view .controls .control-group > input {
+	flex: 1 1 auto;
+}
+
+#view .controls .cbi-progressbar {
+	min-width: 260px;
+}
+
+#view .pager {
+	display: flex !important;
+	align-items: center !important;
+	flex-direction: row !important;
+	flex-wrap: nowrap !important;
+	justify-content: center !important;
+	gap: 14px !important;
+}
+
+@media (max-width: 767px) {
+	#view .controls > div:has(> label) {
+		min-width: 100%;
+	}
+}
+
+/* Тулбар не должен обрезаться: группы тянутся и переносятся. */
+#view .controls > div:has(> label) {
+	flex: 1 1 240px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+#view .controls .control-group {
+	flex-wrap: wrap;
+}
+
+#view .controls .control-group > input {
+	flex: 1 1 150px;
+	min-width: 0;
+}
+
+@media (max-width: 767px) {
+	#view .controls > div:has(> label) {
+		flex-basis: 100%;
+	}
+}
