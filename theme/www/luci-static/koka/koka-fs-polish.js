@@ -613,7 +613,8 @@
 		});
 
 		/* На странице интерфейсов все действия показываем иконками прямо в строке. */
-		if (document.body.getAttribute('data-page') === 'admin-network-network')
+		var cellPage = document.body.getAttribute('data-page');
+		if (cellPage === 'admin-network-network' || cellPage === 'admin-system-startup')
 			return;
 
 		$$('#view .table.fs-dt .tr:not(.table-titles) > .td:last-child, #view .cbi-section-table .tr > .td:last-child')
@@ -734,6 +735,41 @@
 
 	var pending = null;
 
+	function startupButtons() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-system-startup')
+			return;
+
+		$$('#view .cbi-section-actions button').forEach(function (btn) {
+			var text = (btn.textContent || '').trim();
+			if (!text)
+				return;
+
+			var act = '';
+
+			if (/^(Включено|Включить|Enable)/.test(text))
+				act = 'power';
+			else if (/^(Отключено|Отключить|Выключить|Disable)/.test(text))
+				act = 'power-off';
+			else if (/^(Запустить|Start)/.test(text))
+				act = 'play';
+			else if (/^(Перезапустить|Restart)/.test(text))
+				act = 'restart';
+			else if (/^(Перезапуск|Reload)/.test(text))
+				act = 'reload';
+			else if (/^(Остановить|Stop)/.test(text))
+				act = 'stop';
+
+			if (!act)
+				return;
+
+			btn.classList.add('koka-svc-btn');
+			btn.setAttribute('data-koka-act', act);
+			if (!btn.getAttribute('title'))
+				btn.setAttribute('title', text);
+			btn.setAttribute('aria-label', text);
+		});
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -746,6 +782,7 @@
 		quietPoll();
 		leds();
 		decorateTables();
+		startupButtons();
 		menuCells();
 		dirtyBar();
 		compactToggle();

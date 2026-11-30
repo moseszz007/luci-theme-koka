@@ -16,6 +16,44 @@ Powered by
 </main>
 </div>
 <script>try{if(window.L&&L.env&&window.__kokaTok)L.env.pkgs_update_time=window.__kokaTok;}catch(e){}</script>
+<script>
+/* Страховка от гонки ядра LuCI: network.js вызывает hasSystemFeature до того,
+ * как пришёл ответ luci.getFeatures, и страница падает с "reading 'wifi'".
+ * Держим копию фич между сессиями и не даём странице умереть. */
+try {
+	if (window.L) {
+		try {
+			if (!sessionStorage.getItem('features')) {
+				var _kf = localStorage.getItem('koka-features');
+				if (_kf) sessionStorage.setItem('features', _kf);
+			}
+			else {
+				localStorage.setItem('koka-features', sessionStorage.getItem('features'));
+			}
+		} catch (e) {}
+
+		if (typeof L.hasSystemFeature === 'function') {
+			var _kokaHsf = L.hasSystemFeature;
+			L.hasSystemFeature = function () {
+				try {
+					var r = _kokaHsf.apply(L, arguments);
+					try { sessionStorage.removeItem('koka-feat-retry'); } catch (e) {}
+					return r;
+				}
+				catch (e) {
+					try {
+						if (sessionStorage.getItem('koka-feat-retry') !== '1') {
+							sessionStorage.setItem('koka-feat-retry', '1');
+							window.setTimeout(function () { window.location.reload(); }, 350);
+						}
+					} catch (_) {}
+					return (arguments[0] === 'wifi') ? true : false;
+				}
+			};
+		}
+	}
+} catch (e) {}
+</script>
 <script>L.require("menu-koka"),L.require("koka-fs-select");</script>
 {% endif %}
 	</body>

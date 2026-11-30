@@ -100,7 +100,7 @@ html:not([data-palette])[data-darkmode="false"] body {
 
 /* The drifting glow is a constant repaint behind every blurred panel, so it
  * only runs on large screens with a real pointer. Phones and touch devices
- * get the same look, frozen — that is what keeps scrolling smooth. */
+ * get the same look, frozen вЂ” that is what keeps scrolling smooth. */
 @media (min-width: 1024px) and (pointer: fine) {
 	.koka-aurora i { will-change: transform; }
 	.koka-aurora i:nth-child(1) { top: -22%; left: -12%; animation: koka-drift-a 32s ease-in-out infinite alternate; }
@@ -143,16 +143,16 @@ html:not([data-palette])[data-darkmode="false"] body {
 	backdrop-filter: blur(18px) saturate(1.2);
 }
 
-/* Стекло шапки живёт на псевдоэлементе, а не на самом .fs-sidebar.
- * Причина: элемент с backdrop-filter становится «backdrop root» для своих
- * потомков, и выпадающие меню внутри шапки теряли блюр (фильтру просто
- * нечего было размывать). Псевдослой — сосед меню, а не предок, поэтому
- * работают оба стекла: и шапка, и меню. */
+/* РЎС‚РµРєР»Рѕ С€Р°РїРєРё Р¶РёРІС‘С‚ РЅР° РїСЃРµРІРґРѕСЌР»РµРјРµРЅС‚Рµ, Р° РЅРµ РЅР° СЃР°РјРѕРј .fs-sidebar.
+ * РџСЂРёС‡РёРЅР°: СЌР»РµРјРµРЅС‚ СЃ backdrop-filter СЃС‚Р°РЅРѕРІРёС‚СЃСЏ В«backdrop rootВ» РґР»СЏ СЃРІРѕРёС…
+ * РїРѕС‚РѕРјРєРѕРІ, Рё РІС‹РїР°РґР°СЋС‰РёРµ РјРµРЅСЋ РІРЅСѓС‚СЂРё С€Р°РїРєРё С‚РµСЂСЏР»Рё Р±Р»СЋСЂ (С„РёР»СЊС‚СЂСѓ РїСЂРѕСЃС‚Рѕ
+ * РЅРµС‡РµРіРѕ Р±С‹Р»Рѕ СЂР°Р·РјС‹РІР°С‚СЊ). РџСЃРµРІРґРѕСЃР»РѕР№ вЂ” СЃРѕСЃРµРґ РјРµРЅСЋ, Р° РЅРµ РїСЂРµРґРѕРє, РїРѕСЌС‚РѕРјСѓ
+ * СЂР°Р±РѕС‚Р°СЋС‚ РѕР±Р° СЃС‚РµРєР»Р°: Рё С€Р°РїРєР°, Рё РјРµРЅСЋ. */
 .koka-glass .fs-sidebar {
 	background: transparent !important;
-	/* Шапка должна оставаться липкой: движок ставит `position: sticky; top: 0`,
-	 * а прежний `relative` ломал это — контент уезжал в полосу над шапкой, и
-	 * липкие заголовки таблиц (`top: 46px`) наезжали на строки. */
+	/* РЁР°РїРєР° РґРѕР»Р¶РЅР° РѕСЃС‚Р°РІР°С‚СЊСЃСЏ Р»РёРїРєРѕР№: РґРІРёР¶РѕРє СЃС‚Р°РІРёС‚ `position: sticky; top: 0`,
+	 * Р° РїСЂРµР¶РЅРёР№ `relative` Р»РѕРјР°Р» СЌС‚Рѕ вЂ” РєРѕРЅС‚РµРЅС‚ СѓРµР·Р¶Р°Р» РІ РїРѕР»РѕСЃСѓ РЅР°Рґ С€Р°РїРєРѕР№, Рё
+	 * Р»РёРїРєРёРµ Р·Р°РіРѕР»РѕРІРєРё С‚Р°Р±Р»РёС† (`top: 46px`) РЅР°РµР·Р¶Р°Р»Рё РЅР° СЃС‚СЂРѕРєРё. */
 	position: sticky;
 	top: 0;
 	z-index: var(--bF, 50);
@@ -182,11 +182,11 @@ html:not([data-palette])[data-darkmode="false"] body {
 	border-color: rgba(255, 255, 255, .08) !important;
 }
 
-/* Popups: настоящий блюр на самом элементе. Ключевой момент — такие
- * элементы не должны анимировать opacity: Chrome на время анимации
- * прозрачности отключает backdrop-filter, и блюр «включался» отдельным
- * слоем уже после появления окна. Появление — только transform (см.
- * koka-pop-in ниже), фильтр работает с первого кадра. */
+/* Popups: РЅР°СЃС‚РѕСЏС‰РёР№ Р±Р»СЋСЂ РЅР° СЃР°РјРѕРј СЌР»РµРјРµРЅС‚Рµ. РљР»СЋС‡РµРІРѕР№ РјРѕРјРµРЅС‚ вЂ” С‚Р°РєРёРµ
+ * СЌР»РµРјРµРЅС‚С‹ РЅРµ РґРѕР»Р¶РЅС‹ Р°РЅРёРјРёСЂРѕРІР°С‚СЊ opacity: Chrome РЅР° РІСЂРµРјСЏ Р°РЅРёРјР°С†РёРё
+ * РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚Рё РѕС‚РєР»СЋС‡Р°РµС‚ backdrop-filter, Рё Р±Р»СЋСЂ В«РІРєР»СЋС‡Р°Р»СЃСЏВ» РѕС‚РґРµР»СЊРЅС‹Рј
+ * СЃР»РѕРµРј СѓР¶Рµ РїРѕСЃР»Рµ РїРѕСЏРІР»РµРЅРёСЏ РѕРєРЅР°. РџРѕСЏРІР»РµРЅРёРµ вЂ” С‚РѕР»СЊРєРѕ transform (СЃРј.
+ * koka-pop-in РЅРёР¶Рµ), С„РёР»СЊС‚СЂ СЂР°Р±РѕС‚Р°РµС‚ СЃ РїРµСЂРІРѕРіРѕ РєР°РґСЂР°. */
 .koka-glass .modal {
 	background: color-mix(in srgb, var(--an) 78%, transparent) !important;
 	border-color: rgba(255, 255, 255, .12) !important;
@@ -202,8 +202,8 @@ html:not([data-palette])[data-darkmode="false"] body {
 	backdrop-filter: blur(20px) saturate(1.2);
 }
 
-/* Оверлей не анимируем: иначе модалка внутри него не может показать блюр,
- * пока не закончится fade оверлея. */
+/* РћРІРµСЂР»РµР№ РЅРµ Р°РЅРёРјРёСЂСѓРµРј: РёРЅР°С‡Рµ РјРѕРґР°Р»РєР° РІРЅСѓС‚СЂРё РЅРµРіРѕ РЅРµ РјРѕР¶РµС‚ РїРѕРєР°Р·Р°С‚СЊ Р±Р»СЋСЂ,
+ * РїРѕРєР° РЅРµ Р·Р°РєРѕРЅС‡РёС‚СЃСЏ fade РѕРІРµСЂР»РµСЏ. */
 .koka-glass #modal_overlay {
 	background: rgba(3, 7, 18, .55) !important;
 	transition: none !important;
@@ -253,8 +253,8 @@ html:not([data-palette])[data-darkmode="false"] body {
 		var(--an) 55%) !important;
 }
 
-/* Заголовки страниц, которые LuCI рисует вне .cbi-map (например, «Автозапуск»):
- * та же акцентная карточка, иначе заголовок висел голым текстом. */
+/* Р—Р°РіРѕР»РѕРІРєРё СЃС‚СЂР°РЅРёС†, РєРѕС‚РѕСЂС‹Рµ LuCI СЂРёСЃСѓРµС‚ РІРЅРµ .cbi-map (РЅР°РїСЂРёРјРµСЂ, В«РђРІС‚РѕР·Р°РїСѓСЃРєВ»):
+ * С‚Р° Р¶Рµ Р°РєС†РµРЅС‚РЅР°СЏ РєР°СЂС‚РѕС‡РєР°, РёРЅР°С‡Рµ Р·Р°РіРѕР»РѕРІРѕРє РІРёСЃРµР» РіРѕР»С‹Рј С‚РµРєСЃС‚РѕРј. */
 #view > h2:first-child,
 #view > div > h2:first-child {
 	margin: 0 0 14px !important;
@@ -322,6 +322,10 @@ header.fs-bar {
 	--koka-ico-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 	--koka-ico-reset: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E");
 	--koka-ico-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M6.4 6.4a8 8 0 1 0 11.2 0'/%3E%3C/svg%3E");
+	--koka-ico-power-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M6.4 6.4a8 8 0 1 0 11.2 0'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E");
+	--koka-ico-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.87l10-6.5a1 1 0 0 0 0-1.74l-10-6.5A1 1 0 0 0 8 5.5Z'/%3E%3C/svg%3E");
+	--koka-ico-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Crect x='6' y='6' width='12' height='12' rx='2'/%3E%3C/svg%3E");
+	--koka-ico-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-2.64-6.36'/%3E%3Cpath d='M21 3v6h-6'/%3E%3C/svg%3E");
 	--koka-ico-radar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 12 18 6'/%3E%3Cpath d='M12 3v2M12 19v2M3 12h2M19 12h2'/%3E%3C/svg%3E");
 	--koka-ico-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E");
 	--koka-ico-wifi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.55a11 11 0 0 1 14.08 0'/%3E%3Cpath d='M8.53 16.11a6 6 0 0 1 6.95 0'/%3E%3Cpath d='M12 20h.01'/%3E%3C/svg%3E");
@@ -356,8 +360,8 @@ header.fs-bar {
 #topmenu > li[data-name="vpn"] { --koka-nav-ico: var(--koka-ico-shield-check); }
 #topmenu > li[data-name="docker"] { --koka-nav-ico: var(--koka-ico-container); }
 
-/* Служебная запись «Обзор» (у неё пустой заголовок) на части сборок LuCI
- * рисуется пустой плашкой в меню — прячем её совсем. */
+/* РЎР»СѓР¶РµР±РЅР°СЏ Р·Р°РїРёСЃСЊ В«РћР±Р·РѕСЂВ» (Сѓ РЅРµС‘ РїСѓСЃС‚РѕР№ Р·Р°РіРѕР»РѕРІРѕРє) РЅР° С‡Р°СЃС‚Рё СЃР±РѕСЂРѕРє LuCI
+ * СЂРёСЃСѓРµС‚СЃСЏ РїСѓСЃС‚РѕР№ РїР»Р°С€РєРѕР№ РІ РјРµРЅСЋ вЂ” РїСЂСЏС‡РµРј РµС‘ СЃРѕРІСЃРµРј. */
 #topmenu li:has(> a[href$="/admin/status/overview"]),
 #modemenu li:has(> a[href$="/admin/status/overview"]) {
 	display: none !important;
@@ -432,7 +436,7 @@ button.cbi-button-reset::before {
 	mask-image: var(--koka-ico-reset);
 }
 
-/* ==== Интерфейсы: действия в строке — только иконки ==== */
+/* ==== РРЅС‚РµСЂС„РµР№СЃС‹: РґРµР№СЃС‚РІРёСЏ РІ СЃС‚СЂРѕРєРµ вЂ” С‚РѕР»СЊРєРѕ РёРєРѕРЅРєРё ==== */
 body[data-page="admin-network-network"] .cbi-section-actions .cbi-button,
 body[data-page="admin-network-network"] .cbi-section-actions .btn {
 	width: 30px;
@@ -497,7 +501,7 @@ body[data-page="admin-network-network"] .cbi-section-actions .cbi-button-remove:
 	mask-image: var(--koka-ico-trash);
 }
 
-/* Перезапуск — акцентный, стоп — красный, остальное нейтральное. */
+/* РџРµСЂРµР·Р°РїСѓСЃРє вЂ” Р°РєС†РµРЅС‚РЅС‹Р№, СЃС‚РѕРї вЂ” РєСЂР°СЃРЅС‹Р№, РѕСЃС‚Р°Р»СЊРЅРѕРµ РЅРµР№С‚СЂР°Р»СЊРЅРѕРµ. */
 body[data-page="admin-network-network"] .cbi-section-actions .reconnect {
 	color: var(--a);
 	border-color: color-mix(in srgb, var(--a) 42%, transparent);
@@ -534,7 +538,7 @@ body[data-page="admin-network-network"] .cbi-section-actions .cbi-button-remove:
 	background: color-mix(in srgb, var(--K) 10%, var(--V));
 }
 
-/* Кнопка-радар: добавить интерфейс в Интернет-детектор. */
+/* РљРЅРѕРїРєР°-СЂР°РґР°СЂ: РґРѕР±Р°РІРёС‚СЊ РёРЅС‚РµСЂС„РµР№СЃ РІ РРЅС‚РµСЂРЅРµС‚-РґРµС‚РµРєС‚РѕСЂ. */
 body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add {
 	color: var(--a);
 	border-color: color-mix(in srgb, var(--a) 38%, transparent);
@@ -681,8 +685,8 @@ body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add.
 	z-index: 860 !important;
 }
 
-/* Выпадающие меню: блюр на самой панели, без отдельного слоя-«морозилки»,
- * который раньше подключался через opacity уже после появления меню. */
+/* Р’С‹РїР°РґР°СЋС‰РёРµ РјРµРЅСЋ: Р±Р»СЋСЂ РЅР° СЃР°РјРѕР№ РїР°РЅРµР»Рё, Р±РµР· РѕС‚РґРµР»СЊРЅРѕРіРѕ СЃР»РѕСЏ-В«РјРѕСЂРѕР·РёР»РєРёВ»,
+ * РєРѕС‚РѕСЂС‹Р№ СЂР°РЅСЊС€Рµ РїРѕРґРєР»СЋС‡Р°Р»СЃСЏ С‡РµСЂРµР· opacity СѓР¶Рµ РїРѕСЃР»Рµ РїРѕСЏРІР»РµРЅРёСЏ РјРµРЅСЋ. */
 .koka-glass .fs-sidebar ul.nav ul,
 .koka-glass #topmenu ul {
 	background: color-mix(in srgb, var(--an) 78%, transparent) !important;
@@ -967,11 +971,11 @@ textarea:invalid:focus {
 		0 0 20px color-mix(in srgb, var(--fs-danger) 45%, transparent) !important;
 }
 
-/* ==== Встроенные SVG-узоры фона ====
- * Слой рисуется псевдоэлементом body, поэтому не участвует в раскладке,
- * не перехватывает события и не добавляет перерисовок при скролле
- * (position: fixed + простой повторяемый SVG ~1 КБ).
- * Выбор хранится в UCI и рендерится в data-bg ещё до первой отрисовки. */
+/* ==== Р’СЃС‚СЂРѕРµРЅРЅС‹Рµ SVG-СѓР·РѕСЂС‹ С„РѕРЅР° ====
+ * РЎР»РѕР№ СЂРёСЃСѓРµС‚СЃСЏ РїСЃРµРІРґРѕСЌР»РµРјРµРЅС‚РѕРј body, РїРѕСЌС‚РѕРјСѓ РЅРµ СѓС‡Р°СЃС‚РІСѓРµС‚ РІ СЂР°СЃРєР»Р°РґРєРµ,
+ * РЅРµ РїРµСЂРµС…РІР°С‚С‹РІР°РµС‚ СЃРѕР±С‹С‚РёСЏ Рё РЅРµ РґРѕР±Р°РІР»СЏРµС‚ РїРµСЂРµСЂРёСЃРѕРІРѕРє РїСЂРё СЃРєСЂРѕР»Р»Рµ
+ * (position: fixed + РїСЂРѕСЃС‚РѕР№ РїРѕРІС‚РѕСЂСЏРµРјС‹Р№ SVG ~1 РљР‘).
+ * Р’С‹Р±РѕСЂ С…СЂР°РЅРёС‚СЃСЏ РІ UCI Рё СЂРµРЅРґРµСЂРёС‚СЃСЏ РІ data-bg РµС‰С‘ РґРѕ РїРµСЂРІРѕР№ РѕС‚СЂРёСЃРѕРІРєРё. */
 :root[data-bg][data-bg] body {
 	background: transparent !important;
 }
@@ -1027,7 +1031,7 @@ textarea:invalid:focus {
 	--koka-bg-op: 1;
 }
 
-/* ==== Кнопки-иконки «Обновить» и «Настроить» в шапке дашборда ==== */
+/* ==== РљРЅРѕРїРєРё-РёРєРѕРЅРєРё В«РћР±РЅРѕРІРёС‚СЊВ» Рё В«РќР°СЃС‚СЂРѕРёС‚СЊВ» РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР° ==== */
 .koka-tools {
 	display: inline-flex;
 	align-items: center;
@@ -1070,7 +1074,7 @@ textarea:invalid:focus {
 	filter: brightness(1.08);
 }
 
-/* ==== Дополнительные иконки для кнопок ==== */
+/* ==== Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Рµ РёРєРѕРЅРєРё РґР»СЏ РєРЅРѕРїРѕРє ==== */
 .koka-ico-lock {
 	-webkit-mask-image: var(--kd-lock);
 	mask-image: var(--kd-lock);
@@ -1105,7 +1109,7 @@ textarea:invalid:focus {
 	--kd-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='10.5' width='16' height='9.5' rx='2.4'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E");
 }
 
-/* ==== Кнопки верхнего блока: свой список + шестерёнка ==== */
+/* ==== РљРЅРѕРїРєРё РІРµСЂС…РЅРµРіРѕ Р±Р»РѕРєР°: СЃРІРѕР№ СЃРїРёСЃРѕРє + С€РµСЃС‚РµСЂС‘РЅРєР° ==== */
 .koka-hero-list {
 	display: flex;
 	flex-wrap: wrap;
@@ -1120,7 +1124,7 @@ textarea:invalid:focus {
 	align-items: center;
 }
 
-/* ==== Цвет кнопок быстрых действий: несколько сочетаемых с темой вариантов ==== */
+/* ==== Р¦РІРµС‚ РєРЅРѕРїРѕРє Р±С‹СЃС‚СЂС‹С… РґРµР№СЃС‚РІРёР№: РЅРµСЃРєРѕР»СЊРєРѕ СЃРѕС‡РµС‚Р°РµРјС‹С… СЃ С‚РµРјРѕР№ РІР°СЂРёР°РЅС‚РѕРІ ==== */
 html[data-koka-qa="accent"] {
 	--qa: var(--a);
 }
@@ -1145,7 +1149,7 @@ html[data-koka-qa="mono"] {
 	--qa: #a8b3c4;
 }
 
-/* ==== Настройка кнопок «Быстрые действия» ==== */
+/* ==== РќР°СЃС‚СЂРѕР№РєР° РєРЅРѕРїРѕРє В«Р‘С‹СЃС‚СЂС‹Рµ РґРµР№СЃС‚РІРёСЏВ» ==== */
 .koka-actions-edit {
 	margin-inline-start: auto;
 	width: 26px;
@@ -1185,7 +1189,7 @@ html[data-koka-qa="mono"] {
 	min-height: 34px;
 }
 
-/* ==== Иконка Wi-Fi (для карточки быстрых настроек) ==== */
+/* ==== РРєРѕРЅРєР° Wi-Fi (РґР»СЏ РєР°СЂС‚РѕС‡РєРё Р±С‹СЃС‚СЂС‹С… РЅР°СЃС‚СЂРѕРµРє) ==== */
 .koka-ico-wifi {
 	-webkit-mask-image: var(--kd-wifi);
 	mask-image: var(--kd-wifi);
@@ -1195,7 +1199,7 @@ html[data-koka-qa="mono"] {
 	--kd-wifi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2.6 8.4a15 15 0 0 1 18.8 0'/%3E%3Cpath d='M5.7 12.2a10 10 0 0 1 12.6 0'/%3E%3Cpath d='M8.8 15.9a5 5 0 0 1 6.4 0'/%3E%3Ccircle cx='12' cy='19.3' r='1.3' fill='black' stroke='none'/%3E%3C/svg%3E");
 }
 
-/* ==== Иконка RJ-45 для карточки «Порты» ==== */
+/* ==== РРєРѕРЅРєР° RJ-45 РґР»СЏ РєР°СЂС‚РѕС‡РєРё В«РџРѕСЂС‚С‹В» ==== */
 .koka-ico-rj45 {
 	-webkit-mask-image: var(--kd-rj45);
 	mask-image: var(--kd-rj45);
@@ -1214,7 +1218,7 @@ html[data-koka-qa="mono"] {
 	--kd-rj45: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6v3.5H9z'/%3E%3Cpath d='M6 6.5h12v10a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-10Z'/%3E%3Cpath d='M9.6 10.5v3.5M12 10.5v3.5M14.4 10.5v3.5'/%3E%3C/svg%3E");
 }
 
-/* ==== Индикаторы детектора на дашборде ==== */
+/* ==== РРЅРґРёРєР°С‚РѕСЂС‹ РґРµС‚РµРєС‚РѕСЂР° РЅР° РґР°С€Р±РѕСЂРґРµ ==== */
 .koka-net-extra {
 	margin: 0 0 12px;
 	padding: 0 0 12px;
@@ -1329,7 +1333,7 @@ html[data-koka-qa="mono"] {
 	color: var(--O, #15803d);
 }
 
-/* ==== Блок Wi-Fi на дашборде ==== */
+/* ==== Р‘Р»РѕРє Wi-Fi РЅР° РґР°С€Р±РѕСЂРґРµ ==== */
 .koka-wifi-row {
 	display: flex;
 	align-items: center;
@@ -1414,10 +1418,10 @@ html[data-koka-qa="mono"] {
 	display: none !important;
 }
 
-/* ==== Страница входа (sysauth) ====
- * Карточка в стеклянном стиле темы: логотип, хост, поля с иконками,
- * кнопка на всю ширину. Блюр — на самой карточке, анимация только transform,
- * чтобы фильтр не «включался отдельным слоем». */
+/* ==== РЎС‚СЂР°РЅРёС†Р° РІС…РѕРґР° (sysauth) ====
+ * РљР°СЂС‚РѕС‡РєР° РІ СЃС‚РµРєР»СЏРЅРЅРѕРј СЃС‚РёР»Рµ С‚РµРјС‹: Р»РѕРіРѕС‚РёРї, С…РѕСЃС‚, РїРѕР»СЏ СЃ РёРєРѕРЅРєР°РјРё,
+ * РєРЅРѕРїРєР° РЅР° РІСЃСЋ С€РёСЂРёРЅСѓ. Р‘Р»СЋСЂ вЂ” РЅР° СЃР°РјРѕР№ РєР°СЂС‚РѕС‡РєРµ, Р°РЅРёРјР°С†РёСЏ С‚РѕР»СЊРєРѕ transform,
+ * С‡С‚РѕР±С‹ С„РёР»СЊС‚СЂ РЅРµ В«РІРєР»СЋС‡Р°Р»СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рј СЃР»РѕРµРјВ». */
 .koka-login {
 	min-height: 100svh;
 	display: flex;
@@ -1591,7 +1595,7 @@ html[data-koka-qa="mono"] {
 	border-radius: 12px;
 }
 
-/* Кнопка входа — акцентный градиент темы, без «галочки» от .cbi-button-apply */
+/* РљРЅРѕРїРєР° РІС…РѕРґР° вЂ” Р°РєС†РµРЅС‚РЅС‹Р№ РіСЂР°РґРёРµРЅС‚ С‚РµРјС‹, Р±РµР· В«РіР°Р»РѕС‡РєРёВ» РѕС‚ .cbi-button-apply */
 .koka-login-submit.cbi-button-apply {
 	background-image: linear-gradient(135deg, var(--a), #a78bfa) !important;
 	border-color: transparent !important;
@@ -1645,7 +1649,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* Лог обновления темы (Система -> Koka -> Обновление). */
+/* Р›РѕРі РѕР±РЅРѕРІР»РµРЅРёСЏ С‚РµРјС‹ (РЎРёСЃС‚РµРјР° -> Koka -> РћР±РЅРѕРІР»РµРЅРёРµ). */
 .fs-ap-out {
 	margin-top: 12px;
 	padding: 10px 12px;
@@ -1674,8 +1678,8 @@ html[data-koka-qa="mono"] {
 }
 
 /* ==== Popups enter as one piece ====
- * Только transform: opacity-анимация выключает backdrop-filter у потомков
- * (и у самого элемента), из-за чего блюр появлялся отдельным слоем. */
+ * РўРѕР»СЊРєРѕ transform: opacity-Р°РЅРёРјР°С†РёСЏ РІС‹РєР»СЋС‡Р°РµС‚ backdrop-filter Сѓ РїРѕС‚РѕРјРєРѕРІ
+ * (Рё Сѓ СЃР°РјРѕРіРѕ СЌР»РµРјРµРЅС‚Р°), РёР·-Р·Р° С‡РµРіРѕ Р±Р»СЋСЂ РїРѕСЏРІР»СЏР»СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рј СЃР»РѕРµРј. */
 @keyframes koka-pop-in {
 	from { transform: translateY(-4px) scale(.995); }
 	to   { transform: translateY(0) scale(1); }
@@ -1700,9 +1704,9 @@ html[data-koka-qa="mono"] {
 		background-attachment: scroll !important;
 	}
 
-	/* Карточки — плотные: именно они пересобирают блюр на каждом кадре
-	 * скролла. Стекло оставляем только там, где оно статично и малó:
-	 * шапка, выпадашки и модалки. */
+	/* РљР°СЂС‚РѕС‡РєРё вЂ” РїР»РѕС‚РЅС‹Рµ: РёРјРµРЅРЅРѕ РѕРЅРё РїРµСЂРµСЃРѕР±РёСЂР°СЋС‚ Р±Р»СЋСЂ РЅР° РєР°Р¶РґРѕРј РєР°РґСЂРµ
+	 * СЃРєСЂРѕР»Р»Р°. РЎС‚РµРєР»Рѕ РѕСЃС‚Р°РІР»СЏРµРј С‚РѕР»СЊРєРѕ С‚Р°Рј, РіРґРµ РѕРЅРѕ СЃС‚Р°С‚РёС‡РЅРѕ Рё РјР°Р»Гі:
+	 * С€Р°РїРєР°, РІС‹РїР°РґР°С€РєРё Рё РјРѕРґР°Р»РєРё. */
 	.koka-glass #view .cbi-section,
 	.koka-glass .fs-ap-card,
 	.koka-glass .fs-sidebar,
@@ -1713,9 +1717,9 @@ html[data-koka-qa="mono"] {
 		backdrop-filter: none !important;
 	}
 
-	/* В верхней раскладке шапка — это .fs-sidebar; в боковой (планшет) —
-	 * высокая колонка, её не блюрим. Блюр шапки — только на псевдослое,
-	 * иначе меню внутри неё снова останутся без блюра. */
+	/* Р’ РІРµСЂС…РЅРµР№ СЂР°СЃРєР»Р°РґРєРµ С€Р°РїРєР° вЂ” СЌС‚Рѕ .fs-sidebar; РІ Р±РѕРєРѕРІРѕР№ (РїР»Р°РЅС€РµС‚) вЂ”
+	 * РІС‹СЃРѕРєР°СЏ РєРѕР»РѕРЅРєР°, РµС‘ РЅРµ Р±Р»СЋСЂРёРј. Р‘Р»СЋСЂ С€Р°РїРєРё вЂ” С‚РѕР»СЊРєРѕ РЅР° РїСЃРµРІРґРѕСЃР»РѕРµ,
+	 * РёРЅР°С‡Рµ РјРµРЅСЋ РІРЅСѓС‚СЂРё РЅРµС‘ СЃРЅРѕРІР° РѕСЃС‚Р°РЅСѓС‚СЃСЏ Р±РµР· Р±Р»СЋСЂР°. */
 	.koka-glass[data-layout="top"] .fs-sidebar::before,
 	.koka-glass[data-narrow] .fs-sidebar::before,
 	.koka-glass .fs-bar::before,
@@ -1759,11 +1763,11 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Наведение на строки таблиц ====
- * Движок красит наведённую строку по ячейкам (`background: var(--i)` на каждом .td):
- * получаются отдельные тёмные плашки с щелями между ними, и при движении мыши они
- * выглядят мигающими. Красим ячейки одним мягким слоем и скругляем только внешние
- * углы строки — у `<tr>` (display: table-row) радиус не рисуется вообще. */
+/* ==== РќР°РІРµРґРµРЅРёРµ РЅР° СЃС‚СЂРѕРєРё С‚Р°Р±Р»РёС† ====
+ * Р”РІРёР¶РѕРє РєСЂР°СЃРёС‚ РЅР°РІРµРґС‘РЅРЅСѓСЋ СЃС‚СЂРѕРєСѓ РїРѕ СЏС‡РµР№РєР°Рј (`background: var(--i)` РЅР° РєР°Р¶РґРѕРј .td):
+ * РїРѕР»СѓС‡Р°СЋС‚СЃСЏ РѕС‚РґРµР»СЊРЅС‹Рµ С‚С‘РјРЅС‹Рµ РїР»Р°С€РєРё СЃ С‰РµР»СЏРјРё РјРµР¶РґСѓ РЅРёРјРё, Рё РїСЂРё РґРІРёР¶РµРЅРёРё РјС‹С€Рё РѕРЅРё
+ * РІС‹РіР»СЏРґСЏС‚ РјРёРіР°СЋС‰РёРјРё. РљСЂР°СЃРёРј СЏС‡РµР№РєРё РѕРґРЅРёРј РјСЏРіРєРёРј СЃР»РѕРµРј Рё СЃРєСЂСѓРіР»СЏРµРј С‚РѕР»СЊРєРѕ РІРЅРµС€РЅРёРµ
+ * СѓРіР»С‹ СЃС‚СЂРѕРєРё вЂ” Сѓ `<tr>` (display: table-row) СЂР°РґРёСѓСЃ РЅРµ СЂРёСЃСѓРµС‚СЃСЏ РІРѕРѕР±С‰Рµ. */
 #view .cbi-section-table .tr:not(.placeholder):hover > .td,
 #view .cbi-section-table .tr:not(.placeholder):hover > .th,
 #view .cbi-section .table:is([id], .fs-dt) .tr:not(.table-titles):not(.placeholder):hover > .td {
@@ -1785,9 +1789,9 @@ html[data-koka-qa="mono"] {
 	border-end-end-radius: 12px;
 }
 
-/* Разделительные линии между строками: тонкая полоска `border-bottom` у каждой
- * ячейки разрезала подсветку и выглядела грязно. Строку теперь отделяет только
- * воздух и мягкая подсветка при наведении. */
+/* Р Р°Р·РґРµР»РёС‚РµР»СЊРЅС‹Рµ Р»РёРЅРёРё РјРµР¶РґСѓ СЃС‚СЂРѕРєР°РјРё: С‚РѕРЅРєР°СЏ РїРѕР»РѕСЃРєР° `border-bottom` Сѓ РєР°Р¶РґРѕР№
+ * СЏС‡РµР№РєРё СЂР°Р·СЂРµР·Р°Р»Р° РїРѕРґСЃРІРµС‚РєСѓ Рё РІС‹РіР»СЏРґРµР»Р° РіСЂСЏР·РЅРѕ. РЎС‚СЂРѕРєСѓ С‚РµРїРµСЂСЊ РѕС‚РґРµР»СЏРµС‚ С‚РѕР»СЊРєРѕ
+ * РІРѕР·РґСѓС… Рё РјСЏРіРєР°СЏ РїРѕРґСЃРІРµС‚РєР° РїСЂРё РЅР°РІРµРґРµРЅРёРё. */
 #view .cbi-section-table .tr > .td {
 	border-bottom: 0 !important;
 	border-top: 0 !important;
@@ -1797,10 +1801,10 @@ html[data-koka-qa="mono"] {
 	border-bottom: 0 !important;
 }
 
-/* Плавное появление подсветки и тонкая рамка по краю строки.
- * Без перехода фон включался рывком и при движении курсора между строками
- * выглядел как мигание; inset-тени дают рамку без сдвига макета (border добавил бы
- * по 1 px и строка прыгала бы). */
+/* РџР»Р°РІРЅРѕРµ РїРѕСЏРІР»РµРЅРёРµ РїРѕРґСЃРІРµС‚РєРё Рё С‚РѕРЅРєР°СЏ СЂР°РјРєР° РїРѕ РєСЂР°СЋ СЃС‚СЂРѕРєРё.
+ * Р‘РµР· РїРµСЂРµС…РѕРґР° С„РѕРЅ РІРєР»СЋС‡Р°Р»СЃСЏ СЂС‹РІРєРѕРј Рё РїСЂРё РґРІРёР¶РµРЅРёРё РєСѓСЂСЃРѕСЂР° РјРµР¶РґСѓ СЃС‚СЂРѕРєР°РјРё
+ * РІС‹РіР»СЏРґРµР» РєР°Рє РјРёРіР°РЅРёРµ; inset-С‚РµРЅРё РґР°СЋС‚ СЂР°РјРєСѓ Р±РµР· СЃРґРІРёРіР° РјР°РєРµС‚Р° (border РґРѕР±Р°РІРёР» Р±С‹
+ * РїРѕ 1 px Рё СЃС‚СЂРѕРєР° РїСЂС‹РіР°Р»Р° Р±С‹). */
 #view .cbi-section-table .tr > .td {
 	transition: background-color .16s ease, box-shadow .16s ease;
 }
@@ -1825,22 +1829,22 @@ html[data-koka-qa="mono"] {
 		inset 0 -1px 0 color-mix(in srgb, var(--fs-accent) 30%, transparent);
 }
 
-/* ==== Заголовки таблиц не липнут ====
- * Движок делает `th` липкими (`position: sticky; top: 46px`). В таблицах вида
- * `fs-dt` (Автозапуск и т.п.) шапка при прокрутке наезжала на строки: ячейки
- * заголовка прозрачны между колонками, и за ними торчали обрезанные кнопки
- * соседней строки. Пусть шапка уезжает вместе с таблицей. */
+/* ==== Р—Р°РіРѕР»РѕРІРєРё С‚Р°Р±Р»РёС† РЅРµ Р»РёРїРЅСѓС‚ ====
+ * Р”РІРёР¶РѕРє РґРµР»Р°РµС‚ `th` Р»РёРїРєРёРјРё (`position: sticky; top: 46px`). Р’ С‚Р°Р±Р»РёС†Р°С… РІРёРґР°
+ * `fs-dt` (РђРІС‚РѕР·Р°РїСѓСЃРє Рё С‚.Рї.) С€Р°РїРєР° РїСЂРё РїСЂРѕРєСЂСѓС‚РєРµ РЅР°РµР·Р¶Р°Р»Р° РЅР° СЃС‚СЂРѕРєРё: СЏС‡РµР№РєРё
+ * Р·Р°РіРѕР»РѕРІРєР° РїСЂРѕР·СЂР°С‡РЅС‹ РјРµР¶РґСѓ РєРѕР»РѕРЅРєР°РјРё, Рё Р·Р° РЅРёРјРё С‚РѕСЂС‡Р°Р»Рё РѕР±СЂРµР·Р°РЅРЅС‹Рµ РєРЅРѕРїРєРё
+ * СЃРѕСЃРµРґРЅРµР№ СЃС‚СЂРѕРєРё. РџСѓСЃС‚СЊ С€Р°РїРєР° СѓРµР·Р¶Р°РµС‚ РІРјРµСЃС‚Рµ СЃ С‚Р°Р±Р»РёС†РµР№. */
 #view .table.fs-dt .tr.table-titles > .th {
 	position: static !important;
 	top: auto !important;
 	z-index: auto !important;
 }
 
-/* ==== Полировка интерфейса ====
- * Тихие индикаторы, скелетоны, фильтр длинных таблиц, плавающая панель
- * сохранения, числовые колонки, карточки на телефоне, компактный дашборд. */
+/* ==== РџРѕР»РёСЂРѕРІРєР° РёРЅС‚РµСЂС„РµР№СЃР° ====
+ * РўРёС…РёРµ РёРЅРґРёРєР°С‚РѕСЂС‹, СЃРєРµР»РµС‚РѕРЅС‹, С„РёР»СЊС‚СЂ РґР»РёРЅРЅС‹С… С‚Р°Р±Р»РёС†, РїР»Р°РІР°СЋС‰Р°СЏ РїР°РЅРµР»СЊ
+ * СЃРѕС…СЂР°РЅРµРЅРёСЏ, С‡РёСЃР»РѕРІС‹Рµ РєРѕР»РѕРЅРєРё, РєР°СЂС‚РѕС‡РєРё РЅР° С‚РµР»РµС„РѕРЅРµ, РєРѕРјРїР°РєС‚РЅС‹Р№ РґР°С€Р±РѕСЂРґ. */
 
-/* Меньше движения — тем, кто просил в системе «уменьшить анимацию». */
+/* РњРµРЅСЊС€Рµ РґРІРёР¶РµРЅРёСЏ вЂ” С‚РµРј, РєС‚Рѕ РїСЂРѕСЃРёР» РІ СЃРёСЃС‚РµРјРµ В«СѓРјРµРЅСЊС€РёС‚СЊ Р°РЅРёРјР°С†РёСЋВ». */
 @media (prefers-reduced-motion: reduce) {
 	.koka-aurora i,
 	.koka-card,
@@ -1856,7 +1860,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* Скелетон вместо голого «Загрузка страницы…»: спиннер + полоска. */
+/* РЎРєРµР»РµС‚РѕРЅ РІРјРµСЃС‚Рѕ РіРѕР»РѕРіРѕ В«Р—Р°РіСЂСѓР·РєР° СЃС‚СЂР°РЅРёС†С‹вЂ¦В»: СЃРїРёРЅРЅРµСЂ + РїРѕР»РѕСЃРєР°. */
 #view .spinning {
 	display: flex;
 	align-items: center;
@@ -1899,13 +1903,13 @@ html[data-koka-qa="mono"] {
 	100% { background-position: -200% 0; }
 }
 
-/* Индикатор опроса убираем совсем: в шапке он только мешал.
- * Текст «Обновляется» на время опроса остаётся доступен скринридеру. */
+/* РРЅРґРёРєР°С‚РѕСЂ РѕРїСЂРѕСЃР° СѓР±РёСЂР°РµРј СЃРѕРІСЃРµРј: РІ С€Р°РїРєРµ РѕРЅ С‚РѕР»СЊРєРѕ РјРµС€Р°Р».
+ * РўРµРєСЃС‚ В«РћР±РЅРѕРІР»СЏРµС‚СЃСЏВ» РЅР° РІСЂРµРјСЏ РѕРїСЂРѕСЃР° РѕСЃС‚Р°С‘С‚СЃСЏ РґРѕСЃС‚СѓРїРµРЅ СЃРєСЂРёРЅСЂРёРґРµСЂСѓ. */
 .koka-poll {
 	display: none !important;
 }
 
-/* Числовые колонки: ровные цифры и выравнивание по правому краю. */
+/* Р§РёСЃР»РѕРІС‹Рµ РєРѕР»РѕРЅРєРё: СЂРѕРІРЅС‹Рµ С†РёС„СЂС‹ Рё РІС‹СЂР°РІРЅРёРІР°РЅРёРµ РїРѕ РїСЂР°РІРѕРјСѓ РєСЂР°СЋ. */
 #view .koka-num,
 #view .table .td,
 #view .table .th {
@@ -1916,7 +1920,7 @@ html[data-koka-qa="mono"] {
 	text-align: right;
 }
 
-/* Фильтр по строкам для длинных таблиц. */
+/* Р¤РёР»СЊС‚СЂ РїРѕ СЃС‚СЂРѕРєР°Рј РґР»СЏ РґР»РёРЅРЅС‹С… С‚Р°Р±Р»РёС†. */
 .koka-filter {
 	display: flex;
 	align-items: center;
@@ -1935,7 +1939,7 @@ html[data-koka-qa="mono"] {
 	color: color-mix(in srgb, var(--fs-text) 60%, transparent);
 }
 
-/* Плавающая панель «есть несохранённые изменения». */
+/* РџР»Р°РІР°СЋС‰Р°СЏ РїР°РЅРµР»СЊ В«РµСЃС‚СЊ РЅРµСЃРѕС…СЂР°РЅС‘РЅРЅС‹Рµ РёР·РјРµРЅРµРЅРёСЏВ». */
 .koka-dirtybar {
 	position: fixed;
 	left: 50%;
@@ -1979,10 +1983,10 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* Действия в строке видны всегда: прятать кнопки до наведения оказалось
- * неудобно — человек ищет «Запустить» и не находит. */
+/* Р”РµР№СЃС‚РІРёСЏ РІ СЃС‚СЂРѕРєРµ РІРёРґРЅС‹ РІСЃРµРіРґР°: РїСЂСЏС‚Р°С‚СЊ РєРЅРѕРїРєРё РґРѕ РЅР°РІРµРґРµРЅРёСЏ РѕРєР°Р·Р°Р»РѕСЃСЊ
+ * РЅРµСѓРґРѕР±РЅРѕ вЂ” С‡РµР»РѕРІРµРє РёС‰РµС‚ В«Р—Р°РїСѓСЃС‚РёС‚СЊВ» Рё РЅРµ РЅР°С…РѕРґРёС‚. */
 
-/* Пустые таблицы: спокойное сообщение по центру. */
+/* РџСѓСЃС‚С‹Рµ С‚Р°Р±Р»РёС†С‹: СЃРїРѕРєРѕР№РЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ РїРѕ С†РµРЅС‚СЂСѓ. */
 #view .table .tr.placeholder .td,
 #view .table .tr.placeholder .th {
 	padding: 28px 14px;
@@ -1992,7 +1996,7 @@ html[data-koka-qa="mono"] {
 	color: color-mix(in srgb, var(--fs-text) 55%, transparent);
 }
 
-/* Телефон: таблицы превращаются в карточки (LuCI кладёт подписи в data-title). */
+/* РўРµР»РµС„РѕРЅ: С‚Р°Р±Р»РёС†С‹ РїСЂРµРІСЂР°С‰Р°СЋС‚СЃСЏ РІ РєР°СЂС‚РѕС‡РєРё (LuCI РєР»Р°РґС‘С‚ РїРѕРґРїРёСЃРё РІ data-title). */
 @media (max-width: 720px) {
 	#view .table.fs-dt,
 	#view .table.fs-dt > tbody,
@@ -2031,7 +2035,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* Компактный дашборд. */
+/* РљРѕРјРїР°РєС‚РЅС‹Р№ РґР°С€Р±РѕСЂРґ. */
 [data-koka-compact="1"] .koka-grid {
 	gap: 10px !important;
 }
@@ -2052,13 +2056,13 @@ html[data-koka-qa="mono"] {
 	padding: 4px 0 !important;
 }
 
-/* Карточка с проблемой: тонкая красная рамка. */
+/* РљР°СЂС‚РѕС‡РєР° СЃ РїСЂРѕР±Р»РµРјРѕР№: С‚РѕРЅРєР°СЏ РєСЂР°СЃРЅР°СЏ СЂР°РјРєР°. */
 .koka-card:has(.koka-net-pill.bad),
 .koka-card:has(.koka-pill.bad) {
 	border-color: color-mix(in srgb, var(--fs-danger) 40%, transparent) !important;
 }
 
-/* Значок «компактно» для кнопки. */
+/* Р—РЅР°С‡РѕРє В«РєРѕРјРїР°РєС‚РЅРѕВ» РґР»СЏ РєРЅРѕРїРєРё. */
 :root {
 	--kd-rows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
 }
@@ -2069,7 +2073,7 @@ html[data-koka-qa="mono"] {
 }
 
 
-/* ==== LED-ряд в шапке: иконки как на корпусе роутера ==== */
+/* ==== LED-СЂСЏРґ РІ С€Р°РїРєРµ: РёРєРѕРЅРєРё РєР°Рє РЅР° РєРѕСЂРїСѓСЃРµ СЂРѕСѓС‚РµСЂР° ==== */
 .koka-leds {
 	display: flex;
 	align-items: center;
@@ -2166,7 +2170,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Меню «⋯» в строках таблиц ==== */
+/* ==== РњРµРЅСЋ В«в‹ЇВ» РІ СЃС‚СЂРѕРєР°С… С‚Р°Р±Р»РёС† ==== */
 #view .koka-td-menu {
 	position: relative;
 	overflow: visible;
@@ -2218,7 +2222,7 @@ html[data-koka-qa="mono"] {
 	background: color-mix(in srgb, var(--fs-accent) 14%, transparent) !important;
 }
 
-/* ==== QR-код в карточке Wi-Fi ==== */
+/* ==== QR-РєРѕРґ РІ РєР°СЂС‚РѕС‡РєРµ Wi-Fi ==== */
 .koka-wifi-qrbtn {
 	padding: 2px 7px;
 	border: 1px solid color-mix(in srgb, var(--fs-border) 80%, transparent);
@@ -2252,7 +2256,7 @@ html[data-koka-qa="mono"] {
 	background: #fff;
 }
 
-/* ==== Схема сети в шапке дашборда: интернет — роутер — клиенты ==== */
+/* ==== РЎС…РµРјР° СЃРµС‚Рё РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР°: РёРЅС‚РµСЂРЅРµС‚ вЂ” СЂРѕСѓС‚РµСЂ вЂ” РєР»РёРµРЅС‚С‹ ==== */
 .koka-topo {
 	grid-column: 1 / -1;
 	display: flex;
@@ -2505,7 +2509,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Компактные кольца здоровья в шапке дашборда ==== */
+/* ==== РљРѕРјРїР°РєС‚РЅС‹Рµ РєРѕР»СЊС†Р° Р·РґРѕСЂРѕРІСЊСЏ РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР° ==== */
 .koka-hero-status {
 	display: flex;
 	flex-direction: column;
@@ -2513,7 +2517,7 @@ html[data-koka-qa="mono"] {
 	gap: 8px;
 }
 
-/* Пилюля «Онлайн» дублировала статус под роутером — убираем. */
+/* РџРёР»СЋР»СЏ В«РћРЅР»Р°Р№РЅВ» РґСѓР±Р»РёСЂРѕРІР°Р»Р° СЃС‚Р°С‚СѓСЃ РїРѕРґ СЂРѕСѓС‚РµСЂРѕРј вЂ” СѓР±РёСЂР°РµРј. */
 .koka-hero-status > .koka-pill {
 	display: none !important;
 }
@@ -2622,12 +2626,12 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Шапка: только логотип ==== */
+/* ==== РЁР°РїРєР°: С‚РѕР»СЊРєРѕ Р»РѕРіРѕС‚РёРї ==== */
 .fs-sidebar .fs-brand .fs-wordmark {
 	display: none;
 }
 
-/* ==== Аватар хозяина в шапке дашборда ==== */
+/* ==== РђРІР°С‚Р°СЂ С…РѕР·СЏРёРЅР° РІ С€Р°РїРєРµ РґР°С€Р±РѕСЂРґР° ==== */
 .koka-hero-ico.koka-hero-avatar {
 	padding: 0;
 	overflow: visible;
@@ -2732,7 +2736,7 @@ html[data-koka-qa="mono"] {
 		0 0 0 3px color-mix(in srgb, var(--fs-accent) 25%, transparent);
 }
 
-/* ==== Нижний ряд шапки: одна кнопка «Обновить» и меню «⋯» ==== */
+/* ==== РќРёР¶РЅРёР№ СЂСЏРґ С€Р°РїРєРё: РѕРґРЅР° РєРЅРѕРїРєР° В«РћР±РЅРѕРІРёС‚СЊВ» Рё РјРµРЅСЋ В«в‹ЇВ» ==== */
 .koka-hero-edit {
 	display: none !important;
 }
@@ -2794,7 +2798,7 @@ html[data-koka-qa="mono"] {
 	opacity: .8;
 }
 
-/* ==== Редактор кнопок верхнего блока ==== */
+/* ==== Р РµРґР°РєС‚РѕСЂ РєРЅРѕРїРѕРє РІРµСЂС…РЅРµРіРѕ Р±Р»РѕРєР° ==== */
 .koka-be {
 	display: flex;
 	flex-direction: column;
@@ -2976,7 +2980,7 @@ html[data-koka-qa="mono"] {
 	margin-top: -4px;
 }
 
-/* ==== Панель портов и текущие скорости ==== */
+/* ==== РџР°РЅРµР»СЊ РїРѕСЂС‚РѕРІ Рё С‚РµРєСѓС‰РёРµ СЃРєРѕСЂРѕСЃС‚Рё ==== */
 .koka-port-rates {
 	display: block;
 	font-size: .74rem;
@@ -3015,7 +3019,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Установка недостающего приложения ==== */
+/* ==== РЈСЃС‚Р°РЅРѕРІРєР° РЅРµРґРѕСЃС‚Р°СЋС‰РµРіРѕ РїСЂРёР»РѕР¶РµРЅРёСЏ ==== */
 .koka-install {
 	max-width: 640px;
 	margin: 10px auto 0;
@@ -3090,7 +3094,7 @@ html[data-koka-qa="mono"] {
 	display: block;
 }
 
-/* ==== Лёгкая плавность по всей теме ==== */
+/* ==== Р›С‘РіРєР°СЏ РїР»Р°РІРЅРѕСЃС‚СЊ РїРѕ РІСЃРµР№ С‚РµРјРµ ==== */
 @keyframes koka-rise {
 	from { opacity: 0; transform: translateY(6px); }
 	to { opacity: 1; transform: none; }
@@ -3168,7 +3172,7 @@ html[data-koka-qa="mono"] {
 	}
 }
 
-/* ==== Мастер настройки Koka ==== */
+/* ==== РњР°СЃС‚РµСЂ РЅР°СЃС‚СЂРѕР№РєРё Koka ==== */
 .koka-wiz { display: grid; gap: 14px; max-width: 980px; }
 .koka-wiz-hero h2 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 650; }
 .koka-wiz-hero p { margin: 0; font-size: .9rem; color: color-mix(in srgb, var(--c) 70%, transparent); }
@@ -3194,16 +3198,17 @@ html[data-koka-qa="mono"] {
 .koka-switch-input:checked + .koka-switch-track::after { transform: translateX(18px); }
 .koka-switch-input:focus-visible + .koka-switch-track { outline: 2px solid var(--a); outline-offset: 2px; }
 
-/* ==== Интерфейсы: компактные плитки и меньше пустоты ==== */
+/* ==== РРЅС‚РµСЂС„РµР№СЃС‹: РєРѕРјРїР°РєС‚РЅС‹Рµ РїР»РёС‚РєРё Рё РјРµРЅСЊС€Рµ РїСѓСЃС‚РѕС‚С‹ ==== */
 body[data-page="admin-network-network"] tr[id^="cbi-network-"] > td:first-child { width: 1%; padding: 10px 14px 10px 0; vertical-align: top; }
-body[data-page="admin-network-network"] .ifacebox { width: 104px; border-radius: 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent); box-shadow: 0 6px 16px rgba(0, 0, 0, .16); transition: transform .14s ease, box-shadow .14s ease; }
+body[data-page="admin-network-network"] .ifacebox { width: 104px; border-radius: 14px; overflow: visible; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent); box-shadow: 0 6px 16px rgba(0, 0, 0, .16); transition: transform .14s ease, box-shadow .14s ease; }
+body[data-page="admin-network-network"] .ifacebox-head { border-radius: 13px 13px 0 0; }
 body[data-page="admin-network-network"] .ifacebox:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(0, 0, 0, .24); }
 body[data-page="admin-network-network"] .ifacebox-head { padding: 3px 8px; font-size: 11px; letter-spacing: .02em; color: #fff !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
 body[data-page="admin-network-network"] .ifacebox-body { padding: 7px 4px 6px; }
 body[data-page="admin-network-network"] .ifacebox-body img { width: 30px; height: 30px; }
 body[data-page="admin-network-network"] .ifacebox-body > * { font-size: 10.5px; opacity: .82; }
 
-/* ==== Межсетевой экран: компактнее и современнее ==== */
+/* ==== РњРµР¶СЃРµС‚РµРІРѕР№ СЌРєСЂР°РЅ: РєРѕРјРїР°РєС‚РЅРµРµ Рё СЃРѕРІСЂРµРјРµРЅРЅРµРµ ==== */
 body[data-page^="admin-network-firewall"] .cbi-map > h2 { margin: 0 0 2px; padding: 0 2px; font-size: 1.15rem; }
 body[data-page^="admin-network-firewall"] .cbi-map-descr { margin: 0 0 10px; padding: 0 2px; background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: .85rem; color: color-mix(in srgb, var(--c) 66%, transparent); }
 body[data-page^="admin-network-firewall"] .cbi-section { border-radius: 16px; }
@@ -3216,7 +3221,7 @@ body[data-page^="admin-network-firewall"] .zonebadge::before { content: ""; disp
 
 body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: none !important; }
 
-/* Компоненты установщика в мастере */
+/* РљРѕРјРїРѕРЅРµРЅС‚С‹ СѓСЃС‚Р°РЅРѕРІС‰РёРєР° РІ РјР°СЃС‚РµСЂРµ */
 .koka-wiz-checks { margin: 6px 0 4px; }
 .koka-wiz-check { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--S) 40%, transparent); cursor: pointer; }
 .koka-wiz-check:first-child { border-top: 0; }
@@ -3231,18 +3236,18 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 .koka-wiz-log { max-height: 220px; margin: 10px 0 0; padding: 10px 12px; overflow: auto; border-radius: 10px; background: rgba(0, 0, 0, .28); font-size: .74rem; line-height: 1.45; white-space: pre-wrap; }
 .koka-wiz-log[hidden], .koka-wiz-note[hidden] { display: none; }
 
-/* На тач-экранах HTML5 drag не работает — не показываем «корешок»,
-   перестановка доступна стрелками в режиме «Настроить». */
+/* РќР° С‚Р°С‡-СЌРєСЂР°РЅР°С… HTML5 drag РЅРµ СЂР°Р±РѕС‚Р°РµС‚ вЂ” РЅРµ РїРѕРєР°Р·С‹РІР°РµРј В«РєРѕСЂРµС€РѕРєВ»,
+   РїРµСЂРµСЃС‚Р°РЅРѕРІРєР° РґРѕСЃС‚СѓРїРЅР° СЃС‚СЂРµР»РєР°РјРё РІ СЂРµР¶РёРјРµ В«РќР°СЃС‚СЂРѕРёС‚СЊВ». */
 @media (pointer: coarse) {
 	.koka-grip { display: none !important; }
 }
 
 /* ============================================================
- * Единый «page kit»: заголовки, карточки, формы, таблицы, вкладки.
- * Все типовые страницы LuCI приводятся к стилю дашборда.
+ * Р•РґРёРЅС‹Р№ В«page kitВ»: Р·Р°РіРѕР»РѕРІРєРё, РєР°СЂС‚РѕС‡РєРё, С„РѕСЂРјС‹, С‚Р°Р±Р»РёС†С‹, РІРєР»Р°РґРєРё.
+ * Р’СЃРµ С‚РёРїРѕРІС‹Рµ СЃС‚СЂР°РЅРёС†С‹ LuCI РїСЂРёРІРѕРґСЏС‚СЃСЏ Рє СЃС‚РёР»СЋ РґР°С€Р±РѕСЂРґР°.
  * ============================================================ */
 
-/* --- Заголовок страницы: одна склеенная шапка, без второй плашки --- */
+/* --- Р—Р°РіРѕР»РѕРІРѕРє СЃС‚СЂР°РЅРёС†С‹: РѕРґРЅР° СЃРєР»РµРµРЅРЅР°СЏ С€Р°РїРєР°, Р±РµР· РІС‚РѕСЂРѕР№ РїР»Р°С€РєРё --- */
 #view .cbi-map > h2 {
 	margin: 0 !important;
 	padding: 14px 18px 13px !important;
@@ -3278,14 +3283,14 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	line-height: 1.55 !important;
 }
 
-/* Заголовок без описания — обычная карточка с полным скруглением. */
+/* Р—Р°РіРѕР»РѕРІРѕРє Р±РµР· РѕРїРёСЃР°РЅРёСЏ вЂ” РѕР±С‹С‡РЅР°СЏ РєР°СЂС‚РѕС‡РєР° СЃ РїРѕР»РЅС‹Рј СЃРєСЂСѓРіР»РµРЅРёРµРј. */
 #view .cbi-map > h2:not(:has(+ .cbi-map-descr)) {
 	padding-bottom: 13px !important;
 	border-bottom: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important;
 	margin-bottom: 18px !important;
 }
 
-/* --- Карточки секций --- */
+/* --- РљР°СЂС‚РѕС‡РєРё СЃРµРєС†РёР№ --- */
 #view .cbi-section {
 	margin: 0 0 16px !important;
 	padding: 18px !important;
@@ -3318,7 +3323,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	vertical-align: .14em;
 }
 
-/* --- Формы --- */
+/* --- Р¤РѕСЂРјС‹ --- */
 #view .cbi-value {
 	padding: 10px 0 !important;
 }
@@ -3359,7 +3364,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	outline: none !important;
 }
 
-/* --- Кнопки --- */
+/* --- РљРЅРѕРїРєРё --- */
 #view .btn,
 #view .cbi-button {
 	min-height: 34px;
@@ -3374,7 +3379,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	outline-offset: 2px;
 }
 
-/* --- Вкладки --- */
+/* --- Р’РєР»Р°РґРєРё --- */
 #view .cbi-tabmenu {
 	gap: 4px !important;
 	padding: 5px !important;
@@ -3399,7 +3404,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	box-shadow: 0 6px 16px color-mix(in srgb, var(--a) 28%, transparent);
 }
 
-/* --- Таблицы --- */
+/* --- РўР°Р±Р»РёС†С‹ --- */
 #view .cbi-section-table .th,
 #view table#packages .th {
 	padding: 9px 10px !important;
@@ -3443,7 +3448,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	gap: 10px;
 }
 
-/* --- Уведомления --- */
+/* --- РЈРІРµРґРѕРјР»РµРЅРёСЏ --- */
 #view .alert-message {
 	--alert: var(--a);
 	margin: 0 0 14px !important;
@@ -3459,7 +3464,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 #view .alert-message.error { --alert: #ef4444; }
 #view .alert-message.success { --alert: #22c55e; }
 
-/* --- Мобильные отступы --- */
+/* --- РњРѕР±РёР»СЊРЅС‹Рµ РѕС‚СЃС‚СѓРїС‹ --- */
 @media (max-width: 767px) {
 	#view .cbi-map > h2 {
 		padding: 12px 14px 4px !important;
@@ -3476,7 +3481,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	}
 }
 
-/* Пагинация: компактные квадратные стрелки, текст по центру. */
+/* РџР°РіРёРЅР°С†РёСЏ: РєРѕРјРїР°РєС‚РЅС‹Рµ РєРІР°РґСЂР°С‚РЅС‹Рµ СЃС‚СЂРµР»РєРё, С‚РµРєСЃС‚ РїРѕ С†РµРЅС‚СЂСѓ. */
 #view .pager {
 	justify-content: center !important;
 	gap: 14px !important;
@@ -3499,7 +3504,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	text-align: center;
 }
 
-/* Тулбар фильтров: подписи сверху, поля в одну линию. */
+/* РўСѓР»Р±Р°СЂ С„РёР»СЊС‚СЂРѕРІ: РїРѕРґРїРёСЃРё СЃРІРµСЂС…Сѓ, РїРѕР»СЏ РІ РѕРґРЅСѓ Р»РёРЅРёСЋ. */
 #view .controls {
 	justify-content: flex-start !important;
 	align-items: flex-start;
@@ -3551,7 +3556,7 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 	}
 }
 
-/* Тулбар не должен обрезаться: группы тянутся и переносятся. */
+/* РўСѓР»Р±Р°СЂ РЅРµ РґРѕР»Р¶РµРЅ РѕР±СЂРµР·Р°С‚СЊСЃСЏ: РіСЂСѓРїРїС‹ С‚СЏРЅСѓС‚СЃСЏ Рё РїРµСЂРµРЅРѕСЃСЏС‚СЃСЏ. */
 #view .controls > div:has(> label) {
 	flex: 1 1 240px;
 	min-width: 0;
@@ -3570,5 +3575,137 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 @media (max-width: 767px) {
 	#view .controls > div:has(> label) {
 		flex-basis: 100%;
+	}
+}
+
+/* ==== РђРІС‚РѕР·Р°РїСѓСЃРє: РєРЅРѕРїРєРё-РёРєРѕРЅРєРё РґР»СЏ СЃР»СѓР¶Р±, РєР°Рє РІ РёРЅС‚РµСЂС„РµР№СЃР°С… ==== */
+body[data-page="admin-system-startup"] th.cbi-section-actions,
+body[data-page="admin-system-startup"] td.cbi-section-actions {
+	width: 170px;
+	min-width: 170px;
+	white-space: nowrap;
+}
+
+body[data-page="admin-system-startup"] .cbi-section-actions .koka-svc-btn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	min-width: 30px;
+	min-height: 0;
+	padding: 0;
+	margin: 0 2px;
+	overflow: hidden;
+	font-size: 0;
+	line-height: 0;
+	border-radius: 9px;
+	border: 1px solid color-mix(in srgb, var(--S) 65%, transparent);
+	background: color-mix(in srgb, var(--V) 45%, transparent);
+	color: color-mix(in srgb, var(--c) 78%, transparent);
+	vertical-align: middle;
+	transition: color .12s ease, border-color .12s ease, background .12s ease;
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn::before {
+	content: "";
+	position: absolute;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: 15px 15px;
+	mask-size: 15px 15px;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power"] {
+	color: var(--t);
+	border-color: color-mix(in srgb, var(--t) 42%, transparent);
+	background: color-mix(in srgb, var(--t) 12%, var(--V));
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power-off"] {
+	color: var(--K);
+	border-color: color-mix(in srgb, var(--K) 42%, transparent);
+	background: color-mix(in srgb, var(--K) 12%, var(--V));
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="play"],
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="restart"] {
+	color: var(--a);
+	border-color: color-mix(in srgb, var(--a) 40%, transparent);
+	background: color-mix(in srgb, var(--a) 10%, var(--V));
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"] {
+	color: var(--K);
+	border-color: color-mix(in srgb, var(--K) 38%, transparent);
+	background: color-mix(in srgb, var(--K) 10%, var(--V));
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn:hover {
+	color: #fff;
+	background: var(--a);
+	border-color: var(--a);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]:hover,
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power-off"]:hover {
+	background: var(--K);
+	border-color: var(--K);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power"]:hover {
+	background: var(--t);
+	border-color: var(--t);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power"]::before {
+	-webkit-mask-image: var(--koka-ico-power);
+	mask-image: var(--koka-ico-power);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="power-off"]::before {
+	-webkit-mask-image: var(--koka-ico-power-off);
+	mask-image: var(--koka-ico-power-off);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="play"]::before {
+	-webkit-mask-image: var(--koka-ico-play);
+	mask-image: var(--koka-ico-play);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="restart"]::before {
+	-webkit-mask-image: var(--koka-ico-reset);
+	mask-image: var(--koka-ico-reset);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="reload"]::before {
+	-webkit-mask-image: var(--koka-ico-refresh);
+	mask-image: var(--koka-ico-refresh);
+}
+
+body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::before {
+	-webkit-mask-image: var(--koka-ico-stop);
+	mask-image: var(--koka-ico-stop);
+}
+
+@media (max-width: 520px) {
+	body[data-page="admin-system-startup"] .cbi-section-actions .koka-svc-btn {
+		width: 26px;
+		height: 26px;
+		min-width: 26px;
+		margin: 0 1px;
+	}
+
+	body[data-page="admin-system-startup"] .koka-svc-btn::before {
+		width: 13px;
+		height: 13px;
+		-webkit-mask-size: 13px 13px;
+		mask-size: 13px 13px;
 	}
 }
