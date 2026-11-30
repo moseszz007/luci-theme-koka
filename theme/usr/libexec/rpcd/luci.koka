@@ -25,6 +25,12 @@ case "$1" in
 		json_close_object
 		json_add_object "pkg_log"
 		json_close_object
+		json_add_object "run_setup"
+			json_add_string "task" "str"
+			json_add_string "netid" "str"
+			json_add_string "autostart" "str"
+			json_add_string "luci" "str"
+		json_close_object
 		json_dump
 		;;
 	call)
@@ -83,7 +89,6 @@ case "$1" in
 			;;
 		pkg_log)
 			_text=""
-
 			if [ -f /tmp/koka-pkg.log ]; then
 				_text=$(tail -c 6000 /tmp/koka-pkg.log 2>/dev/null)
 			fi
@@ -101,6 +106,30 @@ case "$1" in
 			json_add_boolean "done" "$_done"
 			json_add_boolean "ok" "$_ok"
 			json_dump
+			;;
+		run_setup)
+			json_load "$_input" 2>/dev/null
+			json_get_var _task task
+			json_get_var _netid netid
+			json_get_var _auto autostart
+			json_get_var _luci luci
+
+			case "$_task" in
+				base|dnsproxy|dnsproxy-config|zapret|splify|fix-apk|zerotier) ;;
+				*) echo '{"ok":false}'; exit 0 ;;
+			esac
+
+			: > /tmp/koka-pkg.log
+
+			if command -v setsid >/dev/null 2>&1; then
+				setsid sh /usr/share/koka/setup-tasks.sh "$_task" "$_netid" "$_auto" "$_luci" \
+					>>/tmp/koka-pkg.log 2>&1 </dev/null &
+			else
+				( sh /usr/share/koka/setup-tasks.sh "$_task" "$_netid" "$_auto" "$_luci" \
+					>>/tmp/koka-pkg.log 2>&1 </dev/null & )
+			fi
+
+			echo '{"ok":true}'
 			;;
 		*)
 			echo '{"ok":false}'

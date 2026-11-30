@@ -157,6 +157,9 @@ rm -rf /tmp/luci-modulecache
 #    rpcd reads /usr/libexec/rpcd only at start, so a theme update needs one reload.
 if command -v ubus >/dev/null 2>&1 && ! ubus -S list 2>/dev/null | grep -qx 'luci\.koka'; then
 	/etc/init.d/rpcd restart >/dev/null 2>&1
+elif ! ubus -v list luci.koka 2>/dev/null | grep -q '"run_setup"'; then
+	# Появились новые методы мастера — rpcd читает /usr/libexec/rpcd только при старте.
+	/etc/init.d/rpcd restart >/dev/null 2>&1
 fi
 
 echo 'Koka theme applied. Hard-refresh the browser (Ctrl+F5).'

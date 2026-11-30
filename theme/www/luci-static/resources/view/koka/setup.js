@@ -18,13 +18,27 @@ return view.extend({
 		expect: {}
 	}),
 
+	callSetup: rpc.declare({
+		object: 'luci.koka',
+		method: 'run_setup',
+		params: [ 'task', 'netid', 'autostart', 'luci' ],
+		expect: {}
+	}),
+
+	callPkgLog: rpc.declare({
+		object: 'luci.koka',
+		method: 'pkg_log',
+		expect: {}
+	}),
+
 	load() {
 		return Promise.all([
 			uci.load('system').catch(() => {}),
 			uci.load('wireless').catch(() => {}),
 			uci.load('network').catch(() => {}),
 			uci.load('dhcp').catch(() => {}),
-			uci.load('internet-detector').catch(() => {})
+			uci.load('internet-detector').catch(() => {}),
+			uci.load('zerotier').catch(() => {})
 		]);
 	},
 
@@ -198,6 +212,119 @@ return view.extend({
 			E('p', { 'class': 'koka-wiz-note' }, 'Помогает, если провайдер отдаёт IPv6, но маршрут через него не работает.')
 		]);
 
+		/* ---- компоненты установщика (перенос из Start_setup) ---- */
+		const ztNet = (uci.sections('zerotier', 'network')[0] || {}).id || '';
+		const zt = { netid: ztNet, auto: true, luci: true };
+
+		const COMPONENTS = [
+			{ id: 'base', title: 'Базовый набор', desc: 'nano, unzip, ttyd + LuCI, файловый менеджер, русификация', on: true },
+			{ id: 'dnsproxy', title: 'DNS Proxy', desc: 'Демон dnsproxy и мой LuCI-интерфейс', on: true },
+			{ id: 'dnsproxy-config', title: 'Готовый конфиг DNS Proxy', desc: 'Upstream-списки и dnsmasq на 127.0.0.1:5353', on: true },
+			{ id: 'zapret', title: 'Zapret Manager', desc: 'Обход блокировок', on: false },
+			{ id: 'splify', title: 'Splify2', desc: 'Маршрутизация трафика', on: false },
+			{ id: 'zerotier', title: 'ZeroTier', desc: 'VPN-сеть и доступ к роутеру', on: false },
+			{ id: 'fix-apk', title: 'Фикс APK в LuCI', desc: 'Разрешить локальные пакеты (OpenWrt 25.12)', on: false }
+		];
+
+		const ztNetInput = E('input', { 'class': 'cbi-input-text', 'value': zt.netid, 'placeholder': '16 hex-символов' });
+		ztNetInput.addEventListener('input', () => { zt.netid = ztNetInput.value.trim(); });
+		const ztBox = E('div', { 'class': 'koka-wiz-sub', 'hidden': '' }, [
+			E('label', { 'class': 'koka-wiz-field' }, [ E('span', {}, 'Network ID'), ztNetInput ]),
+			E('div', { 'class': 'koka-wiz-row2' }, [
+				E('span', {}, 'Автозапуск'), self.switchEl(zt.auto, v => { zt.auto = v; }),
+				E('span', {}, 'Открыть LuCI через ZeroTier'), self.switchEl(zt.luci, v => { zt.luci = v; })
+			])
+		]);
+
+		const checks = COMPONENTS.map(c => {
+			const input = E('input', { 'type': 'checkbox' });
+			input.checked = c.on;
+			input.addEventListener('change', () => {
+				c.on = input.checked;
+				if (c.id === 'zerotier') ztBox.hidden = !input.checked;
+			});
+			return E('label', { 'class': 'koka-wiz-check' }, [
+				input,
+				E('span', {}, [ E('b', {}, c.title), E('span', {}, c.desc) ])
+			]);
+		});
+
+		const runBtn = E('button', { 'class': 'btn cbi-button cbi-button-action' }, 'Установить выбранные');
+		const runState = E('div', { 'class': 'koka-wiz-note', 'hidden': '' });
+		const logEl = E('pre', { 'class': 'koka-wiz-log', 'hidden': '' });
+
+		runBtn.addEventListener('click', () => {
+			const tasks = COMPONENTS.filter(c => c.on).map(c => c.id);
+			if (!tasks.length) {
+				ui.addNotification(null, E('p', 'Отметьте хотя бы один компонент.'), 'warning');
+				return;
+			}
+			if (COMPONENTS.find(c => c.id === 'zerotier' && c.on) && zt.netid && !/^[0-9a-fA-F]{16}$/.test(zt.netid)) {
+				ui.addNotification(null, E('p', 'Network ID ZeroTier — ровно 16 hex-символов.'), 'warning');
+				return;
+			}
+
+			runBtn.disabled = true;
+			runBtn.textContent = 'Устанавливаю…';
+			runState.hidden = false;
+			logEl.hidden = false;
+			logEl.textContent = '';
+			let idx = 0;
+
+			const pollTask = () => new Promise((resolve, reject) => {
+				const timer = window.setInterval(() => {
+					self.callPkgLog().then(st => {
+						if (!st) return;
+						logEl.textContent = st.log || '';
+						logEl.scrollTop = logEl.scrollHeight;
+						if (!st.done) return;
+						window.clearInterval(timer);
+						st.ok ? resolve() : reject(new Error('задача завершилась с ошибкой'));
+					}).catch(e => { window.clearInterval(timer); reject(e); });
+				}, 1200);
+			});
+
+			const runNext = () => {
+				if (idx >= tasks.length) {
+					runBtn.disabled = false;
+					runBtn.textContent = 'Установить выбранные';
+					runState.textContent = 'Готово. Обновите страницу, чтобы увидеть новые пункты меню.';
+					ui.addNotification(null, E('p', 'Выбранные компоненты установлены.'), 'info');
+					return;
+				}
+				const task = tasks[idx++];
+				runState.textContent = 'Задача ' + idx + ' из ' + tasks.length + ': ' + task;
+				self.callSetup(task,
+					task === 'zerotier' ? zt.netid || '' : '',
+					task === 'zerotier' && zt.auto ? '1' : '0',
+					task === 'zerotier' && zt.luci ? '1' : '0'
+				).then(res => {
+					if (!res || res.ok !== true)
+						throw new Error('роутер отклонил задачу ' + task);
+					return pollTask();
+				}).then(runNext).catch(e => {
+					runState.textContent = 'Ошибка: ' + (e && e.message || e);
+					runBtn.disabled = false;
+					runBtn.textContent = 'Установить выбранные';
+					ui.addNotification(null, E('p', 'Установка прервана: %s'.format(e && e.message || e)), 'warning');
+				});
+			};
+
+			runNext();
+		});
+
+		const componentsCard = E('section', { 'class': 'koka-wiz-card' }, [
+			E('h3', {}, 'Компоненты установщика'),
+			E('p', { 'class': 'koka-wiz-note' }, 'То же, что в Start_setup: отметьте нужное и установите одним нажатием. ' +
+				'Уже установленные пакеты обновятся или останутся без изменений.'),
+			E('div', { 'class': 'koka-wiz-checks' }, checks),
+			ztBox,
+			E('div', { 'class': 'koka-wiz-runrow' }, [ runBtn ]),
+			runState,
+			logEl
+		]);
+
+
 		const applyBtn = E('button', { 'class': 'btn cbi-button cbi-button-apply' }, 'Применить');
 		const actions = E('div', { 'class': 'koka-wiz-actions' }, [ applyBtn ]);
 
@@ -285,6 +412,6 @@ return view.extend({
 				});
 		});
 
-		return E('div', { 'class': 'koka-wiz' }, [ hero, routerCard, wifiCard, detectorCard, ipv6Card, actions ]);
+		return E('div', { 'class': 'koka-wiz' }, [ hero, routerCard, wifiCard, detectorCard, componentsCard, ipv6Card, actions ]);
 	}
 });

@@ -45,7 +45,8 @@
 				],
 				"luci.koka": [
 					"sync_set",
-					"pkg_install"
+					"pkg_install",
+					"run_setup"
 				]
 			},
 			"uci": [

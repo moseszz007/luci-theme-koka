@@ -3215,3 +3215,18 @@ body[data-page^="admin-network-firewall"] .zonebadge { padding: 2px 9px 2px 7px 
 body[data-page^="admin-network-firewall"] .zonebadge::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .4em; border-radius: 50%; background: rgb(var(--zone-color-rgb)); vertical-align: middle; }
 
 body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: none !important; }
+
+/* Компоненты установщика в мастере */
+.koka-wiz-checks { margin: 6px 0 4px; }
+.koka-wiz-check { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--S) 40%, transparent); cursor: pointer; }
+.koka-wiz-check:first-child { border-top: 0; }
+.koka-wiz-check input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--a); }
+.koka-wiz-check b { display: block; font-size: .92rem; font-weight: 600; }
+.koka-wiz-check span span { display: block; margin-top: 2px; font-size: .78rem; color: color-mix(in srgb, var(--c) 62%, transparent); }
+.koka-wiz-sub { display: grid; gap: 10px; margin: 4px 0 8px 27px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--V) 70%, transparent); }
+.koka-wiz-sub[hidden] { display: none; }
+.koka-wiz-row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: .82rem; }
+.koka-wiz-row2 > span { display: flex; align-items: center; gap: 8px; }
+.koka-wiz-runrow { margin-top: 10px; }
+.koka-wiz-log { max-height: 220px; margin: 10px 0 0; padding: 10px 12px; overflow: auto; border-radius: 10px; background: rgba(0, 0, 0, .28); font-size: .74rem; line-height: 1.45; white-space: pre-wrap; }
+.koka-wiz-log[hidden], .koka-wiz-note[hidden] { display: none; }
