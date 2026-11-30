@@ -4622,3 +4622,215 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 	.koka-dash .koka-metric-label,
 	.koka-dash .koka-topo-label { font-size: 12px; }
 }
+
+/* ==== Zapret Manager: вкладки превращаются в карточки по категориям ==== */
+#tabmenu.koka-zm-ready {
+	margin: 0 0 18px !important;
+	padding: 0 !important;
+	background: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+
+.koka-zm-nav {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	align-items: start;
+	gap: 14px;
+}
+
+.koka-zm-group {
+	--zm-accent: var(--a);
+	grid-column: span var(--zm-span, 12);
+	min-width: 0;
+	padding: 14px;
+	border: 1px solid color-mix(in srgb, var(--zm-accent) 20%, color-mix(in srgb, var(--S) 55%, transparent));
+	border-radius: 16px;
+	background:
+		linear-gradient(150deg,
+			color-mix(in srgb, var(--zm-accent) 8%, var(--an)),
+			var(--an) 70%);
+	box-shadow: 0 8px 22px rgba(2, 8, 23, .10);
+}
+
+.koka-zm-group[data-cat="bypass"] { --zm-accent: #5eead4; }
+.koka-zm-group[data-cat="network"] { --zm-accent: #7cb8ff; }
+.koka-zm-group[data-cat="system"] { --zm-accent: #b39cff; }
+.koka-zm-group[data-cat="tools"] { --zm-accent: #fbbf24; }
+.koka-zm-group[data-cat="help"] { --zm-accent: #94a3b8; }
+
+.koka-zm-ghead {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 2px 10px;
+}
+
+.koka-zm-gt {
+	color: color-mix(in srgb, var(--zm-accent) 72%, var(--c));
+	font-size: .72rem;
+	font-weight: 700;
+	letter-spacing: .07em;
+	text-transform: uppercase;
+}
+
+.koka-zm-gn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--zm-accent) 16%, transparent);
+	color: color-mix(in srgb, var(--zm-accent) 80%, var(--c));
+	font-size: .66rem;
+	font-weight: 700;
+}
+
+.koka-zm-all {
+	margin-left: auto;
+	color: color-mix(in srgb, var(--zm-accent) 78%, var(--c)) !important;
+	font-size: .7rem;
+	font-weight: 600;
+	text-decoration: none !important;
+	white-space: nowrap;
+}
+
+.koka-zm-all:hover { text-decoration: underline !important; }
+
+.koka-zm-nav.koka-zm-single .koka-zm-group {
+	grid-column: span 12;
+}
+
+.koka-zm-links {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 8px;
+}
+
+.koka-zm-card {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 62px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--S) 42%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--an) 78%, transparent);
+	color: var(--c) !important;
+	text-decoration: none !important;
+	transition: border-color .16s, background .16s, transform .16s;
+}
+
+.koka-zm-card:hover {
+	border-color: color-mix(in srgb, var(--zm-accent) 55%, transparent);
+	background: color-mix(in srgb, var(--zm-accent) 12%, var(--an));
+	transform: translateY(-1px);
+}
+
+.koka-zm-card.is-current {
+	border-color: color-mix(in srgb, var(--zm-accent) 60%, transparent);
+	background: color-mix(in srgb, var(--zm-accent) 16%, var(--an));
+}
+
+.koka-zm-ico {
+	position: relative;
+	flex: 0 0 auto;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--zm-accent) 16%, transparent);
+	color: color-mix(in srgb, var(--zm-accent) 88%, var(--c));
+}
+
+.koka-zm-ico::before {
+	content: "";
+	position: absolute;
+	inset: 7px;
+	background: currentColor;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+}
+
+.koka-zm-ico-gauge::before { -webkit-mask-image: var(--koka-ico-gauge); mask-image: var(--koka-ico-gauge); }
+.koka-zm-ico-shield::before { -webkit-mask-image: var(--koka-ico-shield-check); mask-image: var(--koka-ico-shield-check); }
+.koka-zm-ico-route::before { -webkit-mask-image: var(--koka-ico-route); mask-image: var(--koka-ico-route); }
+.koka-zm-ico-radar::before { -webkit-mask-image: var(--koka-ico-radar); mask-image: var(--koka-ico-radar); }
+.koka-zm-ico-server::before { -webkit-mask-image: var(--koka-ico-server); mask-image: var(--koka-ico-server); }
+.koka-zm-ico-globe::before { -webkit-mask-image: var(--koka-ico-globe); mask-image: var(--koka-ico-globe); }
+.koka-zm-ico-vpn::before { -webkit-mask-image: var(--koka-ico-cat-vpn); mask-image: var(--koka-ico-cat-vpn); }
+.koka-zm-ico-wifi::before { -webkit-mask-image: var(--koka-ico-wifi); mask-image: var(--koka-ico-wifi); }
+.koka-zm-ico-service::before { -webkit-mask-image: var(--koka-ico-service); mask-image: var(--koka-ico-service); }
+.koka-zm-ico-container::before { -webkit-mask-image: var(--koka-ico-container); mask-image: var(--koka-ico-container); }
+.koka-zm-ico-play::before { -webkit-mask-image: var(--koka-ico-play); mask-image: var(--koka-ico-play); }
+.koka-zm-ico-gear::before { -webkit-mask-image: var(--koka-ico-gear); mask-image: var(--koka-ico-gear); }
+.koka-zm-ico-chart::before { -webkit-mask-image: var(--koka-ico-chart); mask-image: var(--koka-ico-chart); }
+.koka-zm-ico-box::before { -webkit-mask-image: var(--koka-ico-box); mask-image: var(--koka-ico-box); }
+.koka-zm-ico-edit::before { -webkit-mask-image: var(--koka-ico-edit); mask-image: var(--koka-ico-edit); }
+.koka-zm-ico-help::before { -webkit-mask-image: var(--koka-ico-help); mask-image: var(--koka-ico-help); }
+
+.koka-zm-body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.koka-zm-name {
+	font-size: .86rem;
+	font-weight: 600;
+	line-height: 1.25;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.koka-zm-desc {
+	color: color-mix(in srgb, var(--c) 62%, transparent);
+	font-size: .72rem;
+	line-height: 1.35;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.koka-zm-here {
+	margin-left: auto;
+	padding: 2px 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--zm-accent) 22%, transparent);
+	color: color-mix(in srgb, var(--zm-accent) 90%, var(--c));
+	font-size: .62rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+/* Встроенная веб-панель выключена — ссылку не показываем. */
+.zm-webui-link { display: none !important; }
+
+#view .zm-header h2::before {
+	content: "";
+	display: inline-block;
+	width: 20px;
+	height: 20px;
+	margin-right: 9px;
+	vertical-align: -4px;
+	background: currentColor;
+	-webkit-mask: var(--koka-ico-shield-check) center / contain no-repeat;
+	mask: var(--koka-ico-shield-check) center / contain no-repeat;
+}
+
+@media (max-width: 760px) {
+	.koka-zm-group { grid-column: span 12 !important; }
+}
+
+@media (max-width: 560px) {
+	.koka-zm-links { grid-template-columns: minmax(0, 1fr); }
+}

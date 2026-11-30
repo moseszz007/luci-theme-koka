@@ -120,8 +120,10 @@ try {
 })();
 window.setTimeout(function () {
 	try {
-		if (!document.querySelector('.koka-iface-card') && !document.querySelector('.koka-svc-card'))
-			document.body && document.body.classList.add('koka-raw');
+		var p = document.body ? (document.body.getAttribute('data-page') || '') : '';
+		var need = /^admin-network-network$|^admin-system-startup$/.test(p);
+		if (need && !document.querySelector('.koka-iface-card') && !document.querySelector('.koka-svc-card'))
+			document.body.classList.add('koka-raw');
 	} catch (e) {}
 }, 4000);
 </script>

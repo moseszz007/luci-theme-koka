@@ -1280,12 +1280,174 @@
 		wrap.appendChild(text);
 	}
 
+	/* ---------- Zapret Manager: вкладки → карточки по категориям ---------- */
+
+	var ZM_GROUPS = [
+		{ id: 'overview', title: 'Обзор', span: 4, items: ['dashboard'] },
+		{ id: 'bypass', title: 'Обход блокировок', span: 8, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
+		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'doh', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
+		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt'] },
+		{ id: 'tools', title: 'Инструменты', span: 6, items: ['terminal'] },
+		{ id: 'help', title: 'Помощь', span: 6, items: ['thanks'] }
+	];
+
+	var ZM_INFO = {
+		dashboard: ['Дашборд', 'Состояние компонентов и быстрые действия', 'gauge'],
+		strategy: ['Zapret', 'Стратегии обхода блокировок', 'shield'],
+		zapret2: ['Zapret2', 'Второй движок обхода', 'shield'],
+		steer: ['Steer', 'Управление трафиком и маршрутами', 'route'],
+		forkozz: ['Forkozz', 'Расширенные стратегии и правила', 'radar'],
+		hosts: ['Хосты', 'Подмена и блокировка через hosts', 'server'],
+		adblock: ['Блокировка рекламы', 'Реклама, трекеры и телеметрия', 'shield'],
+		doh: ['DNS over HTTPS', 'Шифрованный DNS', 'globe'],
+		awg: ['AmneziaWG', 'Туннели AmneziaWG', 'vpn'],
+		tailscale: ['Удалённый доступ', 'Tailscale и доступ снаружи', 'wifi'],
+		tgproxy: ['TG WS Proxy', 'Прокси для Telegram', 'service'],
+		mixomo: ['Mixomo', 'Туннели Mixomo', 'container'],
+		bytetube: ['ByeTube', 'Ускорение и обход YouTube', 'play'],
+		system: ['Система', 'Службы, обновления, обслуживание', 'gear'],
+		monitor: ['Монитор ресурсов', 'CPU, память и нагрузка', 'chart'],
+		openwrt: ['Настройка OpenWrt', 'Тонкая настройка роутера', 'box'],
+		terminal: ['Терминал', 'Командная строка в браузере', 'edit'],
+		thanks: ['Спасибо и поддержка', 'Автор и способы помочь', 'help']
+	};
+
+	function zmSlug(href) {
+		var clean = String(href || '').split('?')[0].split('#')[0].replace(/\/+$/, '');
+		return clean.slice(clean.lastIndexOf('/') + 1);
+	}
+
+	/* Koka-оформление Zapret Manager подключаем сами: у менеджера свой
+	 * кэш CSS, и правка style.css через @import до него доходит не сразу. */
+	function zmCss() {
+		if (document.getElementById('koka-zm-css'))
+			return;
+
+		var href = (window.L && L.resource)
+			? L.resource('view/zapret-manager/koka.css')
+			: '/luci-static/resources/view/zapret-manager/koka.css';
+		var tok = window.__kokaTok ? ('?v=' + encodeURIComponent(window.__kokaTok)) : '';
+
+		var link = document.createElement('link');
+		link.id = 'koka-zm-css';
+		link.rel = 'stylesheet';
+		link.href = href + tok;
+		document.head.appendChild(link);
+	}
+
+	function zapretNav() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+
+		if (page.indexOf('admin-services-zapret-manager') !== 0)
+			return;
+
+		zmCss();
+
+		var host = $('#tabmenu');
+		if (!host || host.classList.contains('koka-zm-ready'))
+			return;
+
+		var ul = host.querySelector('ul.tabs');
+		if (!ul)
+			return;
+
+		var found = {};
+		$$('a', ul).forEach(function (a) {
+			var slug = zmSlug(a.getAttribute('href'));
+			if (slug)
+				found[slug] = a.getAttribute('href');
+		});
+
+		if (!Object.keys(found).length)
+			return;
+
+		var current = zmSlug(location.pathname);
+		var nav = E('div', { 'class': 'koka-zm-nav' });
+
+		var currentGroup = null;
+		ZM_GROUPS.forEach(function (g) {
+			if (g.items.indexOf(current) >= 0)
+				currentGroup = g.id;
+		});
+
+		/* На дашборде — все категории, на внутренней странице — только её
+		 * категория (плюс ссылка «Все разделы»), чтобы контент не уезжал вниз. */
+		var single = current !== 'dashboard' && currentGroup ? currentGroup : null;
+		if (single)
+			nav.classList.add('koka-zm-single');
+
+		ZM_GROUPS.forEach(function (group) {
+			if (single && group.id !== single)
+				return;
+
+			var present = group.items.filter(function (id) { return found[id]; });
+			if (!present.length)
+				return;
+
+			var head = E('div', { 'class': 'koka-zm-ghead' }, [
+				E('span', { 'class': 'koka-zm-gt' }, group.title),
+				E('span', { 'class': 'koka-zm-gn' }, String(present.length))
+			]);
+			if (single && found['dashboard'])
+				head.appendChild(E('a', { 'class': 'koka-zm-all', 'href': found['dashboard'] }, 'все разделы →'));
+
+			var panel = E('section', {
+				'class': 'koka-zm-group',
+				'data-cat': group.id,
+				'style': '--zm-span:' + group.span
+			}, [head]);
+
+			var list = E('div', { 'class': 'koka-zm-links' });
+
+			present.forEach(function (id) {
+				var info = ZM_INFO[id] || [id, '', 'service'];
+				var kids = [
+					E('span', { 'class': 'koka-zm-ico koka-zm-ico-' + info[2], 'aria-hidden': 'true' }),
+					E('span', { 'class': 'koka-zm-body' }, [
+						E('span', { 'class': 'koka-zm-name' }, info[0]),
+						E('span', { 'class': 'koka-zm-desc' }, info[1])
+					])
+				];
+				if (id === current)
+					kids.push(E('span', { 'class': 'koka-zm-here' }, 'вы здесь'));
+
+				var card = E('a', {
+					'class': 'koka-zm-card' + (id === current ? ' is-current' : ''),
+					'href': found[id]
+				}, kids);
+				list.appendChild(card);
+			});
+
+			panel.appendChild(list);
+			nav.appendChild(panel);
+		});
+
+		host.innerHTML = '';
+		host.appendChild(nav);
+		host.classList.add('koka-zm-ready');
+
+		zmChrome();
+		window.setTimeout(zmChrome, 700);
+		window.setTimeout(zmChrome, 1800);
+	}
+
+	/* Встроенная веб-панель выключена: убираем ссылки на неё и лишний текст. */
+	function zmChrome() {
+		$$('.zm-webui-link').forEach(function (a) { a.remove(); });
+		$$('.zm-header h2').forEach(function (h) {
+			var t = (h.textContent || '').trim();
+			if (/для LuCI и Web/i.test(t))
+				h.textContent = 'Zapret Manager';
+		});
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
 
 		offLegacyOverview();
 		fixBrand();
+		zapretNav();
 		pageHeader();
 		canonicalDashboardUrl();
 		markCurrent();
