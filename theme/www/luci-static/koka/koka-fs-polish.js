@@ -1230,12 +1230,63 @@
 		}, 400);
 	}
 
+	/* Единый современный заголовок страницы: иконка + название + описание. */
+	function pageHeader() {
+		if (!document.body || document.querySelector('.koka-page-head'))
+			return;
+
+		var h2 = document.querySelector('#view .cbi-map > h2') ||
+			document.querySelector('#view > h2') ||
+			document.querySelector('#view > div > h2');
+		if (!h2)
+			return;
+		if (h2.closest('.koka-hero, .koka-svc-hero, .koka-wiz-hero'))
+			return;
+
+		var title = (h2.textContent || '').trim();
+		if (!title)
+			return;
+
+		var page = document.body.getAttribute('data-page') || '';
+		var cat = 'system', ico = 'gear';
+
+		if (/package/.test(page)) ico = 'box';
+		else if (/startup/.test(page)) ico = 'power';
+		else if (/system-admin/.test(page)) ico = 'user';
+		else if (/crontab/.test(page)) ico = 'calendar';
+		else if (/mount/.test(page)) ico = 'drive';
+		else if (/network-wireless/.test(page)) { ico = 'wifi'; cat = 'network'; }
+		else if (/network-firewall/.test(page)) { ico = 'shield'; cat = 'network'; }
+		else if (/network-routes/.test(page)) { ico = 'route'; cat = 'network'; }
+		else if (/network-dhcp/.test(page)) { ico = 'server'; cat = 'network'; }
+		else if (/network/.test(page)) { ico = 'network'; cat = 'network'; }
+		else if (/vpn/.test(page)) { ico = 'shield'; cat = 'vpn'; }
+		else if (/services/.test(page)) { ico = 'service'; cat = 'services'; }
+		else if (/status/.test(page)) { ico = 'chart'; cat = 'status'; }
+
+		var descr = (h2.nextElementSibling && h2.nextElementSibling.classList.contains('cbi-map-descr'))
+			? h2.nextElementSibling : null;
+
+		var wrap = E('div', { 'class': 'koka-page-head', 'data-cat': cat });
+		var icon = E('span', { 'class': 'koka-page-ico koka-page-ico-' + ico, 'aria-hidden': 'true' });
+		var text = E('div', { 'class': 'koka-page-text' });
+
+		h2.parentNode.insertBefore(wrap, h2);
+		text.appendChild(h2);
+		if (descr)
+			text.appendChild(descr);
+
+		wrap.appendChild(icon);
+		wrap.appendChild(text);
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
 
 		offLegacyOverview();
 		fixBrand();
+		pageHeader();
 		canonicalDashboardUrl();
 		markCurrent();
 		hideEmptyMenu();
