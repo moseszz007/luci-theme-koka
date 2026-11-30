@@ -6,6 +6,17 @@
 			"path": "admin/status/koka"
 		}
 	},
+	"admin/system/koka-setup": {
+		"title": "Мастер настройки",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "koka/setup"
+		},
+		"depends": {
+			"acl": [ "luci-theme-koka" ]
+		}
+	},
 	"admin/system/koka": {
 		"title": "Koka",
 		"order": 3,
