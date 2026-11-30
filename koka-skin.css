@@ -3586,7 +3586,7 @@ body[data-page="admin-system-startup"] td.cbi-section-actions {
 	white-space: nowrap;
 }
 
-body[data-page="admin-system-startup"] .cbi-section-actions .koka-svc-btn {
+body[data-page="admin-system-startup"] .koka-svc-btn {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -3695,7 +3695,7 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 }
 
 @media (max-width: 520px) {
-	body[data-page="admin-system-startup"] .cbi-section-actions .koka-svc-btn {
+	body[data-page="admin-system-startup"] .koka-svc-btn {
 		width: 26px;
 		height: 26px;
 		min-width: 26px;
@@ -3707,5 +3707,239 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 		height: 13px;
 		-webkit-mask-size: 13px 13px;
 		mask-size: 13px 13px;
+	}
+}
+
+/* ==== Автозапуск: карточки служб по группам ==== */
+#view .koka-svc-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 14px;
+}
+
+#view .koka-svc-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	border-radius: 999px;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent);
+	background: transparent;
+	color: color-mix(in srgb, var(--c) 62%, transparent);
+	font-size: .76rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+
+#view .koka-svc-chip span {
+	font-variant-numeric: tabular-nums;
+	opacity: .7;
+}
+
+#view .koka-svc-chip:hover {
+	color: var(--c);
+	border-color: color-mix(in srgb, var(--a) 35%, transparent);
+}
+
+#view .koka-svc-chip.active {
+	background: var(--a);
+	border-color: var(--a);
+	color: var(--z);
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--a) 26%, transparent);
+}
+
+.koka-svc-groups {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+}
+
+.koka-svc-group > h4 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 10px;
+	font-size: .72rem;
+	font-weight: 650;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+.koka-svc-count {
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--c) 8%, transparent);
+	font-size: .65rem;
+	letter-spacing: 0;
+	color: color-mix(in srgb, var(--c) 65%, transparent);
+}
+
+.koka-svc-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 12px;
+}
+
+.koka-svc-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px;
+	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent);
+	border-radius: 14px;
+	background: linear-gradient(180deg,
+		color-mix(in srgb, var(--an) 97%, #fff 3%),
+		var(--an));
+	box-shadow: 0 6px 18px rgba(2, 8, 23, .10);
+	transition: border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+}
+
+.koka-svc-card:hover {
+	border-color: color-mix(in srgb, var(--a) 35%, transparent);
+	box-shadow: 0 10px 24px rgba(2, 8, 23, .16);
+}
+
+.koka-svc-card.is-off {
+	opacity: .68;
+}
+
+.koka-svc-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.koka-svc-dot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #9aa7bb;
+}
+
+.koka-svc-dot.on {
+	background: var(--t);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--t) 18%, transparent);
+}
+
+.koka-svc-name {
+	overflow: hidden;
+	font-size: .95rem;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.koka-svc-pri {
+	flex: 0 0 auto;
+	margin-left: auto;
+	padding: 1px 7px;
+	border: 1px solid color-mix(in srgb, var(--S) 60%, transparent);
+	border-radius: 6px;
+	font-size: .64rem;
+	color: color-mix(in srgb, var(--c) 55%, transparent);
+	font-variant-numeric: tabular-nums;
+}
+
+.koka-svc-statusrow {
+	display: flex;
+	gap: 6px;
+}
+
+.koka-svc-state {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: .66rem;
+	font-weight: 650;
+}
+
+.koka-svc-state.on {
+	color: var(--t);
+	background: color-mix(in srgb, var(--t) 14%, transparent);
+}
+
+.koka-svc-state.off {
+	color: color-mix(in srgb, var(--c) 55%, transparent);
+	background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+
+.koka-svc-desc {
+	min-height: 2.6em;
+	margin: 0;
+	font-size: .78rem;
+	line-height: 1.45;
+	color: color-mix(in srgb, var(--c) 58%, transparent);
+}
+
+.koka-svc-foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: auto;
+	padding-top: 10px;
+	border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent);
+}
+
+.koka-svc-toggle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: .72rem;
+	color: color-mix(in srgb, var(--c) 58%, transparent);
+	white-space: nowrap;
+}
+
+#view .koka-svc-toggle .btn.koka-svc-switch {
+	position: relative;
+	width: 40px !important;
+	min-width: 40px !important;
+	height: 22px !important;
+	min-height: 0 !important;
+	padding: 0 !important;
+	border-radius: 999px !important;
+	border: 1px solid color-mix(in srgb, var(--S) 60%, transparent) !important;
+	background: color-mix(in srgb, var(--c) 18%, transparent) !important;
+	box-shadow: none !important;
+	font-size: 0 !important;
+}
+
+#view .koka-svc-toggle .btn.koka-svc-switch::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+	transition: transform .15s ease;
+}
+
+#view .koka-svc-toggle .btn.koka-svc-switch.cbi-button-positive {
+	background: var(--a) !important;
+	border-color: var(--a) !important;
+}
+
+#view .koka-svc-toggle .btn.koka-svc-switch.cbi-button-positive::after {
+	transform: translateX(18px);
+}
+
+.koka-svc-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+@media (max-width: 560px) {
+	.koka-svc-grid {
+		grid-template-columns: 1fr;
 	}
 }

@@ -770,6 +770,241 @@
 		});
 	}
 
+	/* Карточки служб с русскими описаниями, сгруппированные по назначению. */
+	var SVC_DESC = {
+		sysfixtime: 'Ставит системные часы по времени последнего изменения файла при загрузке.',
+		umgd: 'Служебный скрипт ранней загрузки системы.',
+		boot: 'Завершает загрузку и запускает остальные службы.',
+		system: 'Применяет системные настройки: имя, часовой пояс, LEDs.',
+		sysctl: 'Применяет параметры ядра из /etc/sysctl.conf.',
+		fstab: 'Монтирует файловые системы и подключает swap.',
+		log: 'Системный журнал (logd) и кольцевой буфер.',
+		rpcd: 'RPC-демон: ubus-доступ для LuCI и приложений.',
+		uhttpd: 'Веб-сервер LuCI.',
+		dropbear: 'SSH-сервер для удалённого доступа.',
+		dnsmasq: 'DHCP и DNS для локальной сети.',
+		odhcpd: 'DHCPv6 и Router Advertisement для IPv6.',
+		firewall: 'Межсетевой экран на nftables.',
+		network: 'Сеть: интерфейсы, мосты, VLAN и маршруты.',
+		zerotier: 'VPN-сеть ZeroTier.',
+		dnsproxy: 'DNS-прокси с DoH/DoT и кэшем.',
+		'internet-detector': 'Проверяет доступность интернета и восстанавливает соединение.',
+		zapret: 'Обход блокировок (zapret).',
+		splify2: 'Маршрутизация трафика Splify2.',
+		'https-dns-proxy': 'DNS-over-HTTPS прокси.',
+		amneziawg: 'VPN AmneziaWG.',
+		warp: 'Cloudflare WARP.',
+		steer: 'Маршрутизация трафика Steer.',
+		sqm: 'Шейпинг и управление очередями.',
+		mwan3: 'Мультиван-маршрутизация.',
+		adguardhome: 'AdGuard Home: DNS-фильтрация.',
+		smartdns: 'Кэширующий DNS-сервер SmartDNS.',
+		ttyd: 'Веб-терминал.',
+		filebrowser: 'Веб-файловый менеджер.',
+		'koka-update': 'Автообновление темы Koka.',
+		cron: 'Планировщик задач по расписанию.',
+		sysntpd: 'Синхронизация времени по NTP.',
+		led: 'Управление светодиодами.',
+		gpio_switch: 'Переключатели GPIO.',
+		done: 'Сигнал завершения загрузки.',
+		openvpn: 'VPN OpenVPN.',
+		wireguard: 'VPN WireGuard.',
+		tailscale: 'VPN Tailscale.',
+		podkop: 'Маршрутизация через VPN (Podkop).',
+		'sing-box': 'Прокси и маршрутизация (sing-box).',
+		xray: 'Прокси и маршрутизация (Xray).'
+	};
+
+	var SVC_SYSTEM = /^(sysfixtime|umgd|boot|system|sysctl|fstab|log|rpcd|uhttpd|dropbear|led|gpio_switch|done|cron|sysntpd|koka-update)$/;
+	var SVC_NET = /(network|firewall|dnsmasq|odhcpd|wireguard|amnezia|zerotier|warp|zapret|splify|steer|sqm|mwan3|tailscale|dnsproxy|https-dns|adguard|smartdns|podkop|sing-box|xray|openvpn|vpn)/i;
+
+	function svcGroup(name) {
+		if (SVC_SYSTEM.test(name))
+			return 'system';
+		if (SVC_NET.test(name))
+			return 'net';
+		return 'apps';
+	}
+
+	function svcDesc(name) {
+		return SVC_DESC[name] || 'Служба инициализации OpenWrt.';
+	}
+
+	function startupCards() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-system-startup')
+			return;
+
+		var table = document.querySelector('#view table');
+		if (!table || table.__kokaCards)
+			return;
+
+		var old = document.querySelector('#view .koka-svc-groups');
+		if (old)
+			old.parentNode.removeChild(old);
+
+		var rows = [].slice.call(table.querySelectorAll('tr')).filter(function (tr) {
+			return tr.querySelector('.cbi-section-actions') && tr.children.length >= 2;
+		});
+		if (!rows.length)
+			return;
+
+		table.__kokaCards = true;
+
+		var GROUPS = {
+			system: { title: 'Система', items: [] },
+			net: { title: 'Сеть и VPN', items: [] },
+			apps: { title: 'Приложения', items: [] }
+		};
+
+		rows.forEach(function (tr) {
+			var cells = tr.children;
+			var pri = (cells[0].textContent || '').trim();
+			var name = (cells[1].textContent || '').trim();
+			var actions = tr.querySelector('.cbi-section-actions');
+			if (!name || !actions)
+				return;
+
+			var buttons = [].slice.call(actions.querySelectorAll('button'));
+			var enableBtn = buttons.filter(function (b) {
+				return /power|power-off/.test(b.getAttribute('data-koka-act') || '');
+			})[0] || buttons[0];
+
+			if (!enableBtn)
+				return;
+
+			var on = /power$/.test(enableBtn.getAttribute('data-koka-act') || '') ||
+				enableBtn.classList.contains('cbi-button-positive');
+
+			var card = E('article', {
+				'class': 'koka-svc-card' + (on ? '' : ' is-off'),
+				'data-name': name.toLowerCase(),
+				'data-desc': svcDesc(name).toLowerCase(),
+				'data-on': on ? '1' : '0'
+			});
+
+			var dot = E('span', { 'class': 'koka-svc-dot ' + (on ? 'on' : 'off') });
+			var state = E('span', { 'class': 'koka-svc-state ' + (on ? 'on' : 'off') },
+				on ? 'включён' : 'отключён');
+
+			var head = E('div', { 'class': 'koka-svc-head' }, [
+				dot,
+				E('strong', { 'class': 'koka-svc-name', 'title': name }, name),
+				E('span', { 'class': 'koka-svc-pri', 'title': 'Приоритет запуска' }, pri)
+			]);
+
+			var desc = E('p', { 'class': 'koka-svc-desc' }, svcDesc(name));
+
+			/* Кнопка «Включено/Отключено» превращается в переключатель автозапуска. */
+			enableBtn.classList.remove('koka-svc-btn');
+			enableBtn.classList.add('koka-svc-switch');
+			enableBtn.removeAttribute('data-koka-act');
+			enableBtn.setAttribute('title', 'Автозапуск: ' + (on ? 'включён' : 'отключён'));
+
+			enableBtn.addEventListener('click', function () {
+				window.setTimeout(function () {
+					var onNow = enableBtn.classList.contains('cbi-button-positive') ||
+						/Включ|Enable/i.test(enableBtn.textContent || '');
+					card.classList.toggle('is-off', !onNow);
+					card.setAttribute('data-on', onNow ? '1' : '0');
+					dot.className = 'koka-svc-dot ' + (onNow ? 'on' : 'off');
+					state.className = 'koka-svc-state ' + (onNow ? 'on' : 'off');
+					state.textContent = onNow ? 'включён' : 'отключён';
+					enableBtn.setAttribute('title', 'Автозапуск: ' + (onNow ? 'включён' : 'отключён'));
+					updateChips();
+				}, 350);
+			});
+
+			var toggle = E('div', { 'class': 'koka-svc-toggle' }, [
+				E('span', {}, 'Автозапуск'), enableBtn
+			]);
+
+			var acts = E('div', { 'class': 'koka-svc-actions' });
+			buttons.forEach(function (b) {
+				if (b !== enableBtn)
+					acts.appendChild(b);
+			});
+
+			card.appendChild(head);
+			card.appendChild(E('div', { 'class': 'koka-svc-statusrow' }, [ state ]));
+			card.appendChild(desc);
+			card.appendChild(E('div', { 'class': 'koka-svc-foot' }, [ toggle, acts ]));
+
+			GROUPS[svcGroup(name)].items.push(card);
+		});
+
+		var wrap = E('div', { 'class': 'koka-svc-groups' });
+
+		[ 'system', 'net', 'apps' ].forEach(function (key) {
+			var g = GROUPS[key];
+			if (!g.items.length)
+				return;
+
+			var grid = E('div', { 'class': 'koka-svc-grid' }, g.items);
+			wrap.appendChild(E('section', { 'class': 'koka-svc-group' }, [
+				E('h4', {}, [ E('span', {}, g.title), E('span', { 'class': 'koka-svc-count' }, String(g.items.length)) ]),
+				grid
+			]));
+		});
+
+		/* Фильтр по тексту + чипы состояния. */
+		var filterInput = document.querySelector('#view .koka-filter-input');
+		var stateFilter = 'all';
+		var cards = [].slice.call(wrap.querySelectorAll('.koka-svc-card'));
+
+		function applyFilter() {
+			var q = filterInput ? (filterInput.value || '').trim().toLowerCase() : '';
+
+			cards.forEach(function (c) {
+				var textOk = !q || (c.getAttribute('data-name') || '').indexOf(q) >= 0 ||
+					(c.getAttribute('data-desc') || '').indexOf(q) >= 0;
+				var stateOk = stateFilter === 'all' ||
+					(stateFilter === 'on' && c.getAttribute('data-on') === '1') ||
+					(stateFilter === 'off' && c.getAttribute('data-on') === '0');
+				c.hidden = !(textOk && stateOk);
+			});
+
+			[].slice.call(wrap.querySelectorAll('.koka-svc-group')).forEach(function (g) {
+				var visible = g.querySelectorAll('.koka-svc-card:not([hidden])').length;
+				g.hidden = !visible;
+			});
+		}
+
+		var chips = E('div', { 'class': 'koka-svc-chips' });
+
+		function updateChips() {
+			var onCount = cards.filter(function (c) { return c.getAttribute('data-on') === '1'; }).length;
+			var offCount = cards.length - onCount;
+			chips.textContent = '';
+			[
+				[ 'all', 'Все', cards.length ],
+				[ 'on', 'Включены', onCount ],
+				[ 'off', 'Отключены', offCount ]
+			].forEach(function (row) {
+				chips.appendChild(E('button', {
+					'type': 'button',
+					'class': 'koka-svc-chip' + (stateFilter === row[0] ? ' active' : ''),
+					'click': function () {
+						stateFilter = row[0];
+						updateChips();
+						applyFilter();
+					}
+				}, [ row[1] + ' ', E('span', {}, String(row[2])) ]));
+			});
+			applyFilter();
+		}
+
+		if (filterInput) {
+			filterInput.placeholder = 'Поиск службы…';
+			filterInput.addEventListener('input', applyFilter);
+		}
+
+		table.parentNode.insertBefore(chips, table);
+		table.parentNode.insertBefore(wrap, table);
+		table.style.display = 'none';
+
+		updateChips();
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -783,6 +1018,7 @@
 		leds();
 		decorateTables();
 		startupButtons();
+		startupCards();
 		menuCells();
 		dirtyBar();
 		compactToggle();
