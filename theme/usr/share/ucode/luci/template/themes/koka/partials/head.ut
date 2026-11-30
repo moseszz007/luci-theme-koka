@@ -68,11 +68,22 @@ let _sd_ftok = _sd_token(fs_defaults.fonts);
 let _lang = dispatcher.lang;
 let _lbase = lc(split(_lang, /[-_]/)[0]);
 let _rtl = index([ 'ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'khw', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi' ], _lbase) >= 0;
+
+/* Токен версии темы: mtime собственного CSS. Меняется при любом обновлении
+ * темы, даже если база пакетов не переписалась, и сбрасывает кэш мобильных
+ * браузеров, которые иначе могут сутками показывать старый JS. */
+let _koka_tok = pkgs_update_time;
+try {
+	let _koka_st = require('fs').stat('/www' + media + '/cascade.css');
+	if (_koka_st && _koka_st.mtime)
+		_koka_tok = _koka_st.mtime;
+} catch (e) {}
 %}
 
 <html lang="{{ dispatcher.lang }}" dir="{{ _rtl ? 'rtl' : 'ltr' }}" data-layout="{{ _sd_lay == 'sidebar' ? 'sidebar' : 'top' }}"{{ _sd_bg != '' ? ' data-bg="' + _sd_bg + '"' : '' }}>
 <head>
 <meta charset="utf-8">
+<script>window.__kokaTok='{{ _koka_tok }}';</script>
 <title>{{ entityencode(striptags(`${boardinfo.hostname ?? 'OpenWrt'}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`), true) }}</title>
 <script>window.__kokaSyncData={{ replace(sprintf('%J', _sync ?? {}), /</g, '\\u003c') }};{% if (_sync): %}(function(){var d=window.__kokaSyncData;if(!d)return;try{for(var k in d){var v=d[k];if(typeof v==='string'&&(k.indexOf('koka-')===0||k.indexOf('fs-')===0))localStorage.setItem(k,v);}}catch(e){}})();{% endif %}</script>
 <script>window.__fsSD={layout:"{{ _sd_lay }}",darkmode:"{{ _sd_dark }}",palette:"{{ _sd_pal }}",wallpaper:"{{ _sd_wall }}",tint:"{{ _sd_tint }}",accent:"{{ _sd_acc }}",good:"{{ _sd_good }}",warn:"{{ _sd_warn }}",danger:"{{ _sd_dang }}",card:"{{ _sd_card }}",control:"{{ _sd_ctrl }}",bar:"{{ _sd_bar }}",line:"{{ _sd_line }}",rounding:{{ _sd_round }},autocollapse:"{{ _sd_ac }}",login_bg:"{{ _sd_lbg }}",tint_strength:{{ _sd_tstr }},photo_dim:{{ _sd_pdim }},density:"{{ _sd_dens }}",pattern:"{{ _sd_pat }}",pattern_size:{{ _sd_psize }},pattern_strength:{{ _sd_pstr }},pattern_ink:"{{ _sd_pink }}",content_width:{{ _sd_cwidth }}};</script>
@@ -80,7 +91,7 @@ let _rtl = index([ 'ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'khw', 'ks', 'ps', 'sd'
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="darkreader-lock">
 <meta name="theme-color" content="#f6f8fa">
-<link rel="stylesheet" data-fs-shell href="{{ media }}/cascade.css?v={{ pkgs_update_time }}">
+<link rel="stylesheet" data-fs-shell href="{{ media }}/cascade.css?v={{ _koka_tok }}">
 {% if (_sd_ftok != ''): %}
 
 <link rel="stylesheet" data-fs-shell href="{{ media }}/fonts/fonts.css?v={{ _sd_ftok }}">
@@ -91,11 +102,11 @@ let _rtl = index([ 'ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'khw', 'ks', 'ps', 'sd'
 {% endif %}
 		<link rel="icon" href="{{ media }}/logo_48.png" sizes="48x48">
 <link rel="icon" href="{{ media }}/logo.svg" sizes="any">
-<link rel="manifest" href="{{ media }}/manifest.json?v={{ pkgs_update_time }}">
+<link rel="manifest" href="{{ media }}/manifest.json?v={{ _koka_tok }}">
 <link rel="apple-touch-icon" href="{{ media }}/app-icon-192.png">
 {% if (dispatched?.css): %}
 
-<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}?v={{ pkgs_update_time }}">
+<link rel="stylesheet" href="{{ resource }}/{{ dispatched.css }}?v={{ _koka_tok }}">
 {% endif %}
 		{% if (css): %}
 
@@ -111,9 +122,9 @@ try { has_catalog = length(require('fs').glob(`/usr/lib/lua/luci/i18n/*.${dispat
 {% endif %}
 
 <script>try{var q=localStorage.getItem('koka-qa');if(q)document.documentElement.setAttribute('data-koka-qa',q);}catch(e){}</script>
-<script src="{{ resource }}/cbi.js?v={{ pkgs_update_time }}"></script>
-<script src="{{ media }}/koka-fs-sync.js?v={{ pkgs_update_time }}"></script>
-<script src="{{ media }}/koka-icon-bust.js?v={{ pkgs_update_time }}"></script>
-<script src="{{ media }}/koka-fs-wifi.js?v={{ pkgs_update_time }}"></script>
-<script src="{{ media }}/koka-fs-detector.js?v={{ pkgs_update_time }}"></script>
-<script src="{{ media }}/koka-fs-polish.js?v={{ pkgs_update_time }}"></script></head>
+<script src="{{ resource }}/cbi.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-fs-sync.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-icon-bust.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-fs-wifi.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-fs-detector.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-fs-polish.js?v={{ _koka_tok }}"></script></head>

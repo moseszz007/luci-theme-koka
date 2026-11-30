@@ -15,6 +15,7 @@ Powered by
 </footer>
 </main>
 </div>
+<script>try{if(window.L&&L.env&&window.__kokaTok)L.env.pkgs_update_time=window.__kokaTok;}catch(e){}</script>
 <script>L.require("menu-koka"),L.require("koka-fs-select");</script>
 {% endif %}
 	</body>

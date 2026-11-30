@@ -3230,3 +3230,9 @@ body[data-page="admin-system-koka-setup"] #view > .cbi-page-actions { display: n
 .koka-wiz-runrow { margin-top: 10px; }
 .koka-wiz-log { max-height: 220px; margin: 10px 0 0; padding: 10px 12px; overflow: auto; border-radius: 10px; background: rgba(0, 0, 0, .28); font-size: .74rem; line-height: 1.45; white-space: pre-wrap; }
 .koka-wiz-log[hidden], .koka-wiz-note[hidden] { display: none; }
+
+/* На тач-экранах HTML5 drag не работает — не показываем «корешок»,
+   перестановка доступна стрелками в режиме «Настроить». */
+@media (pointer: coarse) {
+	.koka-grip { display: none !important; }
+}

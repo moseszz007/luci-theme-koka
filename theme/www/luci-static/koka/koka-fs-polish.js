@@ -899,12 +899,44 @@
 		]));
 	}
 
+	/* ---------- свежесть вкладки после обновления темы ---------- */
+	var kokaVersionCall = null;
+
+	function freshCheck() {
+		if (!window.L || !L.require)
+			return;
+
+		Promise.all([ L.require('rpc'), L.require('koka-fs-version') ]).then(function(mods) {
+			var ver = mods[1];
+
+			if (!kokaVersionCall)
+				kokaVersionCall = mods[0].declare({ object: 'luci.koka', method: 'version', expect: { '': {} } });
+
+			return kokaVersionCall().then(function(res) {
+				if (res && res.version && ver.version && res.version !== ver.version)
+					window.location.reload();
+			});
+		}).catch(function() {});
+	}
+
 	function boot() {
 		noBatch();
 		fixBrand();
 		wireBrand();
 		polish();
 		missingApp();
+
+		/* Мобильные браузеры держат вкладку в bfcache/снимке сутками:
+		 * при возврате проверяем, не обновилась ли тема, и перезагружаем. */
+		document.addEventListener('visibilitychange', function() {
+			if (document.visibilityState === 'visible')
+				freshCheck();
+		});
+		window.addEventListener('pageshow', function(ev) {
+			if (ev.persisted)
+				freshCheck();
+		});
+		window.setInterval(freshCheck, 10 * 60 * 1000);
 
 		var view = $('#view');
 

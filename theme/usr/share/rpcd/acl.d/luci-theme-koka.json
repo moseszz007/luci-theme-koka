@@ -9,7 +9,8 @@
 				],
 				"luci.koka": [
 					"sync_get",
-					"pkg_log"
+					"pkg_log",
+					"version"
 				]
 			},
 			"file": {

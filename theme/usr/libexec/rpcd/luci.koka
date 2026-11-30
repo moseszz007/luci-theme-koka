@@ -25,6 +25,8 @@ case "$1" in
 		json_close_object
 		json_add_object "pkg_log"
 		json_close_object
+		json_add_object "version"
+		json_close_object
 		json_add_object "run_setup"
 			json_add_string "task" "str"
 			json_add_string "netid" "str"
@@ -105,6 +107,16 @@ case "$1" in
 			json_add_string "log" "$_text"
 			json_add_boolean "done" "$_done"
 			json_add_boolean "ok" "$_ok"
+			json_dump
+			;;
+		version)
+			_v=""
+			_v=$(opkg list-installed luci-theme-koka 2>/dev/null | awk '{print $3}')
+			if [ -z "$_v" ]; then
+				_v=$(apk list -I luci-theme-koka 2>/dev/null | head -n 1 | awk '{print $1}' | sed 's/^luci-theme-koka-//')
+			fi
+			json_init
+			json_add_string "version" "${_v:-}"
 			json_dump
 			;;
 		run_setup)

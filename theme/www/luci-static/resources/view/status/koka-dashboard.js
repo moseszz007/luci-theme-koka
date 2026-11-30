@@ -1736,8 +1736,13 @@ return view.extend({
 		const grid = E('div', { 'class': 'koka-grid' }, DEFAULT_ORDER.map(function(id) { return cardEls[id]; }));
 		const dash = E('div', { 'class': 'koka-dash' }, [ hero, grid, tray ]);
 
+		const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
 		Object.keys(cardEls).forEach(function(id) {
 			const card = cardEls[id];
+
+			if (coarsePointer)
+				return;
 
 			card.addEventListener('dragstart', function(ev) {
 				if (!editing) {
