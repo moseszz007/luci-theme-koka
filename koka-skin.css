@@ -4918,3 +4918,37 @@ body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-
 @media (max-width: 560px) {
 	.koka-zm-links { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ==== DNS-прокси: статусная пилюля ==== */
+#view #service_status span {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	border: 1px solid color-mix(in srgb, #34d399 38%, transparent) !important;
+	border-radius: 999px;
+	background: color-mix(in srgb, #34d399 12%, transparent);
+	color: #34d399 !important;
+	font-size: .82rem;
+	font-weight: 600 !important;
+	line-height: 1.3;
+}
+
+#view #service_status span::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: currentColor;
+	box-shadow: 0 0 0 3px color-mix(in srgb, #34d399 22%, transparent);
+}
+#view #service_status span[style*="red"] {
+	border-color: color-mix(in srgb, #f87171 40%, transparent) !important;
+	background: color-mix(in srgb, #f87171 12%, transparent);
+	color: #f87171 !important;
+}
+
+#view #service_status span[style*="red"]::before {
+	box-shadow: 0 0 0 3px color-mix(in srgb, #f87171 22%, transparent);
+}

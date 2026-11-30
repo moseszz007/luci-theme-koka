@@ -16,6 +16,124 @@
 
 	var MIN_ROWS_FOR_FILTER = 12;
 
+	/* Русские подписи для luci-app-dnsproxy: в пакете нет своего каталога
+	 * переводов, поэтому добавляем строки в общий window.TR до отрисовки вида. */
+	(function seedDnsproxyRu() {
+		var TR = window.TR;
+
+		if (!TR || typeof window.sfh !== 'function')
+			return;
+
+		var dict = {
+			'%s domains': '%s доменов',
+			'1 domain': '1 домен',
+			'A domain-specific upstream looks like %s.': 'Апстрим для домена выглядит так: %s.',
+			'A new profile has been created. Press Save & Apply to commit it.': 'Создан новый профиль. Нажмите «Сохранить и применить».',
+			'Active': 'Активен',
+			'Add at least one upstream server before saving a profile.': 'Добавьте хотя бы один апстрим-сервер перед сохранением профиля.',
+			'Add DNS profile': 'Добавить DNS-профиль',
+			'Allows the use of a specified upstream for specific domain. <a href="%s" target="_blank">Syntax reference</a>.': 'Позволяет задать отдельный апстрим для конкретного домена. <a href="%s" target="_blank">Синтаксис</a>.',
+			'Apply': 'Применить',
+			'Bootstrap DNS': 'Bootstrap DNS',
+			'Bootstrap DNS Server': 'Bootstrap DNS-сервер',
+			'Cache': 'Кэш',
+			'Cache size (in bytes)': 'Размер кэша (в байтах)',
+			'Cancel': 'Отмена',
+			'Collecting data ...': 'Собираю данные…',
+			'common servers': 'популярные серверы',
+			'Convert matching single IP responses to NXDOMAIN': 'Превращать ответы с одним IP в NXDOMAIN',
+			'Current: %s': 'Текущий: %s',
+			'Current: custom configuration': 'Текущий: своя конфигурация',
+			'Disable IPv6': 'Отключить IPv6',
+			'Disable secure TLS cert validation': 'Отключить проверку TLS-сертификата',
+			'Disable this entry without deleting it': 'Отключить запись, не удаляя её',
+			'DNS profile "%s" has been loaded. Press Save & Apply to activate it.': 'Профиль «%s» загружен. Нажмите «Сохранить и применить».',
+			'DNS profile templates': 'Шаблоны DNS-профилей',
+			'DNS profiles': 'DNS-профили',
+			'DNS Proxy': 'DNS-прокси',
+			'DNS64 Prefix': 'Префикс DNS64',
+			'Edit': 'Изменить',
+			'Edit a profile in the modal, then press Apply in its row. The Active badge marks the profile matching the saved configuration.': 'Измените профиль в окне и нажмите «Применить» в его строке. Метка «Активен» отмечает профиль, совпадающий с сохранённой конфигурацией.',
+			'Edit this rule': 'Изменить правило',
+			'Edit upstream rule': 'Изменить правило апстрима',
+			'EDNS Client Address': 'Адрес клиента EDNS',
+			'Enable': 'Включить',
+			'Enable Cache': 'Включить кэш',
+			'Enable DNS64': 'Включить DNS64',
+			'Enable EDNS': 'Включить EDNS',
+			'Enable HTTP/3 for DoH': 'Включить HTTP/3 для DoH',
+			'Entry disabled and applied.': 'Запись отключена и применена.',
+			'Entry enabled and applied.': 'Запись включена и применена.',
+			'Example: %s.': 'Пример: %s.',
+			'Expecting: %s': 'Ожидается: %s',
+			'Failed to apply DNS profile: %s': 'Не удалось применить DNS-профиль: %s',
+			'Failed to apply the change: %s': 'Не удалось применить изменение: %s',
+			'Failed to save the profile: %s': 'Не удалось сохранить профиль: %s',
+			'Fallback DNS': 'Резервный DNS',
+			'Fallback DNS Server': 'Резервный DNS-сервер',
+			'Fastest address': 'Самый быстрый адрес',
+			'Fastest address performs additional IP reachability tests and is a different, slower operation.': 'Режим «Самый быстрый адрес» дополнительно проверяет доступность IP и работает медленнее.',
+			'first DNS response wins.': 'побеждает первый ответ DNS.',
+			'For the lowest DNS response time choose Parallel.': 'Для минимального времени отклика выберите «Параллельно».',
+			'Format: %s': 'Формат: %s',
+			'Invalid DNS stamp': 'Неверный DNS stamp',
+			'Invalid hostname or IP address': 'Неверное имя хоста или IP-адрес',
+			'Invalid IPv6 address': 'Неверный IPv6-адрес',
+			'Invalid port': 'Неверный порт',
+			'Invalid server address': 'Неверный адрес сервера',
+			'Invalid URL': 'Неверный URL',
+			'Keep current mode': 'Оставить текущий режим',
+			'Listen address': 'Адрес прослушивания',
+			'Listen ports': 'Порты прослушивания',
+			'Load balance': 'Балансировка',
+			'Log file path': 'Путь к файлу лога',
+			'Main': 'Основное',
+			'Max TTL value for DNS entries, in seconds': 'Максимальный TTL записей DNS, секунды',
+			'Min TTL value for DNS entries, in seconds': 'Минимальный TTL записей DNS, секунды',
+			'non-empty value': 'непустое значение',
+			'One server per entry. Examples: %s.': 'Один сервер на запись. Примеры: %s.',
+			'one upstream per request.': 'один апстрим на запрос.',
+			'Optimistic Cache': 'Оптимистичный кэш',
+			'Parallel': 'Параллельно',
+			'Plain DNS servers used to resolve the hostnames of DoH/DoT/DoQ upstreams.': 'Обычные DNS-серверы для разрешения имён DoH/DoT/DoQ-апстримов.',
+			'Profile %s': 'Профиль %s',
+			'Profile name': 'Название профиля',
+			'Profiles are optional shortcuts. The lists above are the actual configuration; ': 'Профили — необязательные шаблоны. Реальная конфигурация — списки выше; ',
+			'Ratelimit (requests per second)': 'Лимит запросов (в секунду)',
+			'Refuse <code>ANY</code> requests': 'Отклонять запросы <code>ANY</code>',
+			'Save': 'Сохранить',
+			'Save current as profile': 'Сохранить текущее как профиль',
+			'Select a profile first.': 'Сначала выберите профиль.',
+			'SERVER NOT RUNNING': 'СЕРВЕР ОСТАНОВЛЕН',
+			'SERVER RUNNING': 'СЕРВЕР РАБОТАЕТ',
+			'Size of the UDP buffer in bytes. Set 0 use the system default': 'Размер UDP-буфера в байтах. 0 — системное значение',
+			'tests returned IP addresses.': 'проверяет доступность полученных IP-адресов.',
+			'The rule cannot be empty.': 'Правило не может быть пустым.',
+			'The selected DNS profile has no upstream servers.': 'В выбранном DNS-профиле нет апстрим-серверов.',
+			'The selected DNS profile no longer exists. Reload the page and try again.': 'Выбранный DNS-профиль больше не существует. Обновите страницу.',
+			'This preset profile cannot be deleted. Rename or edit it instead.': 'Готовый профиль нельзя удалить. Переименуйте или измените его.',
+			'Timeout for queries to remote upstream (default: 10s)': 'Таймаут запросов к апстриму (по умолчанию 10 с)',
+			'Uncheck an entry to disable it without deleting. Click an entry to edit it. Drag to reorder, use ? to delete.': 'Снимите галочку, чтобы отключить запись без удаления. Нажмите на запись для редактирования. Перетаскивайте для порядка, «?» — удалить.',
+			'unique value': 'уникальное значение',
+			'unqualified names only': 'только неквалифицированные имена',
+			'Unsupported protocol "%s"': 'Неподдерживаемый протокол «%s»',
+			'Upstream DNS': 'Апстрим DNS',
+			'Upstream DNS Server': 'Апстрим DNS-сервер',
+			'Upstream selection mode': 'Режим выбора апстрима',
+			'Upstreams': 'Апстримы',
+			'Use HTTP/3 when it is faster. HTTPS fallback remains available.': 'Использовать HTTP/3, когда он быстрее. Запасной HTTPS остаётся доступен.',
+			'Use selected profile': 'Использовать выбранный профиль',
+			'Used only when all upstream servers fail.': 'Используется, только если все апстримы недоступны.',
+			'Verbose': 'Подробный лог',
+			'You can also edit the lists above without using profiles.': 'Списки выше можно редактировать и без профилей.'
+		};
+
+		Object.keys(dict).forEach(function (k) {
+			try { TR[window.sfh(k)] = dict[k]; } catch (e) {}
+		});
+	})();
+
+
 	function $(sel, root) {
 		return (root || document).querySelector(sel);
 	}
@@ -1284,7 +1402,7 @@
 
 	var ZM_GROUPS = [
 		{ id: 'bypass', title: 'Обход блокировок', span: 12, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
-		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'doh', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
+		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'dnsproxy', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
 		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt', 'terminal'] }
 	];
 
@@ -1297,6 +1415,7 @@
 		hosts: ['Хосты', 'Подмена и блокировка через hosts', 'server'],
 		adblock: ['Блокировка рекламы', 'Реклама, трекеры и телеметрия', 'shield'],
 		doh: ['DNS over HTTPS', 'Шифрованный DNS', 'globe'],
+		dnsproxy: ['DNS-прокси', 'DoH/DoT, кэш и списки', 'globe'],
 		awg: ['AmneziaWG', 'Туннели AmneziaWG', 'vpn'],
 		tailscale: ['Удалённый доступ', 'Tailscale и доступ снаружи', 'wifi'],
 		tgproxy: ['TG WS Proxy', 'Прокси для Telegram', 'service'],
@@ -1379,6 +1498,13 @@
 			return;
 
 		var found = zmFound;
+
+		/* Заменяем вкладку zapret doh на приложение DNS-прокси. */
+		try {
+			found['dnsproxy'] = L.url('admin/services/dnsproxy');
+		} catch (e) {
+			found['dnsproxy'] = '/cgi-bin/luci/admin/services/dnsproxy';
+		}
 		nav = E('div', { 'class': 'koka-zm-nav', 'data-cur': current });
 
 		var currentGroup = null;
@@ -1485,6 +1611,36 @@
 			if (i === 0)
 				el.classList.add('koka-zm-block-first');
 		});
+
+		/* «Систему» прячем в аккуратный спойлер — она занимает пол-экрана. */
+		var sys = null;
+		blocks.forEach(function (el) {
+			var h = el.querySelector('h3');
+			if (!sys && h && h.textContent.trim() === 'Система')
+				sys = el;
+		});
+
+		if (sys) {
+			var det = document.createElement('details');
+			det.className = 'koka-zm-fold';
+
+			var sum = document.createElement('summary');
+			sum.className = 'koka-zm-fold-sum';
+			sum.appendChild(E('span', { 'class': 'koka-zm-fold-dot', 'aria-hidden': 'true' }));
+			sum.appendChild(document.createTextNode('Система'));
+			sum.appendChild(E('span', { 'class': 'koka-zm-fold-hint' }, 'модель, память, температура, диск'));
+
+			sys.parentNode.insertBefore(det, sys);
+			det.appendChild(sum);
+			det.appendChild(sys);
+
+			sys.classList.remove('koka-zm-block', 'koka-zm-block-first');
+			sys.classList.add('koka-zm-fold-body');
+
+			var sysH = sys.querySelector('h3');
+			if (sysH)
+				sysH.style.display = 'none';
+		}
 	}
 
 	/* Авторские ссылки и упоминания убираем; шапка менеджера становится
