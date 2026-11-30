@@ -1468,8 +1468,15 @@
 			return;
 		}
 
-		if (!host)
-			return;
+		/* После SPA-переходов LuCI может убрать #tabmenu — создаём заново. */
+		if (!host) {
+			var content = document.querySelector('.fs-content') ||
+				($('#view') ? $('#view').parentNode : null);
+			if (!content)
+				return;
+			host = E('div', { 'id': 'tabmenu' });
+			content.appendChild(host);
+		}
 
 		var current = zmSlug(location.pathname);
 		var nav = host.querySelector('.koka-zm-nav');
@@ -1643,6 +1650,43 @@
 		}
 	}
 
+	/* Менеджер иногда перерисовывает содержимое после нас — следим за #view
+	 * и повторно применяем шапку/оформление, пока открыта его страница. */
+	var zmWatcher = null;
+	var zmWatchTimer = null;
+
+	function watchZapret() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+		var on = page.indexOf('admin-services-zapret-manager') === 0;
+
+		if (!on) {
+			if (zmWatcher) {
+				zmWatcher.disconnect();
+				zmWatcher = null;
+			}
+			return;
+		}
+
+		if (zmWatcher || !window.MutationObserver)
+			return;
+
+		var view = $('#view');
+		if (!view)
+			return;
+
+		zmWatcher = new MutationObserver(function () {
+			if (zmWatchTimer)
+				return;
+
+			zmWatchTimer = window.setTimeout(function () {
+				zmWatchTimer = null;
+				zmChrome();
+			}, 150);
+		});
+
+		zmWatcher.observe(view, { childList: true, subtree: true });
+	}
+
 	/* Авторские ссылки и упоминания убираем; шапка менеджера становится
 	 * обычной секцией Koka, чтобы не висеть отдельным блоком. */
 	function zmChrome() {
@@ -1656,8 +1700,10 @@
 				n.remove();
 				return;
 			}
-			n.textContent = m[0];
-			n.classList.add('koka-zm-verchip');
+			if (n.textContent.trim() !== m[0])
+				n.textContent = m[0];
+			if (!n.classList.contains('koka-zm-verchip'))
+				n.classList.add('koka-zm-verchip');
 		});
 
 		$$('.zm-header').forEach(function (h) {
@@ -1774,6 +1820,7 @@
 		offLegacyOverview();
 		fixBrand();
 		zapretNav();
+		watchZapret();
 		pageHeader();
 		canonicalDashboardUrl();
 		markCurrent();
@@ -1801,8 +1848,9 @@
 		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
 		var iface = page === 'admin-network-network';
 		var startup = page === 'admin-system-startup';
+		var zapret = page.indexOf('admin-services-zapret-manager') === 0;
 
-		if (!iface && !startup)
+		if (!iface && !startup && !zapret)
 			return;
 
 		var tries = 0;
@@ -1811,7 +1859,9 @@
 
 			var ok = iface
 				? !!document.querySelector('.koka-iface-card')
-				: !!document.querySelector('.koka-svc-card');
+				: startup
+					? !!document.querySelector('.koka-svc-card')
+					: !!document.querySelector('.koka-zm-nav');
 
 			if (ok || tries > 8) {
 				window.clearInterval(lateCardsTimer);
