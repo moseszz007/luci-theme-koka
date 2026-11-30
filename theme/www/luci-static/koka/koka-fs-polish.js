@@ -1676,6 +1676,94 @@
 		});
 	}
 
+	/* Устройства: своя карточная сетка вместо таблицы LuCI. */
+	function devicesCards() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-network-network')
+			return;
+
+		var table = null;
+		$$('#view table').forEach(function (t) {
+			if (!table && t.querySelector('tr[id^="cbi-network-cfg"], tr[id^="cbi-network-dev:"]'))
+				table = t;
+		});
+
+		if (!table || table.__kokaDevCards)
+			return;
+
+		var rows = [].slice.call(table.querySelectorAll('tr[id^="cbi-network-cfg"], tr[id^="cbi-network-dev:"]')).filter(function (tr) {
+			return tr.querySelector('.cbi-section-actions');
+		});
+
+		if (!rows.length)
+			return;
+
+		table.__kokaDevCards = true;
+
+		var grid = E('div', { 'class': 'koka-dev-grid' });
+
+		rows.forEach(function (tr) {
+			var cells = [].slice.call(tr.children);
+			if (cells.length < 5)
+				return;
+
+			var first = cells[0];
+			var img = first.querySelector('img');
+			var badge = first.querySelector('.ifacebadge');
+			var name = '';
+
+			if (badge) {
+				var last = badge.lastElementChild;
+				name = (last && last.textContent || '').trim();
+			}
+			if (!name)
+				name = (first.textContent || '').trim();
+
+			var type = (cells[1].textContent || '').trim();
+			var mac = (cells[2].textContent || '').trim();
+			var mtu = (cells[3].textContent || '').trim();
+			var actions = cells[4].querySelector('.cbi-section-actions') || cells[4];
+
+			var acts = E('div', { 'class': 'koka-dev-actions' });
+			$$('button, .cbi-button', actions).forEach(function (b) {
+				if (b.classList.contains('koka-detector-add'))
+					return;
+				b.classList.add('koka-dev-act');
+				acts.appendChild(b);
+			});
+
+			var icon = E('span', { 'class': 'koka-dev-icon' });
+			if (img)
+				icon.appendChild(E('img', { 'src': img.getAttribute('src'), 'alt': '' }));
+
+			var head = E('div', { 'class': 'koka-dev-head' }, [
+				icon,
+				E('div', { 'class': 'koka-dev-title' }, [
+					E('div', { 'class': 'koka-dev-name' }, name || 'устройство'),
+					E('div', { 'class': 'koka-dev-type' }, type || 'устройство')
+				])
+			]);
+
+			var kv = E('div', { 'class': 'koka-dev-kv' }, [
+				E('div', { 'class': 'koka-dev-kvrow' }, [
+					E('span', { 'class': 'k' }, 'MAC'),
+					E('span', { 'class': 'v' }, mac || '—')
+				]),
+				E('div', { 'class': 'koka-dev-kvrow' }, [
+					E('span', { 'class': 'k' }, 'MTU'),
+					E('span', { 'class': 'v' }, mtu || '—')
+				])
+			]);
+
+			grid.appendChild(E('article', { 'class': 'koka-dev-card' }, [head, kv, acts]));
+		});
+
+		if (!grid.children.length)
+			return;
+
+		table.parentNode.insertBefore(grid, table);
+		table.style.display = 'none';
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -1696,9 +1784,43 @@
 		startupButtons();
 		startupCards();
 		interfacesCards();
+		devicesCards();
 		menuCells();
 		dirtyBar();
 		compactToggle();
+		ensureLateCards();
+	}
+
+	/* Вид иногда приходит позже первого прохода — добиваем карточки парой попыток. */
+	var lateCardsTimer = null;
+
+	function ensureLateCards() {
+		if (lateCardsTimer)
+			return;
+
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+		var iface = page === 'admin-network-network';
+		var startup = page === 'admin-system-startup';
+
+		if (!iface && !startup)
+			return;
+
+		var tries = 0;
+		lateCardsTimer = window.setInterval(function () {
+			tries++;
+
+			var ok = iface
+				? !!document.querySelector('.koka-iface-card')
+				: !!document.querySelector('.koka-svc-card');
+
+			if (ok || tries > 8) {
+				window.clearInterval(lateCardsTimer);
+				lateCardsTimer = null;
+				return;
+			}
+
+			polish();
+		}, 700);
 	}
 
 	function schedule() {
@@ -1710,8 +1832,6 @@
 			polish();
 		}, 250);
 	}
-
-	/* ---------- установка недостающих приложений ---------- */
 
 	var KOKA_APPS = {
 		'admin/services/dnsproxy': {
