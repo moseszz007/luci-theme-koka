@@ -322,6 +322,7 @@ header.fs-bar {
 	--koka-ico-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 	--koka-ico-reset: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E");
 	--koka-ico-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v9'/%3E%3Cpath d='M6.4 6.4a8 8 0 1 0 11.2 0'/%3E%3C/svg%3E");
+	--koka-ico-radar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 12 18 6'/%3E%3Cpath d='M12 3v2M12 19v2M3 12h2M19 12h2'/%3E%3C/svg%3E");
 	--koka-ico-download: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E");
 	--koka-ico-wifi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.55a11 11 0 0 1 14.08 0'/%3E%3Cpath d='M8.53 16.11a6 6 0 0 1 6.95 0'/%3E%3Cpath d='M12 20h.01'/%3E%3C/svg%3E");
 	--koka-ico-wifi-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l22 22'/%3E%3Cpath d='M16.72 11.06A10.94 10.94 0 0 1 19 12.55'/%3E%3Cpath d='M5 12.55a10.94 10.94 0 0 1 5.17-2.39'/%3E%3Cpath d='M10.71 5.05A16 16 0 0 1 22.58 9'/%3E%3Cpath d='M1.42 9a15.91 15.91 0 0 1 4.7-2.88'/%3E%3Cpath d='M8.53 16.11a6 6 0 0 1 6.95 0'/%3E%3Cpath d='M12 20h.01'/%3E%3C/svg%3E");
@@ -531,6 +532,30 @@ body[data-page="admin-network-network"] .cbi-section-actions .cbi-button-remove:
 	color: var(--K);
 	border-color: color-mix(in srgb, var(--K) 45%, transparent);
 	background: color-mix(in srgb, var(--K) 10%, var(--V));
+}
+
+/* Кнопка-радар: добавить интерфейс в Интернет-детектор. */
+body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add {
+	color: var(--a);
+	border-color: color-mix(in srgb, var(--a) 38%, transparent);
+	background: color-mix(in srgb, var(--a) 10%, var(--V));
+}
+
+body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add::before {
+	-webkit-mask-image: var(--koka-ico-radar);
+	mask-image: var(--koka-ico-radar);
+}
+
+body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add:hover {
+	color: #fff;
+	background: var(--a);
+	border-color: var(--a);
+}
+
+body[data-page="admin-network-network"] .cbi-section-actions .koka-detector-add.is-on {
+	color: var(--t);
+	border-color: color-mix(in srgb, var(--t) 45%, transparent);
+	background: color-mix(in srgb, var(--t) 14%, var(--V));
 }
 
 @media (max-width: 520px) {
