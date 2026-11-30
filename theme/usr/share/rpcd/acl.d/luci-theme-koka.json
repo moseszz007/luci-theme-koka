@@ -7,6 +7,12 @@
 					"read",
 					"stat"
 				],
+				"luci": [
+					"getInitList"
+				],
+				"service": [
+					"list"
+				],
 				"luci.koka": [
 					"sync_get",
 					"pkg_log",
@@ -43,6 +49,9 @@
 				"file": [
 					"remove",
 					"exec"
+				],
+				"luci": [
+					"setInitAction"
 				],
 				"luci.koka": [
 					"sync_set",
