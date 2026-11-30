@@ -3971,3 +3971,232 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 #view .koka-svc-act:hover { color: #fff; background: var(--a); border-color: var(--a); }
 #view .koka-svc-act[data-act="stop"]:hover { background: var(--K); border-color: var(--K); }
 @media (max-width: 640px) { .koka-svc-hero { flex-direction: column; } }
+
+/* ============================================================
+ * Кнопочная система Koka: одна геометрия, разные роли.
+ * primary (apply) — акцент, save/positive — зелёные,
+ * action — акцентная заливка-тинт, danger — красный тинт,
+ * reset/neutral — призрачные, add — пунктир.
+ * ============================================================ */
+
+/* Геометрия всех обычных кнопок (кроме иконочных/чипов/переключателей). */
+#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle),
+#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle) {
+	min-height: 36px !important;
+	padding: 0 14px !important;
+	border-radius: 10px !important;
+	font-size: 13px !important;
+	font-weight: 600 !important;
+	line-height: 1 !important;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	vertical-align: middle;
+	transition: background .14s ease, color .14s ease,
+		border-color .14s ease, box-shadow .14s ease, transform .1s ease;
+}
+
+/* Нейтральный вид по умолчанию. */
+:where(#view) :where(.btn, .cbi-button) {
+	border: 1px solid color-mix(in srgb, var(--S) 65%, transparent);
+	background: color-mix(in srgb, var(--V) 55%, transparent);
+	color: var(--c);
+	box-shadow: none;
+}
+
+:where(#view) :where(.btn, .cbi-button):hover {
+	border-color: color-mix(in srgb, var(--a) 40%, transparent);
+	background: color-mix(in srgb, var(--a) 8%, var(--V));
+}
+
+/* Apply / Save & Apply — главное действие. */
+#view .cbi-button-apply,
+#view .btn.primary {
+	background-image: linear-gradient(135deg, var(--a), color-mix(in srgb, var(--a) 65%, #a78bfa)) !important;
+	border-color: transparent !important;
+	color: var(--z) !important;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--a) 26%, transparent) !important;
+}
+
+#view .cbi-button-apply:hover,
+#view .btn.primary:hover {
+	filter: brightness(1.06);
+	box-shadow: 0 10px 24px color-mix(in srgb, var(--a) 34%, transparent) !important;
+}
+
+/* Save / Positive — успех и включение. */
+#view .cbi-button-save {
+	background-image: linear-gradient(135deg,
+		color-mix(in srgb, var(--t) 88%, #fff),
+		var(--t)) !important;
+	border-color: transparent !important;
+	color: #052e16 !important;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--t) 22%, transparent) !important;
+}
+
+#view .cbi-button-positive {
+	color: var(--t) !important;
+	border-color: color-mix(in srgb, var(--t) 42%, transparent) !important;
+	background: color-mix(in srgb, var(--t) 12%, var(--V)) !important;
+}
+
+#view .cbi-button-positive:hover {
+	background: var(--t) !important;
+	border-color: var(--t) !important;
+	color: #052e16 !important;
+}
+
+/* Action — обычное действие: акцентный тинт, не «розовая заливка». */
+#view .cbi-button-action {
+	color: var(--a) !important;
+	border-color: color-mix(in srgb, var(--a) 38%, transparent) !important;
+	background: color-mix(in srgb, var(--a) 10%, var(--V)) !important;
+}
+
+#view .cbi-button-action:hover {
+	background: var(--a) !important;
+	border-color: var(--a) !important;
+	color: var(--z) !important;
+	box-shadow: 0 8px 18px color-mix(in srgb, var(--a) 24%, transparent);
+}
+
+/* Danger: отрицательные/удаляющие. */
+#view .cbi-button-negative,
+#view .cbi-button-remove {
+	color: var(--K) !important;
+	border-color: color-mix(in srgb, var(--K) 40%, transparent) !important;
+	background: color-mix(in srgb, var(--K) 10%, var(--V)) !important;
+}
+
+#view .cbi-button-negative:hover,
+#view .cbi-button-remove:hover {
+	background: var(--K) !important;
+	border-color: var(--K) !important;
+	color: #fff !important;
+}
+
+/* Reset / нейтральные — призрачные. */
+#view .cbi-button-reset,
+#view .cbi-button-neutral {
+	color: color-mix(in srgb, var(--c) 72%, transparent) !important;
+	border-color: color-mix(in srgb, var(--S) 65%, transparent) !important;
+	background: transparent !important;
+}
+
+#view .cbi-button-reset:hover,
+#view .cbi-button-neutral:hover {
+	color: var(--c) !important;
+	background: color-mix(in srgb, var(--c) 7%, transparent) !important;
+	border-color: color-mix(in srgb, var(--c) 25%, transparent) !important;
+}
+
+/* Edit / Download / Upload — нейтральные с аккуратным акцентом. */
+#view .cbi-button-edit {
+	color: var(--a) !important;
+	border-color: color-mix(in srgb, var(--a) 30%, transparent) !important;
+	background: transparent !important;
+}
+
+#view .cbi-button-edit:hover {
+	background: color-mix(in srgb, var(--a) 10%, var(--V)) !important;
+}
+
+#view .cbi-button-download,
+#view .cbi-button-upload {
+	color: var(--c) !important;
+	border-color: color-mix(in srgb, var(--S) 65%, transparent) !important;
+	background: color-mix(in srgb, var(--c) 4%, transparent) !important;
+}
+
+#view .cbi-button-download:hover,
+#view .cbi-button-upload:hover {
+	color: var(--a) !important;
+	border-color: color-mix(in srgb, var(--a) 35%, transparent) !important;
+}
+
+/* Add — пунктирный акцент. */
+#view .cbi-button-add {
+	color: var(--a) !important;
+	border: 1px dashed color-mix(in srgb, var(--a) 55%, transparent) !important;
+	background: transparent !important;
+}
+
+#view .cbi-button-add:hover {
+	background: color-mix(in srgb, var(--a) 10%, transparent) !important;
+	border-style: solid !important;
+}
+
+/* Disabled. */
+#view :where(.btn, .cbi-button):disabled,
+#view :where(.btn, .cbi-button)[disabled] {
+	opacity: .5 !important;
+	box-shadow: none !important;
+	cursor: not-allowed !important;
+}
+
+/* Фокус и нажатие. */
+#view :where(.btn, .cbi-button):focus-visible {
+	outline: 2px solid var(--a);
+	outline-offset: 2px;
+}
+
+#view :where(.btn, .cbi-button):active {
+	transform: translateY(1px) scale(.99);
+}
+
+/* Компактные кнопки в таблицах (как «Установить» в пакетах). */
+#view .td .cbi-button:not(.koka-svc-act),
+#view .table .td .btn:not(.koka-svc-act) {
+	min-height: 30px !important;
+	padding: 0 10px !important;
+	border-radius: 9px !important;
+	font-size: 12px !important;
+}
+
+/* Мобильные: та же форма, чуть крупнее для пальца. */
+@media (max-width: 767px) {
+	#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle),
+	#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle) {
+		min-height: 42px !important;
+	}
+}
+
+/* Убираем старый градиент у неосновных вариантов: цвет задаётся фоном. */
+#view .cbi-button-positive,
+#view .cbi-button-action,
+#view .cbi-button-negative,
+#view .cbi-button-remove,
+#view .cbi-button-reset,
+#view .cbi-button-neutral,
+#view .cbi-button-edit,
+#view .cbi-button-download,
+#view .cbi-button-upload,
+#view .cbi-button-add,
+:where(#view) :where(.btn, .cbi-button) {
+	background-image: none !important;
+}
+
+/* Apply в формах — аккуратный акцент; главной кнопкой остаётся только
+ * «Сохранить и применить» в панели действий страницы. */
+#view .cbi-button-apply {
+	background-image: none !important;
+	background: color-mix(in srgb, var(--a) 10%, var(--V)) !important;
+	border-color: color-mix(in srgb, var(--a) 38%, transparent) !important;
+	color: var(--a) !important;
+	box-shadow: none !important;
+}
+
+#view .cbi-button-apply:hover {
+	background: var(--a) !important;
+	border-color: var(--a) !important;
+	color: var(--z) !important;
+}
+
+#view .cbi-page-actions .cbi-button-apply,
+#modal_overlay .cbi-button-apply {
+	background-image: linear-gradient(135deg, var(--a), color-mix(in srgb, var(--a) 65%, #a78bfa)) !important;
+	border-color: transparent !important;
+	color: var(--z) !important;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--a) 26%, transparent) !important;
+}
