@@ -218,8 +218,8 @@ return view.extend({
 
 		const COMPONENTS = [
 			{ id: 'base', title: 'Базовый набор', desc: 'nano, unzip, ttyd + LuCI, файловый менеджер, русификация', on: true },
-			{ id: 'dnsproxy', title: 'DNS Proxy', desc: 'Демон dnsproxy и мой LuCI-интерфейс', on: true },
-			{ id: 'dnsproxy-config', title: 'Готовый конфиг DNS Proxy', desc: 'Upstream-списки и dnsmasq на 127.0.0.1:5353', on: true },
+			{ id: 'dnsproxy', title: 'DNS-прокси', desc: 'Демон dnsproxy и мой LuCI-интерфейс', on: true },
+			{ id: 'dnsproxy-config', title: 'Готовый конфиг DNS-прокси', desc: 'Upstream-списки и dnsmasq на 127.0.0.1:5353', on: true },
 			{ id: 'zapret', title: 'Zapret Manager', desc: 'Обход блокировок', on: false },
 			{ id: 'splify', title: 'Splify2', desc: 'Маршрутизация трафика', on: false },
 			{ id: 'zerotier', title: 'ZeroTier', desc: 'VPN-сеть и доступ к роутеру', on: false },

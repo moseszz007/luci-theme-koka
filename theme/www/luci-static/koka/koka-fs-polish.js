@@ -1680,6 +1680,9 @@
 		if (!$('#view'))
 			return;
 
+		if (document.title && document.title.indexOf('DNS Proxy') >= 0)
+			document.title = document.title.replace('DNS Proxy', 'DNS-прокси');
+
 		offLegacyOverview();
 		fixBrand();
 		zapretNav();

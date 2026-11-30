@@ -48,7 +48,7 @@ var SERVICES = [
 	{ key: 'urandom_seed', title: 'Seed энтропии', desc: 'Сохраняет и восстанавливает seed случайных чисел.' },
 	{ key: 'splify2-events', title: 'Splify2: события', desc: 'Обработчик событий Splify2.', page: 'admin/services/splify2' },
 	{ key: 'steer', title: 'Steer', desc: 'Маршрутизация трафика Steer.' },
-	{ key: 'dnsproxy', title: 'DNS Proxy', desc: 'DNS-прокси с DoH/DoT, списками и кэшем.', page: 'admin/services/dnsproxy' },
+	{ key: 'dnsproxy', title: 'DNS-прокси', desc: 'DNS-прокси с DoH/DoT, списками и кэшем.', page: 'admin/services/dnsproxy' },
 	{ key: 'internet-detector', title: 'Internet Detector', desc: 'Проверка доступности интернета и восстановление.', page: 'admin/services/internet-detector' },
 	{ key: 'zerotier', title: 'ZeroTier', desc: 'VPN-сеть для доступа к роутеру.', page: 'admin/vpn/zerotier/overview' },
 	{ key: 'zapret', title: 'Zapret', desc: 'Обход блокировок и DPI.', page: 'admin/services/zapret' },

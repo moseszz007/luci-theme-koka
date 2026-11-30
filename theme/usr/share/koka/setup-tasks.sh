@@ -42,12 +42,12 @@ base)
 		|| fail "Не удалось установить базовые пакеты"
 	;;
 dnsproxy)
-	say "DNS Proxy: демон и LuCI"
+	say "DNS-прокси: демон и LuCI"
 	$PM dnsproxy >/dev/null 2>&1 || true
 	sh /usr/share/koka/install-app.sh luci-app-dnsproxy || fail "Не удалось установить luci-app-dnsproxy"
 	;;
 dnsproxy-config)
-	say "Готовый конфиг DNS Proxy"
+	say "Готовый конфиг DNS-прокси"
 	sh /usr/share/koka/apply-dnsproxy-config.sh || fail "Не удалось применить конфиг dnsproxy"
 	;;
 zapret)
