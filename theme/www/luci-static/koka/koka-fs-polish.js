@@ -1402,7 +1402,7 @@
 
 	var ZM_GROUPS = [
 		{ id: 'bypass', title: 'Обход блокировок', span: 12, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
-		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'dnsproxy', 'awg', 'tailscale', 'tgproxy', 'mixomo', 'bytetube'] },
+		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'dnsproxy', 'awg', 'tgproxy', 'mixomo', 'bytetube'] },
 		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt', 'terminal'] }
 	];
 
@@ -1417,7 +1417,6 @@
 		doh: ['DNS over HTTPS', 'Шифрованный DNS', 'globe'],
 		dnsproxy: ['DNS-прокси', 'DoH/DoT, кэш и списки', 'globe'],
 		awg: ['AmneziaWG', 'Туннели AmneziaWG', 'vpn'],
-		tailscale: ['Удалённый доступ', 'Tailscale и доступ снаружи', 'wifi'],
 		tgproxy: ['TG WS Proxy', 'Прокси для Telegram', 'service'],
 		mixomo: ['Mixomo', 'Туннели Mixomo', 'container'],
 		bytetube: ['ByeTube', 'Ускорение и обход YouTube', 'play'],
@@ -1462,9 +1461,10 @@
 
 		var host = $('#tabmenu');
 
-		/* Страница поддержки удалена из сборки: уводим на дашборд. */
-		if (/-thanks$/.test(page)) {
-			location.replace(location.pathname.replace(/\/thanks\/?$/, '/dashboard') + location.search);
+		/* Удалённые из сборки разделы (поддержка, удалённый доступ)
+		 * уводим на дашборд, чтобы не открывались по прямой ссылке. */
+		if (/-(thanks|tailscale)$/.test(page)) {
+			location.replace(location.pathname.replace(/\/(thanks|tailscale)\/?$/, '/dashboard') + location.search);
 			return;
 		}
 
