@@ -1123,8 +1123,14 @@
 			if (!g.items.length)
 				return;
 
-			wrap.appendChild(E('section', { 'class': 'koka-iface-group' }, [
-				E('h4', {}, [ E('span', {}, g.title), E('span', { 'class': 'koka-iface-count' }, String(g.items.length)) ]),
+			wrap.appendChild(E('section', {
+				'class': 'koka-iface-group koka-cat-' + key + (g.items.length >= 3 ? ' koka-wide' : '')
+			}, [
+				E('h4', {}, [
+					E('span', { 'class': 'koka-iface-cat-ico', 'aria-hidden': 'true' }),
+					E('span', { 'class': 'koka-iface-cat-title' }, g.title),
+					E('span', { 'class': 'koka-iface-count' }, String(g.items.length))
+				]),
 				E('div', { 'class': 'koka-iface-grid' }, g.items)
 			]));
 		});
