@@ -141,6 +141,12 @@ ensure_detector() {
 
 ensure_detector
 
+# Ширина контента по умолчанию: 1440 → 1680 для широких мониторов.
+if [ "$(uci -q get koka.settings.content_width)" = "1440" ]; then
+	uci set koka.settings.content_width='1680'
+	uci commit koka
+fi
+
 # 5. Runtime directory for the appearance page uploads.
 mkdir -p /etc/koka
 

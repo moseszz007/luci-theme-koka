@@ -21,6 +21,6 @@ config koka 'settings'
 	option pattern_size '440'
 	option pattern_strength '20'
 	option pattern_ink 'theme'
-	option content_width '1440'
+	option content_width '1680'
 	option login_bg '0f32ff06e6bd40fb85099ccdd6f3a362'
 

@@ -3995,7 +3995,7 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 	min-height: 36px !important;
 	padding: 0 14px !important;
 	border-radius: 10px !important;
-	font-size: 13px !important;
+	font-size: 13.5px !important;
 	font-weight: 600 !important;
 	line-height: 1 !important;
 	display: inline-flex !important;
@@ -4518,4 +4518,73 @@ body[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) 
 body.koka-raw[data-page="admin-network-network"] #view table:has(tr[id^="cbi-network-"]),
 body.koka-raw[data-page="admin-system-startup"] #view table:has(tr .cbi-section-actions) {
 	display: table !important;
+}
+
+/* ==== Крупнее и читаемее ==== */
+#view {
+	font-size: 14px;
+}
+
+#view .cbi-value-title {
+	font-size: 13.5px !important;
+}
+
+#view .cbi-value-description,
+#view .cbi-section-descr,
+#view .cbi-map-descr {
+	font-size: .88rem !important;
+	line-height: 1.55 !important;
+}
+
+#view .cbi-input-text,
+#view .cbi-input-select,
+#view .cbi-input-password,
+#view .cbi-input-textarea {
+	font-size: 14px !important;
+}
+
+#view .cbi-tabmenu > li > a {
+	font-size: 13.5px !important;
+}
+
+#view .cbi-section-table .td,
+#view table#packages .td {
+	font-size: 13.5px !important;
+}
+
+#view .cbi-section-table .th,
+#view table#packages .th {
+	font-size: 10.5px !important;
+}
+
+#view .koka-page-head h2 {
+	font-size: 1.42rem !important;
+}
+
+#view .koka-page-head .cbi-map-descr {
+	font-size: .92rem !important;
+}
+
+.koka-iface-name { font-size: 1.05rem; }
+.koka-iface-sub { font-size: .78rem; }
+.koka-iface-details { font-size: .86rem; }
+.koka-iface-kv .k { font-size: .74rem; }
+.koka-iface-kv .v { font-size: .86rem; }
+.koka-iface-state { font-size: .72rem; }
+.koka-iface-count, .koka-iface-group > h4 { font-size: .78rem; }
+
+.koka-svc-name { font-size: 1rem; }
+.koka-svc-desc { font-size: .84rem; }
+.koka-svc-meta, .koka-svc-state { font-size: .72rem; }
+.koka-svc-group > h4 { font-size: .76rem; }
+
+/* Широкие мониторы: больше воздуха и крупнее акценты. */
+@media (min-width: 1720px) {
+	#view .cbi-section { padding: 20px !important; }
+	#view .koka-page-head { padding: 18px 22px; }
+	.koka-iface-grid,
+	.koka-svc-grid { gap: 16px; }
+	.koka-hero { padding: 26px; }
+	.koka-grid { gap: 20px; }
+	#view .koka-page-head h2 { font-size: 1.5rem !important; }
 }
