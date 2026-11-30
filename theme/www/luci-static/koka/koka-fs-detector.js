@@ -36,10 +36,24 @@
 	}
 
 	function inject(row) {
-		if (!row.offsetParent)
+		if (row.dataset.kokaRadarDone)
 			return;
 
 		if (row.querySelector('.' + BTN_CLASS))
+			return;
+
+		var rowName = row.id.replace(/^cbi-network-/, '');
+		var cardExists = false;
+
+		[].slice.call(document.querySelectorAll('.koka-iface-card')).some(function (c) {
+			if (c.getAttribute('data-name') === rowName.toLowerCase()) {
+				cardExists = !!c.querySelector('.' + BTN_CLASS);
+				return true;
+			}
+			return false;
+		});
+
+		if (cardExists)
 			return;
 
 		var name = ifaceOf(row);

@@ -4377,3 +4377,21 @@ body[data-page="admin-network-network"] .koka-iface-card .koka-detector-add::bef
 .koka-iface-group > h4 { color: color-mix(in srgb, var(--c) 95%, transparent); }
 .koka-iface-group.koka-wide { grid-column: 1 / -1; }
 @media (max-width: 560px) { .koka-iface-group.koka-wide { grid-column: auto; } }
+
+/* Загрузка интерфейсов вместо старой таблицы. */
+.koka-iface-loading { display: flex; align-items: center; gap: 10px; padding: 20px 4px; font-size: .82rem; color: color-mix(in srgb, var(--c) 60%, transparent); }
+.koka-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--c) 20%, transparent); border-top-color: var(--a); animation: koka-spin .8s linear infinite; }
+@keyframes koka-spin { to { transform: rotate(360deg); } }
+
+/* Единый размер карточек и читаемая таблица параметров. */
+.koka-iface-card { min-height: 300px; }
+.koka-iface-details { font-size: .8rem; line-height: 1.6; }
+.koka-iface-kv { display: grid; grid-template-columns: minmax(86px, 96px) minmax(0, 1fr); gap: 4px 10px; }
+.koka-iface-kvrow { display: contents; }
+.koka-iface-kv .k { font-size: .7rem; letter-spacing: .02em; color: color-mix(in srgb, var(--c) 55%, transparent); }
+.koka-iface-kv .v { font-weight: 600; color: color-mix(in srgb, var(--c) 85%, transparent); font-variant-numeric: tabular-nums; word-break: break-word; }
+
+/* Отступ от липкой панели действий. */
+.koka-iface-page { padding-bottom: 76px; }
+.koka-svc-page { padding-bottom: 76px; }
+.koka-svc-groups { padding-bottom: 76px; }

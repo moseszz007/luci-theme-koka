@@ -1014,16 +1014,6 @@
 		if (!table || table.__kokaIfaceCards)
 			return;
 
-		/* Ждём, пока Koka-детектор добавит кнопку-радар в строки. */
-		var hasDetector = !!document.querySelector('#modemenu a[href*="internet-detector"], #topmenu a[href*="internet-detector"]');
-		if (hasDetector && !document.querySelector('.koka-detector-add')) {
-			table.__kokaIfaceWait = (table.__kokaIfaceWait || 0) + 1;
-			if (table.__kokaIfaceWait < 12) {
-				window.setTimeout(interfacesCards, 300);
-				return;
-			}
-		}
-
 		var rows = [].slice.call(table.querySelectorAll('tr')).filter(function (tr) {
 			return /^cbi-network-/.test(tr.id) && tr.querySelector('.cbi-section-actions');
 		});
@@ -1031,6 +1021,14 @@
 			return;
 
 		table.__kokaIfaceCards = true;
+
+		/* Старый табличный список прячем сразу — никакого «сначала таблица». */
+		var loader = E('div', { 'class': 'koka-iface-loading' }, [
+			E('span', { 'class': 'koka-spinner' }),
+			E('span', {}, 'Собираю интерфейсы…')
+		]);
+		table.parentNode.insertBefore(loader, table);
+		table.style.display = 'none';
 
 		var old = document.querySelector('#view .koka-iface-groups');
 		if (old)
@@ -1082,8 +1080,32 @@
 			var head = E('div', { 'class': 'koka-iface-head' }, headChildren);
 
 			var details = E('div', { 'class': 'koka-iface-details' });
-			while (detailsCell.firstChild)
-				details.appendChild(detailsCell.firstChild);
+			var raw = (detailsCell.innerHTML || '')
+				.replace(/<br\s*\/?>/gi, '\n')
+				.replace(/<\/(div|p|li)>/gi, '\n');
+			var tmp = document.createElement('div');
+			tmp.innerHTML = raw;
+			var lines = (tmp.textContent || '').split('\n').map(function (s) {
+				return s.replace(/\s+/g, ' ').trim();
+			}).filter(Boolean);
+
+			var kv = E('div', { 'class': 'koka-iface-kv' });
+			lines.forEach(function (line) {
+				var p = line.indexOf(':');
+				var key = p > 0 ? line.slice(0, p).trim() : '';
+				var val = p > 0 ? line.slice(p + 1).trim() : line;
+
+				if (/^протокол$/i.test(key))
+					return;
+				if (/undefined|null/i.test(val))
+					val = '—';
+
+				kv.appendChild(E('div', { 'class': 'koka-iface-kvrow' }, [
+					E('span', { 'class': 'k' }, key),
+					E('span', { 'class': 'v' }, val)
+				]));
+			});
+			details.appendChild(kv);
 
 			var acts = E('div', { 'class': 'koka-iface-actions' });
 			while (actions.firstChild)
@@ -1155,6 +1177,57 @@
 
 		table.parentNode.insertBefore(page, table);
 		table.style.display = 'none';
+
+		if (loader.parentNode)
+			loader.parentNode.removeChild(loader);
+
+		/* Детектор может добавить радар позже — переносим его в карточку. */
+		function moveRadar() {
+			[].slice.call(table.querySelectorAll('.koka-detector-add')).forEach(function (btn) {
+				if (btn.closest('.koka-iface-card'))
+					return;
+
+				var tr = btn.closest('tr');
+				if (!tr)
+					return;
+
+				var name = tr.id.replace(/^cbi-network-/, '').toLowerCase();
+				var card = null;
+
+				[].slice.call(document.querySelectorAll('.koka-iface-card')).some(function (c) {
+					if (c.getAttribute('data-name') === name) {
+						card = c;
+						return true;
+					}
+					return false;
+				});
+
+				if (!card)
+					return;
+
+				var acts = card.querySelector('.koka-iface-actions');
+				if (!acts)
+					return;
+
+				tr.dataset.kokaRadarDone = '1';
+
+				if (acts.querySelector('.' + 'koka-detector-add')) {
+					btn.parentNode && btn.parentNode.removeChild(btn);
+					return;
+				}
+
+				btn.classList.add('koka-iface-act');
+				acts.insertBefore(btn, acts.firstChild);
+			});
+		}
+
+		moveRadar();
+		var tries = 0;
+		var timer = window.setInterval(function () {
+			moveRadar();
+			if (++tries > 20)
+				window.clearInterval(timer);
+		}, 400);
 	}
 
 	function polish() {
