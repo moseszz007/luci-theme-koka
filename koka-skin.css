@@ -756,6 +756,23 @@ body[data-page="admin-network-network"] #view tr[id^="cbi-network-dev:"] .koka-d
 
 .koka-menu-frost { display: none !important; }
 
+/* Мобильные и узкие экраны: попап меню не должен упираться в край экрана
+ * и не должен растягиваться ниже видимой области. */
+@media (max-width: 767px) {
+	.fs-sidebar ul.nav > li.has-sub > ul,
+	#topmenu ul {
+		max-height: calc(100svh - 150px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+}
+
+:root[data-narrow] .fs-sidebar ul.nav > li.has-sub > ul {
+	max-height: calc(100svh - 140px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
 /* The current page inside a menu: a glass frame, not just bold text. */
 #topmenu ul a.active,
 #topmenu ul a[aria-current="page"],
