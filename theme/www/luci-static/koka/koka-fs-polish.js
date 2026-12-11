@@ -1226,10 +1226,27 @@
 			details.appendChild(kv);
 
 			var acts = E('div', { 'class': 'koka-iface-actions' });
-			while (actions.firstChild)
-				acts.appendChild(actions.firstChild);
-			[].slice.call(acts.querySelectorAll('button')).forEach(function (b) {
+			/* Оригинальные кнопки LuCI должны остаться в строке таблицы:
+			 * их обработчик iface_updown() ищет .reconnect/.down именно там.
+			 * В карточку кладём клоны, которые вызывают оригинальный click(). */
+			[].slice.call(actions.querySelectorAll('button, .btn, .cbi-button')).forEach(function (orig) {
+				var b = orig.cloneNode(true);
 				b.classList.add('koka-iface-act');
+				if (orig.disabled)
+					b.disabled = true;
+				b.setAttribute('type', 'button');
+				b.addEventListener('click', function (ev) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					if (orig.disabled)
+						return;
+					orig.click();
+					b.disabled = true;
+					window.setTimeout(function () {
+						b.disabled = !!orig.disabled;
+					}, 4000);
+				});
+				acts.appendChild(b);
 			});
 
 			var card = E('article', {
