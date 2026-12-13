@@ -953,7 +953,6 @@ ul.dropdown > li:hover {
 .cbi-progressbar {
 	border-radius: 999px;
 	background: var(--fs-track);
-	overflow: hidden;
 }
 .cbi-progressbar > div {
 	border-radius: 999px;
@@ -964,6 +963,13 @@ ul.dropdown > li:hover {
 	border-radius: var(--fs-radius);
 	background: color-mix(in srgb, var(--fs-panel) 94%, transparent);
 	box-shadow: var(--fs-shadow-pop);
+	color: var(--fs-text);
+}
+/* Внутри подсказок LuCI иногда приходит inline color:#000 — на тёмной
+ * панели это нечитаемо. Подсказка всегда должна быть светлее фона. */
+.cbi-tooltip,
+.cbi-tooltip * {
+	color: var(--fs-text) !important;
 }
 
 /* One scrollbar and one selection colour. */

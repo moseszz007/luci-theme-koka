@@ -23,7 +23,11 @@
 	}
 
 	function interfaceRows() {
-		return Array.prototype.slice.call(document.querySelectorAll('tr[id^="cbi-network-"]'));
+		return Array.prototype.slice.call(document.querySelectorAll('tr[id^="cbi-network-"]'))
+			.filter(function (row) {
+				/* Только интерфейсы, не устройства и не служебные секции. */
+				return !!row.querySelector('[data-name="_ifacestat"]');
+			});
 	}
 
 	function ifaceOf(row) {
@@ -76,35 +80,55 @@
 	}
 
 	function inject(row) {
-		if (row.dataset.kokaRadarDone)
-			return;
-
-		if (row.querySelector('.' + BTN_CLASS))
-			return;
-
-		var rowName = row.id.replace(/^cbi-network-/, '');
-		var cardExists = false;
-
-		[].slice.call(document.querySelectorAll('.koka-iface-card')).some(function (c) {
-			if (c.getAttribute('data-name') === rowName.toLowerCase()) {
-				cardExists = !!c.querySelector('.' + BTN_CLASS);
-				return true;
-			}
-			return false;
-		});
-
-		if (cardExists)
-			return;
-
 		var name = ifaceOf(row);
 		var actions = row.querySelector('.cbi-section-actions');
 		if (!name || !actions)
 			return;
 
+		var card = cardFor(name);
+		var cardActions = card && card.querySelector('.koka-iface-actions');
+
+		if (card) {
+			if (card.querySelector('.' + BTN_CLASS))
+				return;
+
+			/* Кнопка могла быть вставлена в скрытую строку до появления
+			 * карточки — переносим её, а не создаём вторую. */
+			var existing = row.querySelector('.' + BTN_CLASS);
+			if (existing && cardActions) {
+				existing.classList.add('koka-iface-act');
+				cardActions.insertBefore(existing, cardActions.firstChild);
+				refreshState(existing, name);
+				return;
+			}
+		}
+
+		if (row.querySelector('.' + BTN_CLASS))
+			return;
+
+		var btn = makeButton(name);
+		var group = cardActions || actions.querySelector('div') || actions;
+		if (cardActions)
+			btn.classList.add('koka-iface-act');
+		group.insertBefore(btn, group.firstChild);
+		refreshState(btn, name);
+	}
+
+	function cardFor(name) {
+		var key = String(name || '').toLowerCase();
+		if (!key)
+			return null;
+
+		return [].slice.call(document.querySelectorAll('.koka-iface-card')).filter(function (c) {
+			return c.getAttribute('data-name') === key;
+		})[0] || null;
+	}
+
+	function makeButton(name) {
 		var on = isOn(name);
 		var label = on ? 'Открыть в Интернет-детекторе' : 'Добавить в Интернет-детектор';
 
-		var btn = E('button', {
+		return E('button', {
 			'type': 'button',
 			'class': 'cbi-button cbi-button-neutral ' + BTN_CLASS + (on ? ' is-on' : ''),
 			'title': label,
@@ -117,11 +141,6 @@
 				window.location.href = detectorHref + '?add=' + encodeURIComponent(deviceFor(name));
 			}
 		});
-
-		/* Кнопки строки LuCI держит во вложенном div — встаём в одну группу с ними. */
-		var group = actions.querySelector('div') || actions;
-		group.insertBefore(btn, group.firstChild);
-		refreshState(btn, name);
 	}
 
 	function scan() {
@@ -184,28 +203,26 @@
 	}
 
 	function start() {
-		/* Сначала показываем радары (это быстро), затем уточняем состояние
-		   по устройствам. Если network.getNetworks() зависнет, кнопки всё
-		   равно появятся — просто без зелёной подсветки. */
-		loadMonitored().then(function () {
+		/* Кнопки нужны сразу, не дожидаясь UCI: зелёную подсветку
+		   уточним, когда loadMonitored()/loadDevices() ответят. */
+		scan();
+
+		var root = document.getElementById('view') || document.body;
+		if (root) {
+			new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
+		}
+
+		var tries = 0;
+		var timer = window.setInterval(function () {
 			scan();
+			refreshStates();
+			if (interfaceRows().length || ++tries > 40)
+				window.clearInterval(timer);
+		}, 250);
 
-			var root = document.getElementById('view') || document.body;
-			if (root) {
-				new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
-			}
-
-			var tries = 0;
-			var timer = window.setInterval(function () {
-				scan();
-				refreshStates();
-				if (interfaceRows().length || ++tries > 40)
-					window.clearInterval(timer);
-			}, 250);
-
-			loadDevices().then(refreshStates);
-			window.setTimeout(refreshStates, 2600);
-		});
+		loadMonitored().then(refreshStates);
+		loadDevices().then(refreshStates);
+		window.setTimeout(refreshStates, 2600);
 	}
 
 	function boot() {
@@ -220,7 +237,7 @@
 				start();
 				return;
 			}
-			if (++tries > 40)
+			if (++tries > 120)
 				return;
 			window.setTimeout(waitForMenu, 250);
 		})();

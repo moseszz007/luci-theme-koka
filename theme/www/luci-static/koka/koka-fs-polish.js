@@ -1232,6 +1232,7 @@
 			[].slice.call(actions.querySelectorAll('button, .btn, .cbi-button')).forEach(function (orig) {
 				var b = orig.cloneNode(true);
 				b.classList.add('koka-iface-act');
+				b.removeAttribute('id');
 				if (orig.disabled)
 					b.disabled = true;
 				b.setAttribute('type', 'button');
@@ -1343,8 +1344,6 @@
 				var acts = card.querySelector('.koka-iface-actions');
 				if (!acts)
 					return;
-
-				tr.dataset.kokaRadarDone = '1';
 
 				if (acts.querySelector('.' + 'koka-detector-add')) {
 					btn.parentNode && btn.parentNode.removeChild(btn);
