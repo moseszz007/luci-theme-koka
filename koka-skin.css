@@ -176,6 +176,9 @@ html:not([data-palette])[data-darkmode="false"] body {
 	pointer-events: none;
 	-webkit-backdrop-filter: blur(18px) saturate(1.2);
 	backdrop-filter: blur(18px) saturate(1.2);
+	/* Отдельный слой для блюра: без него липкая шапка пересобирает
+	 * подложку на каждом кадре и иконки поверх неё визуально дрожат. */
+	transform: translateZ(0);
 }
 
 .koka-glass .fs-sidebar {
@@ -2191,6 +2194,10 @@ html[data-koka-qa="mono"] {
 	flex: 0 0 auto;
 	color: color-mix(in srgb, var(--fs-text) 30%, transparent);
 	transition: color .16s ease, filter .16s ease;
+	/* Свечение-фильтр в липкой шапке перерисовывалось на каждом кадре
+	 * прокрутки и «дрожало». Свой слой отдаёт его композитору. */
+	transform: translateZ(0);
+	backface-visibility: hidden;
 }
 
 .koka-led-ico svg {

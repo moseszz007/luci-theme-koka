@@ -581,6 +581,7 @@
 		b.type = 'button';
 		b.className = 'koka-led';
 		b.setAttribute('data-state', state);
+		b.setAttribute('data-icon', icon || 'net');
 		b.title = title;
 		b.setAttribute('aria-label', label + ': ' + title);
 
@@ -609,6 +610,37 @@
 			});
 
 		return b;
+	}
+
+	/* Обновляем кнопки на месте. Прежний replaceChildren() раз в 15 секунд
+	 * уничтожал и заново создавал иконки — в шапке это выглядело как
+	 * «пульсация», особенно заметная при прокрутке. */
+	function syncLeds(box, items) {
+		if (box.children.length !== items.length) {
+			box.replaceChildren.apply(box, items);
+			return;
+		}
+
+		for (var i = 0; i < items.length; i++) {
+			var old = box.children[i], neo = items[i];
+
+			if (old.getAttribute('data-state') !== neo.getAttribute('data-state'))
+				old.setAttribute('data-state', neo.getAttribute('data-state'));
+
+			if (old.getAttribute('data-icon') !== neo.getAttribute('data-icon')) {
+				old.setAttribute('data-icon', neo.getAttribute('data-icon'));
+				old.querySelector('.koka-led-ico').innerHTML =
+					neo.querySelector('.koka-led-ico').innerHTML;
+			}
+
+			if (old.title !== neo.title)
+				old.title = neo.title;
+
+			var aria = neo.getAttribute('aria-label');
+
+			if (old.getAttribute('aria-label') !== aria)
+				old.setAttribute('aria-label', aria);
+		}
 	}
 
 	function refreshLeds(box) {
@@ -681,7 +713,7 @@
 						return;
 
 					box.__kokaSig = sig;
-					box.replaceChildren.apply(box, items);
+					syncLeds(box, items);
 				}).catch(function () {});
 			}).catch(function () {});
 	}

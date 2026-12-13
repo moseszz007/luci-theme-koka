@@ -144,10 +144,33 @@
 	}
 
 	function scan() {
-		if (!isInterfacesPage() || !detectorHref)
+		if (!isInterfacesPage())
 			return;
 
+		/* Меню могло ещё не отрисоваться на момент boot(), а после
+		 * AJAX-перехода на «Интерфейсы» ссылка уже есть. */
+		if (!detectorHref) {
+			detectorHref = findDetectorLink();
+			if (!detectorHref)
+				return;
+		}
+
+		ensureData();
 		interfaceRows().forEach(inject);
+	}
+
+	/* UCI и список сетей нужны только на странице интерфейсов: на других
+	 * страницах не тратим лишние запросы. */
+	var dataLoaded = false;
+
+	function ensureData() {
+		if (dataLoaded)
+			return;
+		dataLoaded = true;
+
+		loadMonitored().then(refreshStates);
+		loadDevices().then(refreshStates);
+		window.setTimeout(refreshStates, 2600);
 	}
 
 	function schedule() {
@@ -202,43 +225,51 @@
 		});
 	}
 
+	var started = false;
+
 	function start() {
+		if (started)
+			return;
+		started = true;
+
 		/* Кнопки нужны сразу, не дожидаясь UCI: зелёную подсветку
 		   уточним, когда loadMonitored()/loadDevices() ответят. */
 		scan();
 
 		var root = document.getElementById('view') || document.body;
-		if (root) {
+		if (root && window.MutationObserver)
 			new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
-		}
 
-		var tries = 0;
-		var timer = window.setInterval(function () {
+		/* После AJAX-перехода LuCI меняет data-page без перезагрузки.
+		 * Раньше скрипт запускался только при полной загрузке страницы
+		 * «Интерфейсы», поэтому кнопки-радары не появлялись вовсе. */
+		if (window.MutationObserver && document.body)
+			new MutationObserver(schedule).observe(document.body, {
+				attributes: true,
+				attributeFilter: [ 'data-page' ]
+			});
+
+		/* Страховка: даже если наблюдатели не сработали (пересоздан
+		 * #view), раз в секунду проверяем разметку. */
+		window.setInterval(function () {
+			if (!isInterfacesPage())
+				return;
 			scan();
 			refreshStates();
-			if (interfaceRows().length || ++tries > 40)
-				window.clearInterval(timer);
-		}, 250);
+		}, 1000);
 
-		loadMonitored().then(refreshStates);
-		loadDevices().then(refreshStates);
-		window.setTimeout(refreshStates, 2600);
+		window.addEventListener('pageshow', schedule);
 	}
 
 	function boot() {
-		if (!isInterfacesPage())
-			return;
-
 		var tries = 0;
 
 		(function waitForMenu() {
 			detectorHref = findDetectorLink();
-			if (detectorHref) {
+			if (detectorHref || ++tries > 120) {
 				start();
 				return;
 			}
-			if (++tries > 120)
-				return;
 			window.setTimeout(waitForMenu, 250);
 		})();
 	}
