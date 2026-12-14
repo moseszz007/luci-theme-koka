@@ -1101,8 +1101,28 @@
 		var stateFilter = 'all';
 		var cards = [].slice.call(wrap.querySelectorAll('.koka-svc-card'));
 
+		var empty = E('div', { 'class': 'koka-empty', 'hidden': true }, [
+			E('span', { 'class': 'koka-empty-ico', 'aria-hidden': 'true' }),
+			E('strong', {}, 'Ничего не найдено'),
+			E('span', { 'class': 'koka-empty-text' }),
+			E('button', {
+				'type': 'button',
+				'class': 'btn koka-empty-reset',
+				'click': function () {
+					if (filterInput)
+						filterInput.value = '';
+					stateFilter = 'all';
+					updateChips();
+					applyFilter();
+					if (filterInput)
+						filterInput.focus();
+				}
+			}, 'Сбросить фильтр')
+		]);
+
 		function applyFilter() {
 			var q = filterInput ? (filterInput.value || '').trim().toLowerCase() : '';
+			var visible = 0;
 
 			cards.forEach(function (c) {
 				var textOk = !q || (c.getAttribute('data-name') || '').indexOf(q) >= 0 ||
@@ -1111,12 +1131,19 @@
 					(stateFilter === 'on' && c.getAttribute('data-on') === '1') ||
 					(stateFilter === 'off' && c.getAttribute('data-on') === '0');
 				c.hidden = !(textOk && stateOk);
+				if (!c.hidden)
+					visible++;
 			});
 
 			[].slice.call(wrap.querySelectorAll('.koka-svc-group')).forEach(function (g) {
-				var visible = g.querySelectorAll('.koka-svc-card:not([hidden])').length;
-				g.hidden = !visible;
+				var n = g.querySelectorAll('.koka-svc-card:not([hidden])').length;
+				g.hidden = !n;
 			});
+
+			empty.hidden = visible > 0;
+			empty.querySelector('.koka-empty-text').textContent = q
+				? ('По запросу «' + q + '» ничего нет.')
+				: 'В этой категории пока пусто.';
 		}
 
 		var chips = E('div', { 'class': 'koka-svc-chips' });
@@ -1150,6 +1177,7 @@
 
 		table.parentNode.insertBefore(chips, table);
 		table.parentNode.insertBefore(wrap, table);
+		table.parentNode.insertBefore(empty, table);
 		table.style.display = 'none';
 
 		updateChips();
@@ -1292,7 +1320,7 @@
 					E('b', {}, '0 Б/с')
 				]),
 				E('span', { 'class': 'koka-iface-live-note' }, 'ожидание'),
-				E('span', { 'class': 'koka-iface-spark', 'aria-hidden': 'true' })
+				sparkline()
 			]);
 
 			var card = E('article', {
@@ -1320,7 +1348,7 @@
 				state.textContent = up ? 'туннель активен' : 'нет туннеля';
 
 			GROUPS[cat].items.push(card);
-			cards.push({ el: card, name: name, text: text.toLowerCase() });
+			cards.push({ el: card, name: name, text: text.toLowerCase(), cat: cat });
 		});
 
 		var wrap = E('div', { 'class': 'koka-iface-groups' });
@@ -1342,23 +1370,89 @@
 			]));
 		});
 
+		/* Категории + поиск + пустое состояние. */
+		var catFilter = 'all';
+		var chips = E('div', { 'class': 'koka-iface-chips' });
+
 		var search = E('input', {
 			'class': 'cbi-input-text koka-iface-search',
+			'type': 'search',
 			'placeholder': 'Поиск интерфейса…',
-			'input': function (ev) {
-				var q = (ev.target.value || '').trim().toLowerCase();
-				cards.forEach(function (c) {
-					c.el.hidden = !!q && c.name.toLowerCase().indexOf(q) < 0 &&
-						(c.text || '').indexOf(q) < 0;
-				});
-				[].slice.call(wrap.querySelectorAll('.koka-iface-group')).forEach(function (g) {
-					g.hidden = !g.querySelector('.koka-iface-card:not([hidden])');
-				});
-			}
+			'input': function () { applyFilter(); }
 		});
 
+		var empty = E('div', { 'class': 'koka-empty', 'hidden': true }, [
+			E('span', { 'class': 'koka-empty-ico', 'aria-hidden': 'true' }),
+			E('strong', {}, 'Ничего не найдено'),
+			E('span', { 'class': 'koka-empty-text' }),
+			E('button', {
+				'type': 'button',
+				'class': 'btn koka-empty-reset',
+				'click': function () {
+					search.value = '';
+					catFilter = 'all';
+					updateChips();
+					applyFilter();
+					search.focus();
+				}
+			}, 'Сбросить фильтр')
+		]);
+
+		function applyFilter() {
+			var q = (search.value || '').trim().toLowerCase();
+			var visible = 0;
+
+			cards.forEach(function (c) {
+				var textOk = !q || c.name.toLowerCase().indexOf(q) >= 0 ||
+					(c.text || '').indexOf(q) >= 0;
+				var catOk = catFilter === 'all' || c.cat === catFilter;
+				c.el.hidden = !(textOk && catOk);
+			});
+
+			[].slice.call(wrap.querySelectorAll('.koka-iface-group')).forEach(function (g) {
+				var n = g.querySelectorAll('.koka-iface-card:not([hidden])').length;
+				g.hidden = !n;
+				visible += n;
+			});
+
+			empty.hidden = visible > 0;
+			empty.querySelector('.koka-empty-text').textContent = q
+				? ('По запросу «' + q + '» ничего нет.')
+				: 'В этой категории пока пусто.';
+		}
+
+		function updateChips() {
+			var counts = { all: cards.length, wan: 0, lan: 0, vpn: 0, other: 0 };
+
+			cards.forEach(function (c) { counts[c.cat] = (counts[c.cat] || 0) + 1; });
+
+			chips.textContent = '';
+			[
+				[ 'all', 'Все', counts.all ],
+				[ 'wan', 'WAN', counts.wan ],
+				[ 'lan', 'LAN', counts.lan ],
+				[ 'vpn', 'VPN', counts.vpn ],
+				[ 'other', 'Другое', counts.other ]
+			].forEach(function (row) {
+				if (row[0] !== 'all' && !row[2])
+					return;
+
+				chips.appendChild(E('button', {
+					'type': 'button',
+					'class': 'koka-svc-chip' + (catFilter === row[0] ? ' active' : ''),
+					'click': function () {
+						catFilter = row[0];
+						updateChips();
+						applyFilter();
+					}
+				}, [ row[1] + ' ', E('span', {}, String(row[2])) ]));
+			});
+		}
+
 		var toolbar = E('div', { 'class': 'koka-iface-toolbar' }, [ search ]);
-		var page = E('div', { 'class': 'koka-iface-page' }, [ toolbar, wrap ]);
+		var page = E('div', { 'class': 'koka-iface-page' }, [ toolbar, chips, wrap, empty ]);
+		updateChips();
+		applyFilter();
 
 		table.parentNode.insertBefore(page, table);
 		table.style.display = 'none';
@@ -1476,6 +1570,25 @@
 		return out;
 	}
 
+	/* Мини-график: SVG-линия с заливкой вместо столбиков. */
+	function sparkline() {
+		var NS = 'http://www.w3.org/2000/svg';
+		var host = E('span', { 'class': 'koka-iface-spark', 'aria-hidden': 'true' });
+		var svg = document.createElementNS(NS, 'svg');
+		var area = document.createElementNS(NS, 'path');
+		var line = document.createElementNS(NS, 'path');
+
+		svg.setAttribute('viewBox', '0 0 52 18');
+		svg.setAttribute('preserveAspectRatio', 'none');
+		area.setAttribute('class', 'area');
+		line.setAttribute('class', 'line');
+		svg.appendChild(area);
+		svg.appendChild(line);
+		host.appendChild(svg);
+
+		return host;
+	}
+
 	function paintIfaceLive(card, meta, st, now) {
 		var name = card.getAttribute('data-name');
 		var live = card.querySelector('.koka-iface-live');
@@ -1503,6 +1616,8 @@
 		var rxs = fmtRate(rxRate), txs = fmtRate(txRate);
 		if (rxEl.textContent !== rxs) rxEl.textContent = rxs;
 		if (txEl.textContent !== txs) txEl.textContent = txs;
+		rxEl.title = (rxRate * 8 / 1e6).toFixed(2) + ' Мбит/с';
+		txEl.title = (txRate * 8 / 1e6).toFixed(2) + ' Мбит/с';
 
 		var flow = up && (rxRate + txRate) >= 512;
 		live.classList.toggle('flow', flow);
@@ -1522,10 +1637,23 @@
 		hist.forEach(function (v) { if (v > max) max = v; });
 
 		var spark = live.querySelector('.koka-iface-spark');
-		while (spark.children.length < 12) spark.appendChild(document.createElement('i'));
-		for (var i = 0; i < 12; i++) {
-			var v = hist[hist.length - 12 + i] || 0;
-			spark.children[i].style.height = Math.max(2, Math.round(v / max * 18)) + 'px';
+		var line = spark && spark.querySelector('.line');
+		var area = spark && spark.querySelector('.area');
+
+		if (line && area) {
+			var pts = [];
+
+			for (var i = 0; i < 12; i++) {
+				var v = hist[hist.length - 12 + i] || 0;
+				var x = (i * 52 / 11).toFixed(1);
+				var y = (18 - Math.max(1, v / max * 15)).toFixed(1);
+				pts.push(x + ' ' + y);
+			}
+
+			var d = 'M' + pts.join(' L');
+
+			line.setAttribute('d', d);
+			area.setAttribute('d', d + ' L52 18 L0 18 Z');
 		}
 
 		/* Плашка состояния: для туннелей формулировка другая. */
@@ -2297,12 +2425,114 @@
 		}).catch(function() {});
 	}
 
+	/* ---------- тонкая полоса загрузки при AJAX-переходах ---------- */
+	function navProgress() {
+		if (!document.body || document.getElementById('koka-progress'))
+			return;
+
+		var bar = E('div', { 'id': 'koka-progress', 'aria-hidden': 'true' });
+		document.body.appendChild(bar);
+
+		var tick = null, hideTimer = null, fallback = null;
+
+		function start() {
+			window.clearTimeout(hideTimer);
+			window.clearTimeout(fallback);
+			window.clearInterval(tick);
+
+			var p = 14;
+			bar.classList.add('on');
+			bar.style.width = p + '%';
+
+			tick = window.setInterval(function () {
+				p += (90 - p) * 0.1;
+				bar.style.width = p.toFixed(1) + '%';
+			}, 280);
+
+			fallback = window.setTimeout(done, 9000);
+		}
+
+		function done() {
+			window.clearInterval(tick);
+			window.clearTimeout(fallback);
+
+			if (!bar.classList.contains('on'))
+				return;
+
+			bar.style.width = '100%';
+			hideTimer = window.setTimeout(function () {
+				bar.classList.remove('on');
+				bar.style.width = '0';
+			}, 220);
+		}
+
+		document.addEventListener('click', function (ev) {
+			var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+			if (!a || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey)
+				return;
+			if (a.target === '_blank' || (a.getAttribute('href') || '').charAt(0) === '#')
+				return;
+			if (!/\/cgi-bin\/luci\//.test(a.getAttribute('href') || ''))
+				return;
+			start();
+		}, true);
+
+		window.addEventListener('popstate', start);
+
+		var view = document.getElementById('view');
+		if (view && window.MutationObserver) {
+			new MutationObserver(function () {
+				if (bar.classList.contains('on'))
+					window.setTimeout(done, 80);
+			}).observe(view, { childList: true });
+		}
+
+		window.addEventListener('load', done);
+	}
+
+	/* ---------- аккуратные модалки подтверждения ---------- */
+	function modalPolish() {
+		function apply() {
+			if (!document.body || !document.body.classList.contains('modal-overlay-active'))
+				return;
+
+			var modal = document.querySelector('#modal_overlay .modal');
+			if (!modal || modal.__kokaPolished)
+				return;
+
+			var row = modal.querySelector('.button-row');
+			if (!row)
+				return;
+
+			modal.__kokaPolished = true;
+
+			var buttons = [].slice.call(row.querySelectorAll('button'));
+			var danger = buttons.filter(function (b) {
+				return /danger|error|remove|delete/i.test(b.className || '') ||
+					/Удал|Сброс|Delete|Remove/i.test(b.textContent || '');
+			});
+
+			danger.forEach(function (b) { b.classList.add('koka-danger'); });
+
+			/* В диалогах без полей ввода ставим фокус на безопасную кнопку. */
+			var safe = buttons.filter(function (b) { return danger.indexOf(b) < 0; })[0];
+			if (danger.length && safe && !modal.querySelector('input, select, textarea') &&
+				!modal.contains(document.activeElement))
+				safe.focus();
+		}
+
+		window.setInterval(apply, 500);
+		apply();
+	}
+
 	function boot() {
 		noBatch();
 		fixBrand();
 		wireBrand();
 		polish();
 		missingApp();
+		navProgress();
+		modalPolish();
 
 		/* Мобильные браузеры держат вкладку в bfcache/снимке сутками:
 		 * при возврате проверяем, не обновилась ли тема, и перезагружаем. */

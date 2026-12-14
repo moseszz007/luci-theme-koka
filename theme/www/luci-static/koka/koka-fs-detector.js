@@ -186,18 +186,44 @@
 	/* На странице детектора плашки статусов рисуются только после ответа
 	 * RPC (иногда несколько секунд). Пока ответа нет — показываем
 	 * «Проверка статусов…», чтобы блок не выглядел пустым. */
+	var pillsSig = '';
+	var pillsAt = null;
+
 	function detectorPills() {
 		if (!document.body || document.body.getAttribute('data-page') !== 'admin-services-internet-detector')
 			return;
 
 		var area = document.getElementById('inetStatusArea');
-		if (!area || area.querySelector('.id-label-status'))
+		if (!area)
 			return;
 
-		var wait = document.createElement('span');
-		wait.className = 'id-label-status id-undefined spinning koka-id-wait';
-		wait.textContent = 'Проверка статусов…';
-		area.appendChild(wait);
+		area.setAttribute('aria-live', 'polite');
+
+		var pills = area.querySelectorAll('.id-label-status');
+		if (!pills.length) {
+			if (!area.querySelector('.koka-id-wait')) {
+				var wait = document.createElement('span');
+				wait.className = 'id-label-status id-undefined spinning koka-id-wait';
+				wait.textContent = 'Проверка статусов…';
+				area.appendChild(wait);
+			}
+			return;
+		}
+
+		var sig = [].map.call(pills, function (p) { return p.textContent.trim(); }).join('|');
+		if (sig !== pillsSig) {
+			pillsSig = sig;
+			pillsAt = new Date();
+		}
+
+		if (pillsAt) {
+			var stamp = pillsAt.toLocaleTimeString('ru-RU', { hour12: false });
+			[].forEach.call(pills, function (p) {
+				var t = 'Обновлено: ' + stamp;
+				if (p.title !== t)
+					p.title = t;
+			});
+		}
 	}
 
 	function loadMonitored() {

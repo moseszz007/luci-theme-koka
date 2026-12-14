@@ -240,4 +240,6 @@ try { has_catalog = length(require('fs').glob(`/usr/lib/lua/luci/i18n/*.${dispat
 <script src="{{ media }}/koka-icon-bust.js?v={{ _koka_tok }}"></script>
 <script src="{{ media }}/koka-fs-wifi.js?v={{ _koka_tok }}"></script>
 <script src="{{ media }}/koka-fs-detector.js?v={{ _koka_tok }}"></script>
-<script src="{{ media }}/koka-fs-polish.js?v={{ _koka_tok }}"></script></head>
+<script src="{{ media }}/koka-fs-polish.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-toasts.js?v={{ _koka_tok }}"></script>
+<script src="{{ media }}/koka-hero-live.js?v={{ _koka_tok }}"></script></head>

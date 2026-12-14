@@ -3801,7 +3801,8 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 }
 
 /* ==== Автозапуск: карточки служб по группам ==== */
-#view .koka-svc-chips {
+#view .koka-svc-chips,
+#view .koka-iface-chips {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
@@ -4322,8 +4323,94 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 
 /* ==== Интерфейсы: карточки по категориям ==== */
 .koka-iface-page { display: flex; flex-direction: column; gap: 14px; }
-.koka-iface-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.koka-iface-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; }
 #view .koka-iface-search { flex: 1 1 260px; max-width: 360px; }
+
+/* Пустое состояние поиска/фильтра. */
+.koka-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 26px 16px;
+	border: 1px dashed color-mix(in srgb, var(--S) 70%, transparent);
+	border-radius: 14px;
+	text-align: center;
+	color: color-mix(in srgb, var(--c) 62%, transparent);
+	background: color-mix(in srgb, var(--V) 35%, transparent);
+}
+.koka-empty[hidden] { display: none; }
+.koka-empty strong { color: var(--d); font-size: .95rem; }
+.koka-empty-text { font-size: .8rem; max-width: 340px; }
+.koka-empty-ico { position: relative; width: 26px; height: 26px; border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 50%; }
+.koka-empty-ico::after { content: ""; position: absolute; right: -7px; bottom: -2px; width: 10px; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--c) 55%, transparent); transform: rotate(45deg); }
+.koka-empty-reset { margin-top: 4px; }
+
+/* Единый вид кнопок в модалках: опасное действие — красное, фокус — на безопасном. */
+.modal .button-row { gap: 8px; }
+.modal .button-row .btn { min-height: 40px; }
+.modal .koka-danger {
+	background: color-mix(in srgb, var(--K) 12%, transparent) !important;
+	border-color: color-mix(in srgb, var(--K) 45%, transparent) !important;
+	color: var(--K) !important;
+}
+.modal .koka-danger:hover {
+	background: var(--K) !important;
+	border-color: var(--K) !important;
+	color: var(--z) !important;
+}
+
+/* Тонкая полоса загрузки при AJAX-переходах. */
+#koka-progress {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 2px;
+	z-index: 9999;
+	pointer-events: none;
+	opacity: 0;
+	border-radius: 0 2px 2px 0;
+	background: linear-gradient(90deg, var(--a), var(--t));
+	box-shadow: 0 0 10px color-mix(in srgb, var(--a) 55%, transparent);
+	transition: width .28s ease, opacity .2s ease;
+}
+#koka-progress.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+	#koka-progress { transition: opacity .2s ease; }
+}
+
+/* Плашки интернет-детектора: цветная точка статуса. */
+#view .id-label-status {
+	position: relative;
+	padding-left: 17px !important;
+}
+#view .id-label-status::before {
+	content: "";
+	position: absolute;
+	left: 6px;
+	top: 50%;
+	width: 7px;
+	height: 7px;
+	margin-top: -3.5px;
+	border-radius: 50%;
+	background: currentColor;
+	opacity: .55;
+}
+#view .id-label-status.id-connected::before {
+	background: var(--t);
+	opacity: 1;
+	box-shadow: 0 0 6px color-mix(in srgb, var(--t) 65%, transparent);
+}
+#view .id-label-status.id-disconnected::before {
+	background: var(--K);
+	opacity: 1;
+}
+#view .id-label-status.id-undefined::before {
+	background: color-mix(in srgb, var(--c) 60%, transparent);
+	opacity: 1;
+}
 .koka-iface-groups { display: flex; flex-direction: column; gap: 20px; }
 .koka-iface-group > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .72rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, transparent); }
 .koka-iface-count { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--c) 8%, transparent); font-size: .65rem; letter-spacing: 0; }
@@ -4334,17 +4421,17 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 .koka-iface-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent); background: color-mix(in srgb, var(--a) 8%, transparent); overflow: hidden; }
 .koka-iface-icon img { width: 26px; height: 26px; object-fit: contain; }
 .koka-iface-name { font-size: 1rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.koka-iface-sub { font-size: .72rem; color: color-mix(in srgb, var(--c) 55%, transparent); }
+.koka-iface-sub { font-size: .72rem; color: color-mix(in srgb, var(--c) 62%, transparent); }
 .koka-iface-state { margin-left: auto; flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; font-size: .66rem; font-weight: 650; }
 .koka-iface-state.on { color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); }
 .koka-iface-state.off { color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); }
-.koka-iface-details { flex: 1; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .78rem; line-height: 1.5; color: color-mix(in srgb, var(--c) 62%, transparent); }
+.koka-iface-details { flex: 1; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .78rem; line-height: 1.5; color: color-mix(in srgb, var(--c) 70%, transparent); }
 .koka-iface-details strong { color: color-mix(in srgb, var(--c) 82%, transparent); font-weight: 600; }
 .koka-iface-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); }
 .koka-iface-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 
 /* Живой трафик: скорость, пульс «идёт/тишина» и мини-график. */
-.koka-iface-live { display: flex; align-items: center; gap: 9px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .74rem; color: color-mix(in srgb, var(--c) 58%, transparent); }
+.koka-iface-live { display: flex; align-items: center; gap: 9px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .74rem; color: color-mix(in srgb, var(--c) 66%, transparent); }
 .koka-iface-live-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: color-mix(in srgb, var(--c) 32%, transparent); }
 .koka-iface-live.flow .koka-iface-live-dot { background: var(--t); animation: koka-iface-flow 1.6s ease-out infinite; }
 .koka-iface-live.down .koka-iface-live-dot { background: var(--K); }
@@ -4355,9 +4442,121 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 .koka-iface-live-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .koka-iface-live.flow .koka-iface-live-note { color: var(--t); }
 .koka-iface-live.down .koka-iface-live-note { color: var(--K); }
-.koka-iface-spark { display: flex; align-items: flex-end; gap: 1px; width: 52px; height: 18px; margin-left: auto; flex: 0 0 auto; }
-.koka-iface-spark i { flex: 1 1 0; min-height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--a) 68%, transparent); opacity: .85; transition: height .3s ease; }
-.koka-iface-live.down .koka-iface-spark i { background: color-mix(in srgb, var(--K) 45%, transparent); }
+.koka-iface-spark { display: block; width: 52px; height: 18px; margin-left: auto; flex: 0 0 auto; }
+.koka-iface-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.koka-iface-spark .line { fill: none; stroke: color-mix(in srgb, var(--a) 85%, transparent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.koka-iface-spark .area { fill: color-mix(in srgb, var(--a) 16%, transparent); stroke: none; }
+.koka-iface-live.down .koka-iface-spark .line { stroke: var(--K); }
+.koka-iface-live.down .koka-iface-spark .area { fill: color-mix(in srgb, var(--K) 14%, transparent); }
+
+/* ==== Живая скорость в хиро дашборда ==== */
+.koka-metric-live { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: .66rem; color: color-mix(in srgb, var(--c) 65%, transparent); }
+.koka-topo-live { justify-content: center; margin-top: 6px; gap: 6px; white-space: nowrap; font-size: .64rem; }
+.koka-topo-node .koka-hero-spark { width: 36px; height: 10px; margin: 0; flex: 0 0 auto; }
+.koka-metric-live b { display: inline; font-size: .7rem; font-weight: 650; color: color-mix(in srgb, var(--c) 90%, transparent); font-variant-numeric: tabular-nums; }
+.koka-metric-live .rx { color: var(--a); }
+.koka-metric-live .tx { color: var(--t); }
+.koka-hero-spark { display: block; width: 100%; height: 14px; margin-top: 4px; overflow: visible; }
+.koka-hero-spark .line { fill: none; stroke: color-mix(in srgb, var(--a) 80%, transparent); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.koka-hero-spark .area { fill: color-mix(in srgb, var(--a) 15%, transparent); stroke: none; }
+
+.koka-copyable { cursor: pointer; border-bottom: 1px dashed color-mix(in srgb, var(--a) 35%, transparent); }
+.koka-copyable:hover { color: var(--a); }
+.koka-copyable.is-copied { color: var(--t) !important; border-bottom-color: var(--t); }
+
+/* ==== Тосты уведомлений ==== */
+#notifications,
+#koka-toasts {
+	position: fixed;
+	top: 12px;
+	right: 12px;
+	z-index: 10060;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: min(380px, calc(100vw - 24px));
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none;
+	pointer-events: none;
+}
+#notifications > li.alert-message,
+.koka-toast {
+	pointer-events: auto;
+	position: relative;
+	margin: 0 !important;
+	padding: 12px 36px 12px 14px !important;
+	border-radius: 12px !important;
+	border: 1px solid color-mix(in srgb, var(--S) 60%, transparent) !important;
+	background: color-mix(in srgb, var(--an) 96%, transparent) !important;
+	box-shadow: 0 14px 34px rgba(2, 8, 23, .32) !important;
+	color: var(--fs-text) !important;
+	overflow: hidden;
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+	animation: koka-toast-in .22s ease both;
+}
+.koka-toast.koka-toast-out { animation: koka-toast-out .26s ease both; }
+.koka-toast::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--a);
+}
+.koka-toast[data-kind="success"]::before { background: var(--t); }
+.koka-toast[data-kind="warning"]::before { background: var(--R); }
+.koka-toast[data-kind="danger"]::before { background: var(--K); }
+.koka-toast .close {
+	position: absolute;
+	top: 6px;
+	right: 8px;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: color-mix(in srgb, var(--c) 65%, transparent);
+	font-size: 1rem;
+	line-height: 1;
+	cursor: pointer;
+}
+.koka-toast .close:hover { background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--d); }
+.koka-toast .btn {
+	padding: 4px 10px;
+	min-height: 0;
+	font-size: .72rem;
+	border-radius: 8px;
+}
+.koka-toast-bar {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	height: 2px;
+	transform-origin: left;
+	background: color-mix(in srgb, var(--a) 70%, transparent);
+	animation: koka-toast-bar var(--koka-toast-dur, 6s) linear forwards;
+}
+.koka-toast[data-kind="success"] .koka-toast-bar { background: color-mix(in srgb, var(--t) 75%, transparent); }
+.koka-toast[data-kind="warning"] .koka-toast-bar { background: color-mix(in srgb, var(--R) 75%, transparent); }
+.koka-toast[data-kind="danger"] .koka-toast-bar { background: color-mix(in srgb, var(--K) 75%, transparent); }
+@keyframes koka-toast-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes koka-toast-out { to { opacity: 0; transform: translateY(-6px) scale(.98); } }
+@keyframes koka-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 560px) {
+	#notifications,
+	#koka-toasts { top: 8px; right: 8px; width: calc(100vw - 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+	#notifications > li.alert-message, .koka-toast { animation: none; }
+	.koka-toast-bar { animation: none; }
+}
+
+
 @keyframes koka-iface-flow {
 	0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 45%, transparent); }
 	70% { box-shadow: 0 0 0 6px transparent; }
@@ -4365,7 +4564,6 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 }
 @media (prefers-reduced-motion: reduce) {
 	.koka-iface-live.flow .koka-iface-live-dot { animation: none; }
-	.koka-iface-spark i { transition: none; }
 }
 @media (max-width: 560px) { .koka-iface-grid { grid-template-columns: 1fr; } }
 
