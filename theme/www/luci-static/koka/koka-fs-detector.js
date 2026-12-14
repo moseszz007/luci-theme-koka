@@ -180,6 +180,7 @@
 			scanTimer = null;
 			scan();
 			detectorPills();
+			detectorBoot();
 		}, 150);
 	}
 
@@ -210,6 +211,8 @@
 			return;
 		}
 
+		removeBoot();
+
 		var sig = [].map.call(pills, function (p) { return p.textContent.trim(); }).join('|');
 		if (sig !== pillsSig) {
 			pillsSig = sig;
@@ -223,6 +226,150 @@
 				if (p.title !== t)
 					p.title = t;
 			});
+		}
+	}
+
+	/* Пока приложение детектора ждёт load(), тема показывает свой быстрый
+	 * блок статусов: он появляется сразу и сам запрашивает UIPoll. */
+	var bootBox = null;
+	var bootPills = null;
+	var bootTimer = null;
+	var BOOT_CACHE = 'koka-id-status';
+
+	function renderBootPills(items, cached) {
+		if (!bootPills || !bootPills.isConnected)
+			return;
+
+		bootPills.textContent = '';
+
+		items.forEach(function (it) {
+			var s = document.createElement('span');
+			s.className = 'id-label-status ' + it.cls + (cached ? ' is-cached' : '');
+			s.textContent = it.text;
+			bootPills.appendChild(s);
+		});
+
+		var note = bootBox && bootBox.querySelector('.koka-id-boot-note');
+		if (note)
+			note.textContent = cached ? 'последние данные, обновляю…' : 'проверяю статусы…';
+	}
+
+	function readBootCache() {
+		try {
+			var d = JSON.parse(localStorage.getItem(BOOT_CACHE) || 'null');
+			if (d && d.items && d.items.length && Date.now() - (d.ts || 0) < 15 * 60 * 1000)
+				return d.items;
+		}
+		catch (e) {}
+
+		return null;
+	}
+
+	function pullBootPills() {
+		if (!bootPills || !bootPills.isConnected)
+			return;
+
+		L.require('rpc').then(function (rpc) {
+			var call = rpc.declare({
+				object: 'luci.internet-detector',
+				method: 'UIPoll',
+				expect: { '': {} }
+			});
+			return call();
+		}).then(function (data) {
+			if (!bootPills || !bootPills.isConnected)
+				return;
+
+			var list = (data && data.instances) || [];
+			if (!list.length)
+				return;
+
+			list.sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
+
+			var items = list.map(function (i) {
+				var ok = i.inet == 0, unk = i.inet == -1;
+				return {
+					cls: ok ? 'id-connected' : (unk ? 'id-undefined spinning' : 'id-disconnected'),
+					text: (i.instance || '?') + ': ' +
+						(ok ? 'Подключён' : (unk ? 'Неизвестно' : 'Отключен'))
+				};
+			});
+
+			renderBootPills(items);
+
+			try {
+				localStorage.setItem(BOOT_CACHE, JSON.stringify({ ts: Date.now(), items: items }));
+			}
+			catch (e) {}
+		}).catch(function () {});
+	}
+
+	function removeBoot() {
+		if (bootBox && bootBox.parentNode)
+			bootBox.parentNode.removeChild(bootBox);
+
+		bootBox = null;
+		bootPills = null;
+
+		if (bootTimer) {
+			window.clearInterval(bootTimer);
+			bootTimer = null;
+		}
+	}
+
+	function detectorBoot() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-services-internet-detector')
+			return;
+
+		var area = document.getElementById('inetStatusArea');
+		if (area && area.querySelector('.id-label-status')) {
+			removeBoot();
+			return;
+		}
+
+		if (bootBox && bootBox.isConnected)
+			return;
+
+		var view = document.getElementById('view');
+		if (!view)
+			return;
+
+		bootBox = document.createElement('div');
+		bootBox.className = 'koka-id-boot';
+		bootBox.innerHTML =
+			'<div class="koka-id-boot-head">' +
+				'<span class="koka-id-boot-ico" aria-hidden="true"></span>' +
+				'<b>Интернет-детектор</b>' +
+				'<span class="koka-id-boot-note">проверяю статусы…</span>' +
+			'</div>' +
+			'<div class="koka-id-boot-pills">' +
+				'<span class="id-label-status id-undefined spinning">Проверка статусов…</span>' +
+			'</div>';
+
+		view.insertBefore(bootBox, view.firstChild);
+		bootPills = bootBox.querySelector('.koka-id-boot-pills');
+
+		var cached = readBootCache();
+		if (cached)
+			renderBootPills(cached, true);
+
+		pullBootPills();
+
+		if (!bootTimer) {
+			bootTimer = window.setInterval(function () {
+				if (!bootBox || !bootBox.isConnected) {
+					removeBoot();
+					return;
+				}
+
+				if (document.getElementById('inetStatusArea') &&
+					document.querySelector('#inetStatusArea .id-label-status')) {
+					removeBoot();
+					return;
+				}
+
+				pullBootPills();
+			}, 4000);
 		}
 	}
 
@@ -300,7 +447,6 @@
 				scan();
 				refreshStates();
 			}
-			detectorPills();
 		}, 1000);
 
 		window.addEventListener('koka-ifaces-ready', scan);
@@ -309,6 +455,13 @@
 
 	function boot() {
 		var tries = 0;
+
+		/* Быстрые плашки детектора не должны ждать, пока найдётся ссылка меню. */
+		detectorBoot();
+		window.setInterval(function () {
+			detectorBoot();
+			detectorPills();
+		}, 600);
 
 		(function waitForMenu() {
 			detectorHref = findDetectorLink();

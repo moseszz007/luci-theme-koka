@@ -741,19 +741,17 @@ function fetchAll() {
 
 		const resources = resourceStats(procText, cpuDelta, cpu, memPctValue, temp, info, cpuNow.cores, fmax);
 
-		const mainDetector = detector.find(function(i) { return i.instance === 'internet'; }) || detector[0] || null;
+		const mainDetector = detector.find(function(i) { return i.instance === 'internet'; }) || null;
 
-		let status = 'bad';
+		/* Цвет фона привязан к реальному WAN, а не к случайному экземпляру
+		 * детектора (раньше первый попавшийся туннель мог красить фон в красный). */
+		const wanUp = !!((wan && wan.isUp && wan.isUp()) ||
+			(wans || []).some(function(n) { return n.isUp && n.isUp(); }));
 
-		if (mainDetector) {
-			if (mainDetector.inet == 0)
-				status = 'ok';
-			else if (mainDetector.inet == -1)
-				status = 'warn';
-		}
-		else if (wan && wan.isUp()) {
-			status = 'ok';
-		}
+		let status = wanUp ? 'ok' : 'bad';
+
+		if (mainDetector && mainDetector.inet == -1 && wanUp)
+			status = 'warn';
 
 		return {
 			board: board,
@@ -1838,12 +1836,15 @@ return view.extend({
 		};
 
 		const statusText = status === 'ok' ? 'Онлайн' : (status === 'warn' ? 'Неизвестно' : 'Офлайн');
-		const glow = status === 'ok' ? '#34d399' : (status === 'warn' ? '#f59e0b' : '#fb7185');
-		const accent = getComputedStyle(document.documentElement).getPropertyValue('--a').trim() || '#8ab4ff';
+		const glowA = status === 'ok' ? '#34d399' : (status === 'warn' ? '#f59e0b' : '#fb7185');
+		const glowB = status === 'ok' ? '#2dd4bf' : (status === 'warn' ? '#fbbf24' : '#f43f5e');
+		const glowC = status === 'ok'
+			? (getComputedStyle(document.documentElement).getPropertyValue('--a').trim() || '#8ab4ff')
+			: glowA;
 
-		document.body.style.setProperty('--koka-glow-a', glow);
-		document.body.style.setProperty('--koka-glow-b', accent);
-		document.body.style.setProperty('--koka-glow-c', '#2dd4bf');
+		document.body.style.setProperty('--koka-glow-a', glowA);
+		document.body.style.setProperty('--koka-glow-b', glowB);
+		document.body.style.setProperty('--koka-glow-c', glowC);
 
 		setPill(refs.heroPill, status, statusText);
 		setPill(refs.netPill, status, statusText);
