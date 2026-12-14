@@ -1498,30 +1498,77 @@
 		}).catch(function () { return null; });
 	}
 
-	/* Схема «интернет — роутер — клиенты» в шапке дашборда. */
+	/* Статус в схеме: применяем кэш/быстрый WAN сразу, пинг — для latency. */
+	function setTopoStatus(topo, up, ms) {
+		topo.classList.toggle('on', up);
+
+		var status = topo.querySelector('.koka-topo-status');
+
+		if (status) {
+			status.textContent = up ? 'Онлайн' : 'Офлайн';
+			status.setAttribute('data-state', up ? 'ok' : 'bad');
+			status.title = up
+				? (ms ? ('пинг ' + Math.round(ms) + ' мс') : 'интернет есть')
+				: 'нет ответа от 1.1.1.1';
+		}
+
+		var links = topo.querySelectorAll('.koka-topo-link');
+
+		if (links[0])
+			links[0].setAttribute('data-state', up ? 'on' : 'off');
+
+		/* Плашка в шапке героя: не ждём полного update() дашборда. */
+		var heroPill = document.querySelector('.koka-hero-status .koka-pill');
+
+		if (heroPill && heroPill.lastElementChild) {
+			heroPill.className = 'koka-pill ' + (up ? 'ok' : 'bad');
+			heroPill.lastElementChild.textContent = up ? 'Онлайн' : 'Офлайн';
+		}
+	}
+
 	function refreshTopology(topo) {
+		var cached = null;
+
+		try { cached = JSON.parse(localStorage.getItem('koka-topo-status') || 'null'); }
+		catch (e) { cached = null; }
+
+		if (cached && (Date.now() - (cached.ts || 0)) < 600000) {
+			setTopoStatus(topo, !!cached.ok, cached.ms);
+		}
+		else {
+			var st = topo.querySelector('.koka-topo-status');
+
+			if (st && st.getAttribute('data-state') !== 'ok' && st.getAttribute('data-state') !== 'bad') {
+				st.textContent = 'Проверка…';
+				st.setAttribute('data-state', 'warn');
+				st.title = 'проверяю доступность интернета';
+			}
+		}
+
+		/* WAN отвечает за десятки миллисекунд — красим зелёным не дожидаясь ping. */
+		wanStatus().then(function (w) {
+			if (w && w.up)
+				setTopoStatus(topo, true, cached && cached.ok ? cached.ms : null);
+		}).catch(function () {});
+
 		pingLatency('1.1.1.1').then(function (r) {
 			var up = !!(r && r.ok);
+
+			setTopoStatus(topo, up, r && r.ms);
+
+			try {
+				localStorage.setItem('koka-topo-status',
+					JSON.stringify({ ok: up, ms: r && r.ms, ts: Date.now() }));
+			}
+			catch (e) {}
+
 			var wan = metricText(/^WAN IP$/i) || '—';
 			var clientsRaw = metricText(/^Клиент/i) || '';
 			var m = clientsRaw.match(/(\d+)\s*\/\s*(\d+)/);
 			var online = m ? m[1] : (clientsRaw || '0').replace(/[^\d]/g, '');
 			var total = m ? m[2] : online;
 
-			topo.classList.toggle('on', up);
-
-			var status = topo.querySelector('.koka-topo-status');
-
-			if (status) {
-				status.textContent = up ? 'Онлайн' : 'Офлайн';
-				status.setAttribute('data-state', up ? 'ok' : 'bad');
-				status.title = up ? ('пинг ' + Math.round(r.ms || 0) + ' мс') : 'нет ответа от 1.1.1.1';
-			}
-
 			var links = topo.querySelectorAll('.koka-topo-link');
-
-			if (links[0])
-				links[0].setAttribute('data-state', up ? 'on' : 'off');
 
 			if (links[1])
 				links[1].setAttribute('data-state', Number(online) > 0 ? 'on' : 'off');
@@ -1609,7 +1656,7 @@
 
 		var router = E('div', { class: 'koka-topo-router' }, [
 			svgBox.firstElementChild,
-			E('span', { class: 'koka-topo-status', 'data-state': 'bad' }, 'Офлайн'),
+			E('span', { class: 'koka-topo-status', 'data-state': 'warn' }, 'Проверка…'),
 			E('span', { class: 'koka-topo-age', 'data-topo': 'uptime' }, '')
 		]);
 
