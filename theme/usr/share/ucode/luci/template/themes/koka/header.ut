@@ -76,4 +76,37 @@ text: _('You must enable JavaScript in your browser or LuCI will not work proper
 }) %}
 					</noscript>
 <div id="tabmenu" style="display:none"></div>
+{% if (fs_page == 'admin-services-internet-detector'): %}
+<div class="koka-id-boot" id="koka-id-boot-instant">
+	<div class="koka-id-boot-head">
+		<span class="koka-id-boot-ico" aria-hidden="true"></span>
+		<b>Интернет-детектор</b>
+		<span class="koka-id-boot-note">проверяю статусы…</span>
+	</div>
+	<div class="koka-id-boot-pills">
+		<span class="id-label-status id-undefined spinning">Проверка статусов…</span>
+	</div>
+</div>
+<script>
+(function () {
+	try {
+		var raw = localStorage.getItem('koka-id-status');
+		if (!raw) return;
+		var d = JSON.parse(raw);
+		if (!d || !d.items || !d.items.length || Date.now() - (d.ts || 0) > 900000) return;
+		var box = document.getElementById('koka-id-boot-instant');
+		if (!box) return;
+		var pills = box.querySelector('.koka-id-boot-pills');
+		pills.textContent = '';
+		d.items.forEach(function (it) {
+			var s = document.createElement('span');
+			s.className = 'id-label-status ' + it.cls + ' is-cached';
+			s.textContent = it.text;
+			pills.appendChild(s);
+		});
+		box.querySelector('.koka-id-boot-note').textContent = 'последние данные, обновляю…';
+	} catch (e) {}
+})();
+</script>
+{% endif %}
 {% endif %}

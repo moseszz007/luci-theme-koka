@@ -217,6 +217,18 @@
 		if (sig !== pillsSig) {
 			pillsSig = sig;
 			pillsAt = new Date();
+
+			/* Кэшируем и штатные плашки приложения: тогда при следующем
+			 * открытии статусы видны сразу, даже если наш RPC не успел. */
+			try {
+				var items = [].map.call(pills, function (p) {
+					var cls = p.classList.contains('id-connected') ? 'id-connected'
+						: (p.classList.contains('id-undefined') ? 'id-undefined' : 'id-disconnected');
+					return { cls: cls, text: p.textContent.trim() };
+				});
+				localStorage.setItem(BOOT_CACHE, JSON.stringify({ ts: Date.now(), items: items }));
+			}
+			catch (e) {}
 		}
 
 		if (pillsAt) {
@@ -317,9 +329,37 @@
 		}
 	}
 
-	function detectorBoot() {
-		if (!document.body || document.body.getAttribute('data-page') !== 'admin-services-internet-detector')
+	function startBootTimer() {
+		if (bootTimer)
 			return;
+
+		bootTimer = window.setInterval(function () {
+			if (!bootBox || !bootBox.isConnected) {
+				removeBoot();
+				return;
+			}
+
+			if (document.getElementById('inetStatusArea') &&
+				document.querySelector('#inetStatusArea .id-label-status')) {
+				removeBoot();
+				return;
+			}
+
+			pullBootPills();
+		}, 4000);
+	}
+
+	function detectorBoot() {
+		if (!document.body)
+			return;
+
+		if (document.body.getAttribute('data-page') !== 'admin-services-internet-detector') {
+			var stale = document.getElementById('koka-id-boot-instant');
+			if (stale && stale.parentNode)
+				stale.parentNode.removeChild(stale);
+			removeBoot();
+			return;
+		}
 
 		var area = document.getElementById('inetStatusArea');
 		if (area && area.querySelector('.id-label-status')) {
@@ -327,8 +367,19 @@
 			return;
 		}
 
-		if (bootBox && bootBox.isConnected)
+		/* Блок мог быть отрисован сразу в HTML (header.ut) — используем его. */
+		if (!bootBox || !bootBox.isConnected) {
+			var instant = document.getElementById('koka-id-boot-instant');
+			if (instant)
+				bootBox = instant;
+		}
+
+		if (bootBox && bootBox.isConnected) {
+			bootPills = bootBox.querySelector('.koka-id-boot-pills');
+			startBootTimer();
+			pullBootPills();
 			return;
+		}
 
 		var view = document.getElementById('view');
 		if (!view)
@@ -353,24 +404,8 @@
 		if (cached)
 			renderBootPills(cached, true);
 
+		startBootTimer();
 		pullBootPills();
-
-		if (!bootTimer) {
-			bootTimer = window.setInterval(function () {
-				if (!bootBox || !bootBox.isConnected) {
-					removeBoot();
-					return;
-				}
-
-				if (document.getElementById('inetStatusArea') &&
-					document.querySelector('#inetStatusArea .id-label-status')) {
-					removeBoot();
-					return;
-				}
-
-				pullBootPills();
-			}, 4000);
-		}
 	}
 
 	function loadMonitored() {
