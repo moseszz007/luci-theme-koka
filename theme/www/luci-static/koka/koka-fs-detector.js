@@ -179,7 +179,25 @@
 		scanTimer = window.setTimeout(function () {
 			scanTimer = null;
 			scan();
+			detectorPills();
 		}, 150);
+	}
+
+	/* На странице детектора плашки статусов рисуются только после ответа
+	 * RPC (иногда несколько секунд). Пока ответа нет — показываем
+	 * «Проверка статусов…», чтобы блок не выглядел пустым. */
+	function detectorPills() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-services-internet-detector')
+			return;
+
+		var area = document.getElementById('inetStatusArea');
+		if (!area || area.querySelector('.id-label-status'))
+			return;
+
+		var wait = document.createElement('span');
+		wait.className = 'id-label-status id-undefined spinning koka-id-wait';
+		wait.textContent = 'Проверка статусов…';
+		area.appendChild(wait);
 	}
 
 	function loadMonitored() {
@@ -252,12 +270,14 @@
 		/* Страховка: даже если наблюдатели не сработали (пересоздан
 		 * #view), раз в секунду проверяем разметку. */
 		window.setInterval(function () {
-			if (!isInterfacesPage())
-				return;
-			scan();
-			refreshStates();
+			if (isInterfacesPage()) {
+				scan();
+				refreshStates();
+			}
+			detectorPills();
 		}, 1000);
 
+		window.addEventListener('koka-ifaces-ready', scan);
 		window.addEventListener('pageshow', schedule);
 	}
 

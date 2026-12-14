@@ -1211,21 +1211,20 @@
 			var icon = E('span', { 'class': 'koka-iface-icon' },
 				img ? E('img', { 'src': img.getAttribute('src'), 'alt': '' }) : null);
 
-			var state = null;
-			if (up)
-				state = E('span', { 'class': 'koka-iface-state on' }, 'подключено');
-			else if (down)
-				state = E('span', { 'class': 'koka-iface-state off' }, 'отключено');
+			/* Плашка состояния есть всегда: живой опрос обновит её,
+			 * даже если в момент сборки карточка ещё не отдала статус. */
+			var state = E('span', {
+				'class': 'koka-iface-state ' + (up ? 'on' : 'off')
+			}, up ? 'подключено' : (down ? 'отключено' : 'проверка…'));
 
 			var headChildren = [
 				icon,
 				E('div', { 'class': 'koka-iface-title' }, [
 					E('div', { 'class': 'koka-iface-name', 'title': name }, name),
 					E('div', { 'class': 'koka-iface-sub' }, proto || 'интерфейс')
-				])
+				]),
+				state
 			];
-			if (state)
-				headChildren.push(state);
 
 			var head = E('div', { 'class': 'koka-iface-head' }, headChildren);
 
@@ -1282,6 +1281,20 @@
 				acts.appendChild(b);
 			});
 
+			var live = E('div', { 'class': 'koka-iface-live idle' }, [
+				E('span', { 'class': 'koka-iface-live-dot', 'aria-hidden': 'true' }),
+				E('span', { 'class': 'koka-iface-live-rate rx' }, [
+					E('i', { 'aria-hidden': 'true' }, '↓'),
+					E('b', {}, '0 Б/с')
+				]),
+				E('span', { 'class': 'koka-iface-live-rate tx' }, [
+					E('i', { 'aria-hidden': 'true' }, '↑'),
+					E('b', {}, '0 Б/с')
+				]),
+				E('span', { 'class': 'koka-iface-live-note' }, 'ожидание'),
+				E('span', { 'class': 'koka-iface-spark', 'aria-hidden': 'true' })
+			]);
+
 			var card = E('article', {
 				'class': 'koka-iface-card' + (down ? ' is-down' : ''),
 				'data-name': name.toLowerCase(),
@@ -1289,6 +1302,7 @@
 			}, [
 				head,
 				details,
+				live,
 				E('div', { 'class': 'koka-iface-foot' }, [ acts ])
 			]);
 
@@ -1301,6 +1315,9 @@
 				cat = 'wan';
 			else if (/^(lan|guest|iot)/i.test(name) || /мост|bridge|статич/i.test(proto))
 				cat = 'lan';
+
+			if (cat === 'vpn' && state)
+				state.textContent = up ? 'туннель активен' : 'нет туннеля';
 
 			GROUPS[cat].items.push(card);
 			cards.push({ el: card, name: name, text: text.toLowerCase() });
@@ -1388,12 +1405,205 @@
 		}
 
 		moveRadar();
+		/* Пусть детектор досыплет радары сразу, а не через 150 мс. */
+		window.dispatchEvent(new Event('koka-ifaces-ready'));
+		startIfaceLive();
 		var tries = 0;
 		var timer = window.setInterval(function () {
 			moveRadar();
 			if (++tries > 20)
 				window.clearInterval(timer);
 		}, 400);
+	}
+
+	/* ---------- живой трафик в карточках интерфейсов ---------- */
+	var IFACE_STATS_CMD = 'for d in /sys/class/net/*; do n=${d##*/}; ' +
+		'[ -r "$d/statistics/rx_bytes" ] && echo "$n $(cat "$d/statistics/rx_bytes") $(cat "$d/statistics/tx_bytes") ' +
+		'$(cat "$d/statistics/rx_packets") $(cat "$d/statistics/tx_packets")"; done';
+	var ifaceLiveTimer = null;
+	var ifaceLivePrev = {};
+
+	function fmtBytes(v) {
+		var u = [ 'B', 'KB', 'MB', 'GB', 'TB', 'PB' ], i = 0;
+
+		v = Math.max(0, v || 0);
+		while (v >= 1024 && i < u.length - 1) {
+			v /= 1024;
+			i++;
+		}
+
+		return (i ? v.toFixed(2) : String(Math.round(v))) + ' ' + u[i];
+	}
+
+	function fmtRate(v) {
+		v = Math.max(0, v || 0);
+		if (v >= 1048576) return (v / 1048576).toFixed(1) + ' МиБ/с';
+		if (v >= 1024) return Math.round(v / 1024) + ' КиБ/с';
+		return Math.round(v) + ' Б/с';
+	}
+
+	function fmtDuration(sec) {
+		sec = Math.max(0, sec || 0);
+
+		var d = Math.floor(sec / 86400);
+		var h = Math.floor(sec % 86400 / 3600);
+		var m = Math.floor(sec % 3600 / 60);
+		var s = Math.floor(sec % 60);
+		var out = [];
+
+		if (d) out.push(d + 'd');
+		out.push(h + 'h');
+		out.push(m + 'm');
+		out.push(s + 's');
+
+		return out.join(' ');
+	}
+
+	function parseIfaceStats(text) {
+		var out = {};
+
+		(text || '').split('\n').forEach(function (line) {
+			var m = line.trim().split(/\s+/);
+			if (m.length >= 3)
+				out[m[0]] = {
+					rx: parseInt(m[1], 10) || 0,
+					tx: parseInt(m[2], 10) || 0,
+					rxp: parseInt(m[3], 10) || 0,
+					txp: parseInt(m[4], 10) || 0
+				};
+		});
+
+		return out;
+	}
+
+	function paintIfaceLive(card, meta, st, now) {
+		var name = card.getAttribute('data-name');
+		var live = card.querySelector('.koka-iface-live');
+		if (!live)
+			return;
+
+		var up = meta.dev ? meta.up : !card.classList.contains('is-down');
+		var prev = ifaceLivePrev[name];
+		var rxRate = 0, txRate = 0;
+
+		if (st) {
+			if (prev && now > prev.t && now - prev.t < 12000) {
+				var dt = (now - prev.t) / 1000;
+				var drx = st.rx - prev.rx, dtx = st.tx - prev.tx;
+				if (drx >= 0) rxRate = drx / dt;
+				if (dtx >= 0) txRate = dtx / dt;
+			}
+			ifaceLivePrev[name] = { t: now, rx: st.rx, tx: st.tx };
+		}
+		else {
+			delete ifaceLivePrev[name];
+		}
+
+		var rxEl = live.querySelector('.rx b'), txEl = live.querySelector('.tx b');
+		var rxs = fmtRate(rxRate), txs = fmtRate(txRate);
+		if (rxEl.textContent !== rxs) rxEl.textContent = rxs;
+		if (txEl.textContent !== txs) txEl.textContent = txs;
+
+		var flow = up && (rxRate + txRate) >= 512;
+		live.classList.toggle('flow', flow);
+		live.classList.toggle('idle', up && !flow);
+		live.classList.toggle('down', !up);
+
+		var note = live.querySelector('.koka-iface-live-note');
+		var noteText = !meta.dev ? 'нет данных' : (!up ? 'нет связи' : (flow ? 'трафик идёт' : 'тишина'));
+		if (note.textContent !== noteText) note.textContent = noteText;
+
+		/* Мини-график за последние 12 замеров. */
+		var hist = live.__kokaHist || (live.__kokaHist = []);
+		hist.push(rxRate + txRate);
+		if (hist.length > 12) hist.shift();
+
+		var max = 1;
+		hist.forEach(function (v) { if (v > max) max = v; });
+
+		var spark = live.querySelector('.koka-iface-spark');
+		while (spark.children.length < 12) spark.appendChild(document.createElement('i'));
+		for (var i = 0; i < 12; i++) {
+			var v = hist[hist.length - 12 + i] || 0;
+			spark.children[i].style.height = Math.max(2, Math.round(v / max * 18)) + 'px';
+		}
+
+		/* Плашка состояния: для туннелей формулировка другая. */
+		var state = card.querySelector('.koka-iface-state');
+		if (state && meta.dev) {
+			var vpn = !!card.closest('.koka-cat-vpn');
+			var label = up ? (vpn ? 'туннель активен' : 'подключено')
+				: (vpn ? 'нет туннеля' : 'отключено');
+			state.classList.toggle('on', up);
+			state.classList.toggle('off', !up);
+			if (state.textContent !== label) state.textContent = label;
+		}
+
+		/* Суммы RX/TX и время работы в деталях тоже обновляем. */
+		if (st || meta.uptime != null) {
+			[].slice.call(card.querySelectorAll('.koka-iface-kvrow')).forEach(function (row) {
+				var k = row.querySelector('.k'), v = row.querySelector('.v');
+				if (!k || !v)
+					return;
+
+				var key = k.textContent.trim();
+				var text = null;
+
+				if (st && /^(rx|received|получено)/i.test(key))
+					text = fmtBytes(st.rx) + ' (' + st.rxp + ' пак.)';
+				else if (st && /^(tx|transmitted|передано)/i.test(key))
+					text = fmtBytes(st.tx) + ' (' + st.txp + ' пак.)';
+				else if (meta.uptime != null && /время работы|uptime/i.test(key))
+					text = fmtDuration(meta.uptime);
+
+				if (text !== null && v.textContent !== text)
+					v.textContent = text;
+			});
+		}
+
+		card.classList.toggle('is-down', !!meta.dev && !up);
+	}
+
+	function ifaceLiveTick() {
+		if (!document.body || document.body.getAttribute('data-page') !== 'admin-network-network' || document.hidden)
+			return;
+
+		Promise.all([
+			L.require('network').then(function (network) {
+				return network.getNetworks();
+			}).catch(function () { return []; }),
+			L.require('fs').then(function (fs) {
+				return fs.exec('/bin/sh', [ '-c', IFACE_STATS_CMD ]);
+			}).catch(function () { return null; })
+		]).then(function (res) {
+			var nets = res[0] || [];
+			var stats = parseIfaceStats(res[1] && res[1].stdout);
+			var now = Date.now();
+			var info = {};
+
+			nets.forEach(function (n) {
+				var dev = n.getL3Device && n.getL3Device();
+				info[n.getName()] = {
+					up: !!(n.isUp && n.isUp()),
+					uptime: n.getUptime ? n.getUptime() : null,
+					dev: dev && dev.getName ? dev.getName() : null
+				};
+			});
+
+			[].slice.call(document.querySelectorAll('.koka-iface-card')).forEach(function (card) {
+				var name = card.getAttribute('data-name');
+				var meta = info[name] || {};
+				var st = stats[meta.dev] || stats[name] || null;
+				paintIfaceLive(card, meta, st, now);
+			});
+		}).catch(function () {});
+	}
+
+	function startIfaceLive() {
+		if (ifaceLiveTimer)
+			return;
+		ifaceLiveTick();
+		ifaceLiveTimer = window.setInterval(ifaceLiveTick, 2500);
 	}
 
 	/* Единый современный заголовок страницы: иконка + название + описание. */

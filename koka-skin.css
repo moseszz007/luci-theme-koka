@@ -827,6 +827,8 @@ body[data-page="admin-network-network"] #view tr[id^="cbi-network-dev:"] .koka-d
 	--fs-text: var(--d);
 	--fs-dim: var(--c);
 	--fs-faint: var(--w);
+	/* Подсказка-пример в поле: заметно тише настоящего текста. */
+	--fs-placeholder: color-mix(in srgb, var(--fs-dim) 58%, transparent);
 	--fs-good: var(--O);
 	--fs-warn: var(--R);
 	--fs-danger: var(--K);
@@ -4340,6 +4342,31 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 .koka-iface-details strong { color: color-mix(in srgb, var(--c) 82%, transparent); font-weight: 600; }
 .koka-iface-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); }
 .koka-iface-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+
+/* Живой трафик: скорость, пульс «идёт/тишина» и мини-график. */
+.koka-iface-live { display: flex; align-items: center; gap: 9px; padding-top: 9px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); font-size: .74rem; color: color-mix(in srgb, var(--c) 58%, transparent); }
+.koka-iface-live-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: color-mix(in srgb, var(--c) 32%, transparent); }
+.koka-iface-live.flow .koka-iface-live-dot { background: var(--t); animation: koka-iface-flow 1.6s ease-out infinite; }
+.koka-iface-live.down .koka-iface-live-dot { background: var(--K); }
+.koka-iface-live-rate { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.koka-iface-live-rate i { font-style: normal; font-weight: 700; color: var(--a); }
+.koka-iface-live-rate.tx i { color: var(--t); }
+.koka-iface-live-rate b { font-weight: 600; color: color-mix(in srgb, var(--c) 88%, transparent); font-variant-numeric: tabular-nums; }
+.koka-iface-live-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.koka-iface-live.flow .koka-iface-live-note { color: var(--t); }
+.koka-iface-live.down .koka-iface-live-note { color: var(--K); }
+.koka-iface-spark { display: flex; align-items: flex-end; gap: 1px; width: 52px; height: 18px; margin-left: auto; flex: 0 0 auto; }
+.koka-iface-spark i { flex: 1 1 0; min-height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--a) 68%, transparent); opacity: .85; transition: height .3s ease; }
+.koka-iface-live.down .koka-iface-spark i { background: color-mix(in srgb, var(--K) 45%, transparent); }
+@keyframes koka-iface-flow {
+	0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 45%, transparent); }
+	70% { box-shadow: 0 0 0 6px transparent; }
+	100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.koka-iface-live.flow .koka-iface-live-dot { animation: none; }
+	.koka-iface-spark i { transition: none; }
+}
 @media (max-width: 560px) { .koka-iface-grid { grid-template-columns: 1fr; } }
 
 .koka-iface-actions > div { display: flex; align-items: center; gap: 4px; }
