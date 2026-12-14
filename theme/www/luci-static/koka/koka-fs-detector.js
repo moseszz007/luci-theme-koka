@@ -211,8 +211,6 @@
 			return;
 		}
 
-		removeBoot();
-
 		var sig = [].map.call(pills, function (p) { return p.textContent.trim(); }).join('|');
 		if (sig !== pillsSig) {
 			pillsSig = sig;
@@ -337,7 +335,7 @@
 
 		var note = bootBox && bootBox.querySelector('.koka-id-boot-note');
 		if (note)
-			note.textContent = cached ? 'последние данные, обновляю…' : 'проверяю статусы…';
+			note.textContent = cached ? 'последние данные, обновляю…' : 'статусы обновляются автоматически';
 	}
 
 	function readBootCache() {
@@ -406,6 +404,7 @@
 			return;
 
 		if (document.body.getAttribute('data-page') !== 'admin-services-internet-detector') {
+			document.body.classList.remove('koka-id-settings');
 			var stale = document.getElementById('koka-id-boot-instant');
 			if (stale && stale.parentNode)
 				stale.parentNode.removeChild(stale);
@@ -414,10 +413,6 @@
 		}
 
 		var area = document.getElementById('inetStatusArea');
-		if (area && area.querySelector('.id-label-status')) {
-			removeBoot();
-			return;
-		}
 
 		/* Блок мог быть отрисован сразу в HTML (header.ut) — используем его. */
 		if (!bootBox || !bootBox.isConnected) {
@@ -444,13 +439,12 @@
 				'<span class="koka-id-boot-ico" aria-hidden="true"></span>' +
 				'<b>Интернет-детектор</b>' +
 				'<span class="koka-id-boot-note">проверяю статусы…</span>' +
+				'<button type="button" class="btn koka-id-settings-toggle">Настройки</button>' +
 			'</div>' +
 			'<div class="koka-id-boot-pills">' +
 				'<span class="id-label-status id-undefined spinning">Проверка статусов…</span>' +
 			'</div>' +
-			'<div class="koka-id-boot-skel" aria-hidden="true">' +
-				'<span></span><span></span><span></span>' +
-			'</div>';
+			'<div class="koka-id-boot-hint">Расширенные настройки — по кнопке «Настройки».</div>';
 
 		view.insertBefore(bootBox, view.firstChild);
 		bootPills = bootBox.querySelector('.koka-id-boot-pills');
@@ -543,8 +537,34 @@
 		window.addEventListener('pageshow', schedule);
 	}
 
+	function bindIdSettings() {
+		if (document.__kokaIdToggleBound)
+			return;
+
+		document.__kokaIdToggleBound = true;
+
+		document.addEventListener('click', function (ev) {
+			var b = ev.target && ev.target.closest
+				? ev.target.closest('.koka-id-settings-toggle') : null;
+			if (!b)
+				return;
+
+			ev.preventDefault();
+			var open = document.body.classList.toggle('koka-id-settings');
+			b.textContent = open ? 'Скрыть настройки' : 'Настройки';
+
+			if (open) {
+				var map = document.querySelector('#view .cbi-map');
+				if (map)
+					map.scrollIntoView({ block: 'start' });
+			}
+		});
+	}
+
 	function boot() {
 		var tries = 0;
+
+		bindIdSettings();
 
 		/* Быстрые плашки детектора не должны ждать, пока найдётся ссылка меню. */
 		detectorBoot();

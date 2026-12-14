@@ -4438,6 +4438,25 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 }
 .koka-id-boot-note { margin-left: auto; color: color-mix(in srgb, var(--c) 60%, transparent); font-size: .7rem; }
 .koka-id-boot-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.koka-id-boot-hint { font-size: .72rem; color: color-mix(in srgb, var(--c) 55%, transparent); }
+.koka-id-settings-toggle {
+	margin-left: 8px;
+	height: 30px !important;
+	min-height: 30px !important;
+	padding: 0 12px !important;
+	font-size: .78rem !important;
+	border-radius: 9px !important;
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+
+/* Форма приложения грузится 2-3 с: показываем её по кнопке «Настройки». */
+body[data-page="admin-services-internet-detector"] #view .cbi-map,
+body[data-page="admin-services-internet-detector"] .cbi-page-actions { display: none; }
+body[data-page="admin-services-internet-detector"].koka-id-settings #view .cbi-map,
+body[data-page="admin-services-internet-detector"].koka-id-settings .cbi-page-actions { display: block; }
+
+.koka-id-boot .id-label-status { color: #fff !important; }
 .koka-id-boot-skel { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
 .koka-id-boot-skel span {
 	height: 10px;

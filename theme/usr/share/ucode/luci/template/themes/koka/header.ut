@@ -82,13 +82,12 @@ text: _('You must enable JavaScript in your browser or LuCI will not work proper
 		<span class="koka-id-boot-ico" aria-hidden="true"></span>
 		<b>Интернет-детектор</b>
 		<span class="koka-id-boot-note">проверяю статусы…</span>
+		<button type="button" class="btn koka-id-settings-toggle">Настройки</button>
 	</div>
 	<div class="koka-id-boot-pills">
 		<span class="id-label-status id-undefined spinning">Проверка статусов…</span>
 	</div>
-	<div class="koka-id-boot-skel" aria-hidden="true">
-		<span></span><span></span><span></span>
-	</div>
+	<div class="koka-id-boot-hint">Расширенные настройки — по кнопке «Настройки».</div>
 </div>
 <script>
 (function () {
