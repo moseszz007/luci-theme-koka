@@ -54,6 +54,7 @@ try {
 	}
 } catch (e) {}
 </script>
+<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 <script>L.require("menu-koka"),L.require("koka-fs-select");</script>
 {% endif %}
 	</body>
