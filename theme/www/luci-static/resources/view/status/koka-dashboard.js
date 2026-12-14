@@ -446,6 +446,95 @@ const KOKA_SERVICES = [
 	{ id: 'luci', name: 'LuCI', rx: /^uhttpd$|^rpcd$/, href: 'admin/status/overview', init: 'uhttpd' }
 ];
 
+var SVC_CACHE = 'koka-svc-cache';
+var svcTimer = null;
+
+function parseSvcProcs(text) {
+	var out = [];
+
+	(text || '').split('\n').forEach(function(line) {
+		var f = line.split('\t');
+
+		if (f.length >= 3 && f[2])
+			out.push({ pid: f[0], name: f[2] });
+	});
+
+	return out;
+}
+
+function svcCacheRead() {
+	try {
+		var d = JSON.parse(localStorage.getItem(SVC_CACHE) || 'null');
+		return (d && d.procs && d.procs.length) ? d : null;
+	}
+	catch (e) { return null; }
+}
+
+function svcCacheWrite(procs, installed) {
+	try {
+		localStorage.setItem(SVC_CACHE, JSON.stringify({ procs: procs, installed: installed }));
+	}
+	catch (e) {}
+}
+
+function buildServiceRows(procs, installed) {
+	return KOKA_SERVICES.map(function(s) {
+		const matches = procs.filter(function(p) { return s.rx.test(p.name); });
+		const pid = matches.length ? matches[0].pid : null;
+		const present = !s.init || installed.indexOf(s.init) >= 0;
+
+		const link = E('a', {
+			'class': 'koka-service-link' + (present ? '' : ' koka-service-absent'),
+			'href': L.url(s.href),
+			'title': s.name
+		}, [
+			E('span', { 'class': 'koka-dot' + (pid ? ' on' : '') }),
+			E('span', { 'class': 'koka-service-name' }, s.name),
+			E('span', { 'class': 'koka-service-meta' }, !present
+				? 'не установлен'
+				: (pid ? (matches.length > 1 ? matches.length + ' проц.' : 'PID ' + pid) : 'остановлен'))
+		]);
+
+		const btn = present && s.restart ? E('button', {
+			'class': 'koka-service-restart',
+			'type': 'button',
+			'title': 'Перезапустить ' + s.name,
+			'aria-label': 'Перезапустить ' + s.name
+		}, E('span', { 'class': 'koka-ico koka-ico-reboot' })) : E('span', { 'class': 'koka-service-restart-slot' });
+
+		if (present && s.restart) {
+			btn.addEventListener('click', function(ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				restartService(s, btn);
+			});
+		}
+
+		return E('div', { 'class': 'koka-service' }, [ link, btn ]);
+	});
+}
+
+/* Статусы служб тянем отдельно от тяжёлого fetchAll: быстро и без гонок. */
+function fetchServices(refs) {
+	return L.require('fs').then(function(fs) {
+		return Promise.all([
+			L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 6000, ''), ''),
+			L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', INIT_PROBE_SCRIPT ]), 4000, ''), '')
+		]);
+	}).then(function(res) {
+		var procs = parseSvcProcs(res[0] || '');
+		var installed = String(res[1] || '').trim().split(/\s+/).filter(Boolean);
+		var complete = procs.some(function(p) { return p.name === 'procd'; }) &&
+			procs.some(function(p) { return p.name === 'ubusd'; });
+
+		if (!complete || !refs.services)
+			return;
+
+		svcCacheWrite(procs, installed);
+		contentIfChanged(refs.services, buildServiceRows(procs, installed));
+	}).catch(function() {});
+}
+
 function zmCompOf(name, ppid) {
 	if (ppid === 2 || /^(kworker|ksoftirqd|kthreadd|migration|rcu_|irq\/|watchdog|cpuhp)/.test(name))
 		return ZM_BY_ID.kernel;
@@ -612,7 +701,7 @@ function fetchAll() {
 		readFile('/proc/sys/net/netfilter/nf_conntrack_count'),
 		readFile('/proc/sys/net/netfilter/nf_conntrack_max'),
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', SYS_PROBE_SCRIPT ]), 4000, ''), ''),
-		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 4000, ''), ''),
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 6000, ''), ''),
 		'',
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), ''),
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', INIT_PROBE_SCRIPT ]), 4000, ''), '')
@@ -1343,6 +1432,23 @@ return view.extend({
 		refs.services = E('div', { 'class': 'koka-services' });
 		services.body.appendChild(refs.services);
 
+		var svcCache = svcCacheRead();
+
+		if (svcCache)
+			contentIfChanged(refs.services, buildServiceRows(svcCache.procs, svcCache.installed));
+		else
+			contentIfChanged(refs.services, E('div', { 'class': 'koka-empty' }, 'Проверяю службы…'));
+
+		fetchServices(refs);
+
+		if (svcTimer)
+			window.clearInterval(svcTimer);
+
+		svcTimer = window.setInterval(function() {
+			if (refs.services)
+				fetchServices(refs);
+		}, 5000);
+
 		const ports = card('koka-ico-plug', 'Порты');
 		ports.el.classList.add('span7');
 		refs.ports = E('div', { 'class': 'koka-ports' });
@@ -2011,44 +2117,6 @@ return view.extend({
 				lease
 			]);
 		}) : E('div', { 'class': 'koka-empty' }, 'Нет DHCP-аренд'));
-
-		const procs = (data.resources && data.resources.processes) || [];
-		const installed = data.installed || [];
-
-		contentIfChanged(refs.services, procs.length ? KOKA_SERVICES.map(function(s) {
-			const matches = procs.filter(function(p) { return s.rx.test(p.name); });
-			const pid = matches.length ? matches[0].pid : null;
-			const present = !s.init || installed.indexOf(s.init) >= 0;
-
-			const link = E('a', {
-				'class': 'koka-service-link' + (present ? '' : ' koka-service-absent'),
-				'href': L.url(s.href),
-				'title': s.name
-			}, [
-				E('span', { 'class': 'koka-dot' + (pid ? ' on' : '') }),
-				E('span', { 'class': 'koka-service-name' }, s.name),
-				E('span', { 'class': 'koka-service-meta' }, !present
-					? 'не установлен'
-					: (pid ? (matches.length > 1 ? matches.length + ' проц.' : 'PID ' + pid) : 'остановлен'))
-			]);
-
-			const btn = present && s.restart ? E('button', {
-				'class': 'koka-service-restart',
-				'type': 'button',
-				'title': 'Перезапустить ' + s.name,
-				'aria-label': 'Перезапустить ' + s.name
-			}, E('span', { 'class': 'koka-ico koka-ico-reboot' })) : E('span', { 'class': 'koka-service-restart-slot' });
-
-			if (present && s.restart) {
-				btn.addEventListener('click', function(ev) {
-					ev.preventDefault();
-					ev.stopPropagation();
-					restartService(s, btn);
-				});
-			}
-
-			return E('div', { 'class': 'koka-service' }, [ link, btn ]);
-		}) : E('div', { 'class': 'koka-empty' }, 'Нет данных по процессам'));
 
 		const activePorts = data.ports.filter(function(p) { return p.carrier; }).length;
 		setText(refs.portsCount, activePorts + ' из ' + data.ports.length + ' активны');
