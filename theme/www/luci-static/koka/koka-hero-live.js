@@ -196,6 +196,18 @@
 	function start() {
 		if (timer)
 			return;
+
+		/* До прихода данных красим фон оптимистично в зелёный,
+		 * чтобы при обновлении не было синего/красного всплеска. */
+		if (isDashboard()) {
+			var b = document.body.style;
+			if (!b.getPropertyValue('--koka-glow-a')) {
+				b.setProperty('--koka-glow-a', '#34d399');
+				b.setProperty('--koka-glow-b', '#2dd4bf');
+				b.setProperty('--koka-glow-c', '#7aa2ff');
+			}
+		}
+
 		tick();
 		timer = window.setInterval(tick, 2500);
 	}
