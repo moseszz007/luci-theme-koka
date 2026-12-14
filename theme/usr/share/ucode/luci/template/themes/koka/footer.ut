@@ -15,7 +15,7 @@ Powered by
 </footer>
 </main>
 </div>
-<script>try{if(window.L&&L.env&&window.__kokaTok)L.env.pkgs_update_time=window.__kokaTok;}catch(e){}</script>
+<script>try{if(window.L&&L.env&&window.__kokaTok){L.env.pkgs_update_time=window.__kokaTok;if(L.env.resource_version)L.env.resource_version=L.env.resource_version.replace(/-[^-]+$/, '-'+window.__kokaTok);}}catch(e){}</script>
 <script>
 /* Страховка от гонки ядра LuCI: network.js вызывает hasSystemFeature до того,
  * как пришёл ответ luci.getFeatures, и страница падает с "reading 'wifi'".
