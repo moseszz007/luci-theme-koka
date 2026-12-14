@@ -106,6 +106,18 @@ ensure_detector() {
 
 	[ -f /etc/config/internet-detector ] || touch /etc/config/internet-detector
 
+	# Koka: patched detector view — кэш данных формы для быстрых повторных загрузок.
+	DET_VIEW=/www/luci-static/resources/view/internet-detector.js
+	DET_PATCH=/usr/share/koka/internet-detector.js
+	if [ -f "$DET_VIEW" ] && [ -f "$DET_PATCH" ]; then
+		if ! grep -q "koka-id-appdata" "$DET_VIEW"; then
+			[ -f "$DET_VIEW.bak-koka" ] || cp "$DET_VIEW" "$DET_VIEW.bak-koka"
+			cp "$DET_PATCH" "$DET_VIEW"
+		fi
+	fi
+	rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-modulecache
+
 	if ! uci -q show internet-detector 2>/dev/null | grep -q "=instance"; then
 		wan_dev=""
 		if command -v jsonfilter >/dev/null 2>&1; then

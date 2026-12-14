@@ -8,6 +8,12 @@ if [ -f "$IFACE_JS.bak-koka" ]; then
 	rm -f "$IFACE_JS.bak-koka"
 fi
 
+DET_VIEW=/www/luci-static/resources/view/internet-detector.js
+if [ -f "$DET_VIEW.bak-koka" ]; then
+	cp "$DET_VIEW.bak-koka" "$DET_VIEW"
+	rm -f "$DET_VIEW.bak-koka"
+fi
+
 # Restore the stock interface icons.
 for icon in /www/luci-static/resources/icons/*.bak-koka; do
 	[ -e "$icon" ] || continue

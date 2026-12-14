@@ -244,6 +244,16 @@ window.setTimeout(function () {
 {% endif %}
 
 <script>try{var q=localStorage.getItem('koka-qa');if(q)document.documentElement.setAttribute('data-koka-qa',q);}catch(e){}</script>
+{% let _koka_page = join('-', length(ctx.path) ? ctx.path : ctx.request_path); %}
+{% if (_koka_page == 'admin-services-internet-detector'): %}
+<link rel="preload" as="script" href="{{ resource }}/view/internet-detector.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/network.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/tools/network.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/form.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/ui.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/rpc.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+<link rel="preload" as="script" href="{{ resource }}/uci.js?v={{ version.luciversion }}-{{ pkgs_update_time }}">
+{% endif %}
 <script src="{{ resource }}/cbi.js?v={{ _koka_tok }}"></script>
 <script src="{{ media }}/koka-fs-sync.js?v={{ _koka_tok }}"></script>
 <script src="{{ media }}/koka-icon-bust.js?v={{ _koka_tok }}"></script>
