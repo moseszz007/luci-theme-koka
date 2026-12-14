@@ -2574,6 +2574,41 @@ html[data-koka-qa="mono"] {
 	color: var(--fs-danger, #f87171);
 }
 
+.koka-topo-status[data-state="warn"] {
+	background: color-mix(in srgb, var(--fs-accent, #7aa2ff) 16%, transparent);
+	color: var(--fs-accent, #7aa2ff);
+}
+
+.koka-topo-status[data-state="warn"]::before {
+	content: "";
+	display: inline-block;
+	width: .55em;
+	height: .55em;
+	margin-right: .38em;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	vertical-align: -0.05em;
+	animation: koka-spin .8s linear infinite;
+}
+
+/* Плашка «Проверка…»: спиннер вместо точки, пока данных нет. */
+.koka-pill.is-loading {
+	color: var(--fs-accent, #7aa2ff);
+	background: color-mix(in srgb, var(--fs-accent, #7aa2ff) 14%, transparent);
+	border-color: color-mix(in srgb, var(--fs-accent, #7aa2ff) 32%, transparent);
+}
+
+.koka-pill.is-loading i {
+	width: .7em;
+	height: .7em;
+	background: transparent !important;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: koka-spin .8s linear infinite;
+}
+
 @media (max-width: 900px) {
 	.koka-topo { gap: 10px; }
 	.koka-topo-node { width: 78px; }

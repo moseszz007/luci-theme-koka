@@ -868,8 +868,8 @@ function updateResChart(svg, hist) {
 	return top;
 }
 
-function pill(text) {
-	return E('span', { 'class': 'koka-pill' }, [
+function pill(text, loading) {
+	return E('span', { 'class': 'koka-pill' + (loading ? ' is-loading' : '') }, [
 		E('i'),
 		E('span', {}, text || '—')
 	]);
@@ -1156,7 +1156,7 @@ return view.extend({
 
 		const refs = this.refs = {};
 
-		const heroPill = pill('—');
+		const heroPill = pill('Проверка…', true);
 		const heroName = E('h2', { 'class': 'koka-hero-name' }, '—');
 		const heroModel = E('div', { 'class': 'koka-hero-sub' }, '—');
 		const heroFw = E('div', { 'class': 'koka-hero-sub' }, '—');
@@ -1236,7 +1236,7 @@ return view.extend({
 		});
 
 		const internet = card('koka-ico-net', 'Интернет');
-		const internetPill = pill('—');
+		const internetPill = pill('Проверка…', true);
 		internet.el.classList.add('span7');
 		internet.el.firstElementChild.appendChild(internetPill);
 		refs.netPill = internetPill;
@@ -1276,7 +1276,9 @@ return view.extend({
 		refs.sparkWrap = sparkWrap;
 		refs.sparkNote = sparkNote;
 
-		refs.detector = E('div', { 'class': 'koka-vpns' });
+		refs.detector = E('div', { 'class': 'koka-vpns' }, E('span', {
+			'class': 'koka-pill is-loading'
+		}, [ E('i'), E('span', {}, 'Проверка подключений…') ]));
 		internet.body.appendChild(refs.detector);
 
 		const system = card('koka-ico-sys', 'Система');
