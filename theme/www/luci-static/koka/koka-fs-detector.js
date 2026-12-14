@@ -447,6 +447,9 @@
 			'</div>' +
 			'<div class="koka-id-boot-pills">' +
 				'<span class="id-label-status id-undefined spinning">Проверка статусов…</span>' +
+			'</div>' +
+			'<div class="koka-id-boot-skel" aria-hidden="true">' +
+				'<span></span><span></span><span></span>' +
 			'</div>';
 
 		view.insertBefore(bootBox, view.firstChild);

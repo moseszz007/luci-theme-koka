@@ -4438,6 +4438,22 @@ body[data-page="admin-network-network"] .cbi-section-actions .down {
 }
 .koka-id-boot-note { margin-left: auto; color: color-mix(in srgb, var(--c) 60%, transparent); font-size: .7rem; }
 .koka-id-boot-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.koka-id-boot-skel { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.koka-id-boot-skel span {
+	height: 10px;
+	border-radius: 6px;
+	background: linear-gradient(90deg,
+		color-mix(in srgb, var(--c) 8%, transparent),
+		color-mix(in srgb, var(--c) 18%, transparent),
+		color-mix(in srgb, var(--c) 8%, transparent));
+	background-size: 200% 100%;
+	animation: koka-skel-shimmer 1.2s ease-in-out infinite;
+}
+.koka-id-boot-skel span:nth-child(2) { width: 85%; }
+.koka-id-boot-skel span:nth-child(3) { width: 60%; }
+@media (prefers-reduced-motion: reduce) {
+	.koka-id-boot-skel span { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
 	.koka-id-boot-ico { animation: none; }
 }
