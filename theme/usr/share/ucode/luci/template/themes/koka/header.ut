@@ -90,12 +90,12 @@ text: _('You must enable JavaScript in your browser or LuCI will not work proper
 <script>
 (function () {
 	try {
+		var box = document.getElementById('koka-id-boot-instant');
+		if (!box) return;
 		var raw = localStorage.getItem('koka-id-status');
 		if (!raw) return;
 		var d = JSON.parse(raw);
 		if (!d || !d.items || !d.items.length || Date.now() - (d.ts || 0) > 900000) return;
-		var box = document.getElementById('koka-id-boot-instant');
-		if (!box) return;
 		var pills = box.querySelector('.koka-id-boot-pills');
 		pills.textContent = '';
 		d.items.forEach(function (it) {

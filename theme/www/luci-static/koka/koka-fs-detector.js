@@ -248,6 +248,80 @@
 	var bootTimer = null;
 	var BOOT_CACHE = 'koka-id-status';
 
+	function cacheItems(items) {
+		try {
+			localStorage.setItem(BOOT_CACHE, JSON.stringify({ ts: Date.now(), items: items }));
+		}
+		catch (e) {}
+	}
+
+	function cachedAge() {
+		try {
+			var d = JSON.parse(localStorage.getItem(BOOT_CACHE) || 'null');
+			if (d && d.items && d.items.length)
+				return Date.now() - (d.ts || 0);
+		}
+		catch (e) {}
+
+		return Infinity;
+	}
+
+	/* Прямой вызов ubus без загрузки модуля rpc: быстрее на слабых CPU. */
+	function directUIPoll() {
+		if (!window.L || !L.env || !L.url)
+			return Promise.reject(new Error('no LuCI env'));
+
+		var session = L.env.sessionid || '00000000000000000000000000000000';
+
+		return fetch(L.url('admin/ubus'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'same-origin',
+			body: JSON.stringify({
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'call',
+				params: [ session, 'luci.internet-detector', 'UIPoll', {} ]
+			})
+		}).then(function (res) {
+			return res.json();
+		}).then(function (msg) {
+			if (!msg || !msg.result || msg.result[0] !== 0)
+				throw new Error('UIPoll failed');
+			return msg.result[1];
+		});
+	}
+
+	function statusItems(data) {
+		var list = ((data && data.instances) || []).slice();
+
+		list.sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
+
+		return list.map(function (i) {
+			var ok = i.inet == 0, unk = i.inet == -1;
+			return {
+				cls: ok ? 'id-connected' : (unk ? 'id-undefined spinning' : 'id-disconnected'),
+				text: (i.instance || '?') + ': ' +
+					(ok ? 'Подключён' : (unk ? 'Неизвестно' : 'Отключен'))
+			};
+		});
+	}
+
+	/* Прогреваем кэш на любой странице, чтобы детектор открывался сразу со статусами. */
+	function warmCache() {
+		if (!document.body || document.body.getAttribute('data-page') === 'admin-services-internet-detector')
+			return;
+
+		if (cachedAge() < 60000)
+			return;
+
+		directUIPoll().then(function (data) {
+			var items = statusItems(data);
+			if (items.length)
+				cacheItems(items);
+		}).catch(function () {});
+	}
+
 	function renderBootPills(items, cached) {
 		if (!bootPills || !bootPills.isConnected)
 			return;
@@ -281,38 +355,16 @@
 		if (!bootPills || !bootPills.isConnected)
 			return;
 
-		L.require('rpc').then(function (rpc) {
-			var call = rpc.declare({
-				object: 'luci.internet-detector',
-				method: 'UIPoll',
-				expect: { '': {} }
-			});
-			return call();
-		}).then(function (data) {
+		directUIPoll().then(function (data) {
 			if (!bootPills || !bootPills.isConnected)
 				return;
 
-			var list = (data && data.instances) || [];
-			if (!list.length)
+			var items = statusItems(data);
+			if (!items.length)
 				return;
 
-			list.sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
-
-			var items = list.map(function (i) {
-				var ok = i.inet == 0, unk = i.inet == -1;
-				return {
-					cls: ok ? 'id-connected' : (unk ? 'id-undefined spinning' : 'id-disconnected'),
-					text: (i.instance || '?') + ': ' +
-						(ok ? 'Подключён' : (unk ? 'Неизвестно' : 'Отключен'))
-				};
-			});
-
 			renderBootPills(items);
-
-			try {
-				localStorage.setItem(BOOT_CACHE, JSON.stringify({ ts: Date.now(), items: items }));
-			}
-			catch (e) {}
+			cacheItems(items);
 		}).catch(function () {});
 	}
 
@@ -497,6 +549,12 @@
 			detectorBoot();
 			detectorPills();
 		}, 600);
+
+		/* На других страницах заранее обновляем кэш статусов. */
+		window.setTimeout(warmCache, 1800);
+		window.addEventListener('pageshow', function () {
+			window.setTimeout(warmCache, 800);
+		});
 
 		(function waitForMenu() {
 			detectorHref = findDetectorLink();

@@ -69,14 +69,31 @@ let _lang = dispatcher.lang;
 let _lbase = lc(split(_lang, /[-_]/)[0]);
 let _rtl = index([ 'ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'khw', 'ks', 'ps', 'sd', 'ug', 'ur', 'yi' ], _lbase) >= 0;
 
-/* Токен версии темы: mtime собственного CSS. Меняется при любом обновлении
- * темы, даже если база пакетов не переписалась, и сбрасывает кэш мобильных
- * браузеров, которые иначе могут сутками показывать старый JS. */
+/* Токен версии темы: самый свежий mtime среди CSS и JS темы. Иначе
+ * обновление только скриптов не меняло токен, и браузер продолжал
+ * показывать старый JS из кэша. */
 let _koka_tok = pkgs_update_time;
 try {
-	let _koka_st = require('fs').stat('/www' + media + '/cascade.css');
-	if (_koka_st && _koka_st.mtime)
-		_koka_tok = _koka_st.mtime;
+	let _koka_paths = [
+		'/www' + media + '/cascade.css',
+		'/www' + media + '/koka-fs-sync.js',
+		'/www' + media + '/koka-icon-bust.js',
+		'/www' + media + '/koka-fs-wifi.js',
+		'/www' + media + '/koka-fs-detector.js',
+		'/www' + media + '/koka-fs-polish.js',
+		'/www' + media + '/koka-toasts.js',
+		'/www' + media + '/koka-hero-live.js'
+	];
+	let _koka_mt = 0;
+
+	for (let _koka_i = 0; _koka_i < length(_koka_paths); _koka_i++) {
+		let _koka_st = require('fs').stat(_koka_paths[_koka_i]);
+		if (_koka_st && _koka_st.mtime && _koka_st.mtime > _koka_mt)
+			_koka_mt = _koka_st.mtime;
+	}
+
+	if (_koka_mt > 0)
+		_koka_tok = _koka_mt;
 } catch (e) {}
 %}
 
