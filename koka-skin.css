@@ -1379,6 +1379,25 @@ html[data-koka-qa="mono"] {
 	color: var(--K, #dc2626);
 }
 
+.koka-net-pill.loading {
+	display: inline-flex;
+	align-items: center;
+	gap: .35em;
+	background: color-mix(in srgb, var(--a) 14%, transparent);
+	color: var(--a);
+}
+
+.koka-net-pill.loading::before {
+	content: "";
+	width: .55em;
+	height: .55em;
+	flex: 0 0 auto;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: koka-spin .8s linear infinite;
+}
+
 .koka-det-ms {
 	margin-inline-start: auto;
 	flex: 0 0 auto;

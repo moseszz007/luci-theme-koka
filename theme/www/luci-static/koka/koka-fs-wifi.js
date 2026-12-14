@@ -109,7 +109,7 @@
 	}
 
 	function pingLatency(host, iface) {
-		var args = [ '-c', '1', '-W', '3' ];
+		var args = [ '-c', '1', '-W', '2' ];
 
 		if (iface)
 			args = args.concat([ '-I', iface ]);
@@ -207,18 +207,89 @@
 		});
 	}
 
+	var INET_CACHE = 'koka-id-inet-cards';
+
+	function readInetCache() {
+		try {
+			var d = JSON.parse(localStorage.getItem(INET_CACHE) || '[]');
+			return Array.isArray(d) ? d : [];
+		}
+		catch (e) { return []; }
+	}
+
+	function writeInetCache(items) {
+		try { localStorage.setItem(INET_CACHE, JSON.stringify(items)); }
+		catch (e) {}
+	}
+
+	/* Карточка экземпляра: сразу с плашкой «проверка…», затем статус. */
+	function detRow(inst, state) {
+		var type = typeOf(inst);
+		var name = inst.description || inst.name || inst._id;
+		var host = (inst._hosts && inst._hosts[0]) || '1.1.1.1';
+		var icons = {
+			internet: 'koka-ico-net', vpn: 'koka-ico-shield',
+			dns: 'koka-ico-dns', wifi: 'koka-ico-link'
+		};
+
+		var pill = netPill(state ? state.text : 'проверка…',
+			state ? state.kind : 'loading');
+		var note = E('div', { class: 'koka-det-params' },
+			state ? state.note : (host ? host + ' · проверяю…' : 'проверяю…'));
+
+		var row = E('div', {
+			class: 'koka-det',
+			'data-id': inst._id,
+			title: name + (host ? ' · ' + host : '')
+		}, [
+			E('div', { class: 'koka-det-main' }, [
+				E('span', { class: 'koka-ico ' + (icons[type] || 'koka-ico-net') }),
+				E('span', { class: 'koka-det-name' }, name),
+				pill
+			]),
+			note
+		]);
+
+		row.__pill = pill;
+		row.__note = note;
+		row.__inst = inst;
+
+		return row;
+	}
+
 	function refreshInternet(box) {
 		Promise.all([ detectorInstances(), linkStates() ]).then(function (res) {
 			var list = res[0];
 			var links = res[1];
-			var icons = { internet: 'koka-ico-net', vpn: 'koka-ico-shield', dns: 'koka-ico-dns', wifi: 'koka-ico-link' };
 
 			if (!list.length) {
 				box.textContent = 'Экземпляры не заданы (Службы → Internet Detector → Экземпляры)';
 				return;
 			}
 
-			return Promise.all(list.map(function (inst) {
+			var cache = {};
+
+			readInetCache().forEach(function (c) {
+				if (c && c.id)
+					cache[c.id] = c;
+			});
+
+			var rows = list.map(function (inst) { return detRow(inst, cache[inst._id]); });
+			var sig = rows.map(function (r) { return r.textContent; }).join('\u0001');
+
+			if (box.__kokaSig !== sig) {
+				box.__kokaSig = sig;
+				box.replaceChildren.apply(box, rows);
+			}
+			else {
+				rows = [].slice.call(box.children);
+			}
+
+			return Promise.all(list.map(function (inst, idx) {
+				var row = rows[idx];
+				if (!row)
+					return null;
+
 				var type = typeOf(inst);
 				var name = inst.description || inst.name || inst._id;
 				var host = (inst._hosts && inst._hosts[0]) || '1.1.1.1';
@@ -228,52 +299,51 @@
 					: Promise.resolve(null);
 
 				return ping.then(function (r) {
-					var pill;
-					var note = '';
-					var title = name;
+					var text, kind, note = '';
 
 					if (type === 'vpn') {
 						var up = new RegExp(':\\s+' + iface + ':.*\\bUP\\b').test(links);
 
-						pill = netPill(up ? 'поднят' : 'лежит', up ? 'good' : 'bad');
+						text = up ? 'поднят' : 'лежит';
+						kind = up ? 'good' : 'bad';
 						note = r && r.ms != null
 							? host + ' · ' + Math.round(r.ms) + ' мс'
 							: (r ? host + ' · нет ответа' : iface);
-						title = name + ' · ' + iface + ' · ' + host;
 					}
 					else if (r) {
-						pill = netPill(r.ok ? 'онлайн' : 'офлайн', r.ok ? 'good' : 'bad');
+						text = r.ok ? 'онлайн' : 'офлайн';
+						kind = r.ok ? 'good' : 'bad';
 						note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
-						title = name + ' · ' + host;
 					}
 					else {
 						var online = inst._inet == 0;
 
-						pill = netPill(online ? 'онлайн' : 'офлайн', online ? 'good' : 'bad');
+						text = online ? 'онлайн' : 'офлайн';
+						kind = online ? 'good' : 'bad';
 					}
 
 					if (!note && inst.interval_up)
 						note = 'каждые ' + inst.interval_up + ' с';
 
-					return E('div', { class: 'koka-det', title: title }, [
-						E('div', { class: 'koka-det-main' },
-							[ E('span', { class: 'koka-ico ' + (icons[type] || 'koka-ico-net') }),
-							  E('span', { class: 'koka-det-name' }, name) ].concat(pill ? [ pill ] : [])),
-						note ? E('div', { class: 'koka-det-params' }, note) : ''
-					]);
+					if (row.__pill) {
+						row.__pill.textContent = text;
+						row.__pill.className = 'koka-net-pill ' + kind;
+					}
+
+					if (row.__note)
+						row.__note.textContent = note;
+
+					return {
+						id: inst._id, name: name, type: type, host: host, iface: iface,
+						text: text, kind: kind, note: note
+					};
 				});
-			})).then(function (rows) {
-				var sig = rows.map(function (r) {
-					return r.textContent;
-				}).join('\u0001');
-
-				if (box.__kokaSig === sig)
-					return;
-
-				box.__kokaSig = sig;
-				box.replaceChildren.apply(box, rows);
+			})).then(function (items) {
+				items = (items || []).filter(Boolean);
+				if (items.length)
+					writeInetCache(items);
 			});
-		});
+		}).catch(function () {});
 	}
 
 	function portsCard() {
@@ -561,6 +631,22 @@
 
 		var box = E('div', { class: 'koka-net-extra' });
 		var host = card.querySelector('.koka-card-body') || card;
+
+		var cached = readInetCache();
+
+		if (cached.length) {
+			box.replaceChildren.apply(box, cached.map(function (c) {
+				return detRow({
+					_id: c.id, name: c.name, type: c.type,
+					_hosts: [ c.host ], iface: c.iface
+				}, c);
+			}));
+		}
+		else {
+			box.appendChild(detRow({
+				_id: 'loading', name: 'Проверка подключений…', type: 'internet', _hosts: []
+			}, { text: 'проверка…', kind: 'loading', note: 'проверяю…' }));
+		}
 
 		host.insertBefore(box, host.firstChild);
 		refreshInternet(box);
