@@ -51,11 +51,30 @@ dnsproxy-config)
 	sh /usr/share/koka/apply-dnsproxy-config.sh || fail "Не удалось применить конфиг dnsproxy"
 	;;
 zapret)
+	# Мой Zapret Manager — только из форка moseszz007/Zapret-Manager, с зеркалами
+	# и проверкой, что скачался скрипт, а не HTML «not found» от провайдера.
 	say "Zapret Manager"
-	fetch "https://raw.githubusercontent.com/StressOzz/Zapret-Manager/main/ZapretManager_LuCI.sh" /tmp/koka-zapret.sh \
-		|| fail "Не удалось скачать установщик Zapret"
-	sh /tmp/koka-zapret.sh || fail "Установщик Zapret завершился с ошибкой"
+	_zm_urls="
+https://raw.githubusercontent.com/moseszz007/Zapret-Manager/main/ZapretManager_LuCI.sh
+https://cdn.jsdelivr.net/gh/moseszz007/Zapret-Manager@main/ZapretManager_LuCI.sh
+https://gh-proxy.org/https://raw.githubusercontent.com/moseszz007/Zapret-Manager/main/ZapretManager_LuCI.sh
+https://ghfast.top/https://raw.githubusercontent.com/moseszz007/Zapret-Manager/main/ZapretManager_LuCI.sh
+"
+	_zm_ok=0
+	for _u in $_zm_urls; do
+		rm -f /tmp/koka-zapret.sh
+		fetch "$_u" /tmp/koka-zapret.sh || continue
+		head -n 1 /tmp/koka-zapret.sh 2>/dev/null | grep -qx '#!/bin/sh' || continue
+		grep -q '^# Version:' /tmp/koka-zapret.sh 2>/dev/null || continue
+		grep -q 'ZM_INSTALLER_EOF' /tmp/koka-zapret.sh 2>/dev/null || continue
+		sh -n /tmp/koka-zapret.sh 2>/dev/null || continue
+		_zm_ok=1
+		break
+	done
+	[ "$_zm_ok" = 1 ] || { rm -f /tmp/koka-zapret.sh; fail "Не удалось скачать установщик Zapret Manager: GitHub и зеркала не ответили"; }
+	sh /tmp/koka-zapret.sh || fail "Установщик Zapret Manager завершился с ошибкой"
 	rm -f /tmp/koka-zapret.sh
+	sh /usr/share/koka/install-zapret-layer.sh || fail "Не удалось применить Koka-слой Zapret Manager"
 	;;
 splify)
 	say "Splify2"
