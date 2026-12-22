@@ -103,12 +103,64 @@ function pct(value, total) {
 	return total > 0 ? Math.max(0, Math.min(100, 100 * value / total)) : 0;
 }
 
+/* Безопасное чтение чисел: пусто, «—», «N/A», NaN → null (показываем «—»). */
+function numVal(value) {
+	if (value == null || value === '')
+		return null;
+
+	if (typeof value === 'string') {
+		value = value.trim().replace(',', '.');
+		if (!value || /^(n\/?a|nan|—|-|null|undefined)$/i.test(value))
+			return null;
+	}
+
+	const n = Number(value);
+	return isFinite(n) ? n : null;
+}
+
+function pctOrNull(value, total) {
+	const v = numVal(value), t = numVal(total);
+	return (v != null && t != null && t > 0)
+		? Math.max(0, Math.min(100, 100 * v / t))
+		: null;
+}
+
+function fmtPct(value) {
+	const n = numVal(value);
+	return n == null ? '—' : Math.round(n) + '%';
+}
+
+function fmtTempC(value) {
+	const n = numVal(value);
+	return n == null ? '—' : n.toFixed(1) + ' °C';
+}
+
+function numText(value, digits) {
+	const n = numVal(value);
+	if (n == null)
+		return '—';
+	return digits != null ? n.toFixed(digits) : String(n);
+}
+
+function cleanHostName(name) {
+	let s = String(name == null ? '' : name).trim();
+	if (!s || s === '*')
+		return '';
+	s = s.replace(/\.(lan|local)\.?$/i, '');
+	return s;
+}
+
+function macName(name) {
+	return /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(String(name || '').trim());
+}
+
 function fmtBytes(value) {
-	if (value == null || isNaN(value))
+	const n = numVal(value);
+	if (n == null)
 		return '—';
 
 	const units = [ 'B', 'KiB', 'MiB', 'GiB', 'TiB' ];
-	let number = Math.max(0, Number(value));
+	let number = Math.max(0, n);
 	let unit = 0;
 
 	while (number >= 1024 && unit < units.length - 1) {
@@ -120,10 +172,8 @@ function fmtBytes(value) {
 }
 
 function fmtRate(value) {
-	if (value == null || isNaN(value))
-		return '—';
-
-	return fmtBytes(value) + '/s';
+	const n = numVal(value);
+	return n == null ? '—' : fmtBytes(n) + '/s';
 }
 
 function fmtDuration(value) {
@@ -134,15 +184,17 @@ function fmtDuration(value) {
 }
 
 function fmtSpeed(value) {
-	if (!value)
-		return '—';
-
-	return value + ' Mb/s';
+	const n = numVal(value);
+	return n == null || n <= 0 ? '—' : Math.round(n) + ' Mb/s';
 }
 
 /* «19д 15ч», «7ч 20м», «12м» — по-русски и коротко. */
 function fmtUptime(value) {
-	const sec = Math.max(0, Math.floor(Number(value) || 0));
+	const n = numVal(value);
+	if (n == null)
+		return '—';
+
+	const sec = Math.max(0, Math.floor(n));
 	const d = Math.floor(sec / 86400);
 	const h = Math.floor((sec % 86400) / 3600);
 	const m = Math.floor((sec % 3600) / 60);
@@ -685,6 +737,60 @@ function parseArp(text) {
 	return arp;
 }
 
+/* Статические аренды dhcp: alias/имя важнее MAC в списке клиентов. */
+function fetchDhcpHosts() {
+	return L.require('uci').then(function(uci) {
+		return L.resolveDefault(uci.load('dhcp'), null).then(function() {
+			return uci.sections('dhcp', 'host') || [];
+		});
+	}).catch(function() { return []; });
+}
+
+/* MAC беспроводных клиентов через штатные ubus/iwinfo (как в остальной теме). */
+function fetchWifiClients() {
+	return L.require('fs').then(function(fs) {
+		return fs.exec('/bin/ubus', [ 'call', 'network.wireless', 'status' ]).then(function(res) {
+			let data = {};
+
+			try { data = JSON.parse((res && res.stdout) || '{}'); }
+			catch (e) { data = {}; }
+
+			const ifaces = [];
+
+			Object.keys(data || {}).forEach(function(k) {
+				const r = data[k] || {};
+
+				(r.interfaces || []).forEach(function(i) {
+					if (i && i.ifname)
+						ifaces.push(String(i.ifname));
+				});
+			});
+
+			if (!ifaces.length)
+				return [];
+
+			return Promise.all(ifaces.map(function(ifname) {
+				return L.resolveDefault(fs.exec('/usr/bin/iwinfo', [ ifname, 'assoclist' ]), null).catch(function() {
+					return L.resolveDefault(fs.exec('/usr/sbin/iwinfo', [ ifname, 'assoclist' ]), null);
+				}).catch(function() { return null; }).then(function(r) { return r || { stdout: '' }; });
+			})).then(function(outs) {
+				const macs = {};
+
+				outs.forEach(function(o) {
+					String((o && o.stdout) || '').split('\n').forEach(function(line) {
+						const m = line.trim().match(/^([0-9a-f]{2}(?::[0-9a-f]{2}){5})/i);
+
+						if (m)
+							macs[m[1].toUpperCase()] = true;
+					});
+				});
+
+				return Object.keys(macs);
+			});
+		}).catch(function() { return []; });
+	}).catch(function() { return []; });
+}
+
 function fetchAll() {
 	return L.require('network').then(function(network) {
 		return Promise.all([
@@ -704,7 +810,9 @@ function fetchAll() {
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', PROC_SCRIPT ]), 6000, ''), ''),
 		'',
 		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', NET_STATS_SCRIPT ]), 4000, ''), ''),
-		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', INIT_PROBE_SCRIPT ]), 4000, ''), '')
+		L.resolveDefault(withTimeout(fs.exec_direct('/bin/sh', [ '-c', INIT_PROBE_SCRIPT ]), 4000, ''), ''),
+		L.resolveDefault(withTimeout(fetchWifiClients(), 4000, []), []),
+		L.resolveDefault(withTimeout(fetchDhcpHosts(), 3000, []), [])
 	]);
 	}).then(function(res) {
 		const board = res[0] || {};
@@ -726,6 +834,28 @@ function fetchAll() {
 		const fmax = isNaN(fmaxRaw) ? 0 : Math.round(fmaxRaw / 1000);
 		const netStats = parseNetStats(res[15] || '');
 		const installed = (res[16] || '').split(/\s+/).filter(Boolean);
+		const wifiMacs = {};
+		const dhcpHostByMac = {};
+
+		(Array.isArray(res[17]) ? res[17] : []).forEach(function(mac) {
+			if (mac)
+				wifiMacs[String(mac).toUpperCase()] = true;
+		});
+
+		(Array.isArray(res[18]) ? res[18] : []).forEach(function(h) {
+			if (!h || typeof h !== 'object')
+				return;
+
+			const macs = Array.isArray(h.mac) ? h.mac : (h.mac ? [ h.mac ] : []);
+			const alias = cleanHostName(h.name);
+
+			macs.forEach(function(m) {
+				const key = String(m || '').toUpperCase();
+
+				if (key && (alias || !dhcpHostByMac[key]))
+					dhcpHostByMac[key] = { name: alias, ip: h.ip || '' };
+			});
+		});
 
 		const wan = wans.find(function(n) { return n.getName() === 'wan'; })
 			|| wans.find(function(n) { return /^(wan|wwan|modem|lte)/.test(n.getName()); })
@@ -749,16 +879,27 @@ function fetchAll() {
 			hintsU[mac.toUpperCase()] = hints[mac];
 		});
 
-		let clients = leases.map(function(lease) {
-			const mac = (lease.macaddr || '').toUpperCase();
-			const hint = hintsU[mac] || {};
+		function clientRecord(mac, ip, online, leaseHost) {
+			const key = String(mac || '').toUpperCase();
+			const hint = hintsU[key] || {};
+			const host = dhcpHostByMac[key] || {};
+			const alias = cleanHostName(host.name || hint.name || '');
+			const leaseName = cleanHostName(leaseHost || '');
+			const display = alias || leaseName || key || '?';
 
 			return {
-				name: hint.name || lease.hostname || mac || '?',
-				ip: lease.ipaddr || '—',
-				mac: mac,
-				online: !!arp[lease.ipaddr]
+				name: display,
+				alias: alias,
+				hostname: leaseName || hint.name || '',
+				ip: ip || (Array.isArray(hint.ipaddrs) && hint.ipaddrs[0]) || '—',
+				mac: key,
+				online: !!online,
+				type: wifiMacs[key] ? 'wifi' : 'wired'
 			};
+		}
+
+		let clients = leases.map(function(lease) {
+			return clientRecord(lease.macaddr, lease.ipaddr, !!arp[lease.ipaddr], lease.hostname);
 		}).sort(function(a, b) {
 			if (a.online !== b.online)
 				return a.online ? -1 : 1;
@@ -770,15 +911,7 @@ function fetchAll() {
 		 * соседей из ARP, иначе карточка «Клиенты» пустая. */
 		if (!clients.length) {
 			clients = Object.keys(arp).map(function(ip) {
-				const mac = arp[ip];
-				const hint = hintsU[mac] || {};
-
-				return {
-					name: hint.name || mac,
-					ip: ip,
-					mac: mac,
-					online: true
-				};
+				return clientRecord(arp[ip], ip, true, '');
 			}).sort(function(a, b) {
 				return a.name.localeCompare(b.name);
 			});
@@ -823,7 +956,10 @@ function fetchAll() {
 		addSample('lan', lanRate);
 
 		const memInfo = info.memory || {};
-		const memPctValue = memInfo.total ? pct(memInfo.total - memInfo.available, memInfo.total) : 0;
+		const memTotalNum = numVal(memInfo.total);
+		const memAvailNum = numVal(memInfo.available);
+		const memUsedNum = memTotalNum ? Math.max(0, memTotalNum - (memAvailNum != null ? memAvailNum : (numVal(memInfo.free) || 0))) : null;
+		const memPctValue = memUsedNum != null ? pctOrNull(memUsedNum, memTotalNum) : null;
 		const cpuNow = cpuTotals(cpuText);
 		const cpuDelta = state.cpuTotal > 0 ? Math.max(0, cpuNow.total - state.cpuTotal) : 0;
 
@@ -1231,6 +1367,204 @@ button.koka-action{font:inherit;cursor:pointer}
 @media (max-width:760px){.koka-card,.koka-card.span7,.koka-card.span5{grid-column:span 12}.koka-hero{grid-template-columns:1fr;padding:16px}.koka-hero-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.koka-grid{gap:12px}.koka-card{border-radius:14px}.koka-actions{grid-template-columns:1fr}.koka-hero-name{font-size:1.3rem}.koka-hero-actions .koka-action{flex:1 1 auto;justify-content:center}.koka-sys-top .koka-ring{width:84px;height:84px}.koka-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.koka-res-mid{grid-template-columns:1fr}.koka-res-chart{height:96px}.koka-proc-row{grid-template-columns:minmax(0,1fr) 50px 72px}.koka-proc-comp,.koka-proc-head span:nth-child(2){display:none}}
 @media (prefers-reduced-motion:reduce){.koka-action,.koka-bar i{transition:none}.koka-aurora i{animation:none}}
 @media (max-width:1023px),(pointer:coarse){.koka-aurora i{animation:none!important;will-change:auto!important}.koka-glass .koka-card,.koka-glass .koka-hero{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.koka-glass .koka-card{background:color-mix(in srgb,var(--an) 92%,transparent)!important}.koka-glass .koka-hero{background:linear-gradient(130deg,color-mix(in srgb,var(--a) 22%,var(--an)),var(--an))!important}}
+/* ==== Редизайн главной: hero, топология, действия, клиенты, трафик ==== */
+.koka-topo-node, .koka-topo-router-link { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.koka-topo-router-link { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 0 0 auto; color: var(--fs-text); text-decoration: none; border-radius: 16px; transition: background .16s ease; }
+.koka-topo-router-link:hover { background: color-mix(in srgb, var(--a) 6%, transparent); }
+.koka-topo-router-link .koka-topo-svg { transition: transform .16s ease, filter .3s ease; }
+.koka-topo-router-link:hover .koka-topo-svg { transform: translateY(-2px); }
+.koka-topo-node:focus-visible, .koka-topo-router-link:focus-visible { outline: 2px solid color-mix(in srgb, var(--a) 70%, transparent); outline-offset: 3px; border-radius: 12px; }
+.koka-topo-node:hover .koka-topo-label { color: var(--a); }
+.koka-topo-node .koka-topo-label::after { content: "›"; opacity: 0; margin-left: 3px; transition: opacity .15s; }
+.koka-topo-node:hover .koka-topo-label::after, .koka-topo-node:focus-visible .koka-topo-label::after { opacity: .6; }
+
+.koka-dash a.koka-action { position: relative; }
+.koka-dash a.koka-action .koka-act-dot { margin-inline-start: auto; width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: color-mix(in srgb, var(--c) 34%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 8%, transparent); transition: background .2s, box-shadow .2s; }
+.koka-dash a.koka-action .koka-act-dot.on { background: #34d399; box-shadow: 0 0 0 3px color-mix(in srgb, #34d399 20%, transparent); }
+.koka-dash a.koka-action .koka-act-dot.off { background: color-mix(in srgb, var(--c) 38%, transparent); }
+.koka-dash a.koka-action.is-danger { color: #fb7185 !important; border-color: color-mix(in srgb, #fb7185 34%, transparent) !important; background: color-mix(in srgb, #fb7185 8%, color-mix(in srgb, var(--V) 45%, transparent)) !important; }
+.koka-dash a.koka-action.is-danger .koka-ico { color: #fb7185; }
+.koka-dash a.koka-action.is-danger:hover { background: color-mix(in srgb, #fb7185 15%, var(--V)) !important; border-color: color-mix(in srgb, #fb7185 58%, transparent) !important; }
+.koka-dash a.koka-action.is-danger::after { content: "!"; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-inline-start: auto; border-radius: 50%; background: color-mix(in srgb, #fb7185 22%, transparent); color: #fb7185; font-size: .64rem; font-weight: 800; line-height: 1; flex: 0 0 auto; }
+
+.koka-vital[data-state="off"] .koka-vital-ring .v { stroke: transparent; }
+.koka-vital[data-state="off"] .koka-vital-txt b { color: color-mix(in srgb, var(--fs-text) 42%, transparent); }
+.koka-vital-temp[data-state="off"] { color: color-mix(in srgb, var(--fs-text) 55%, transparent); background: color-mix(in srgb, var(--fs-text) 6%, transparent); }
+
+#view .koka-net-extra { margin: 0 0 4px; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: stretch; }
+#view .koka-net-extra > .koka-det-empty { grid-column: 1 / -1; padding: 10px 12px; border: 1px dashed color-mix(in srgb, var(--S) 60%, transparent); border-radius: 12px; color: color-mix(in srgb, var(--c) 66%, transparent); font-size: .78rem; background: color-mix(in srgb, var(--an) 40%, transparent); }
+.koka-det { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--S) 52%, transparent); border-radius: 12px; background: linear-gradient(150deg, color-mix(in srgb, var(--a) 6%, color-mix(in srgb, var(--V) 36%, transparent)), color-mix(in srgb, var(--V) 28%, transparent)); transition: border-color .15s ease, background .15s ease; }
+.koka-det:hover { border-color: color-mix(in srgb, var(--a) 38%, transparent); background: color-mix(in srgb, var(--a) 8%, color-mix(in srgb, var(--V) 30%, transparent)); }
+.koka-det-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.koka-det-ico { width: 17px; height: 17px; flex: 0 0 auto; opacity: .92; }
+.koka-det-name { flex: 1 1 auto; min-width: 0; font-weight: 650; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.koka-det-meta { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline-start: 24px; }
+.koka-det-params { padding: 0 !important; flex: 1 1 auto; min-width: 0; font-size: .7rem; line-height: 1.35; color: color-mix(in srgb, var(--c) 72%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.koka-det .koka-net-pill { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .35em; padding: 1px 8px; font-size: .68rem; line-height: 1.65; white-space: nowrap; }
+.koka-net-pill.muted { background: color-mix(in srgb, var(--c) 12%, transparent); color: color-mix(in srgb, var(--c) 68%, transparent); }
+.koka-net-pill.error { background: color-mix(in srgb, var(--K, #f87171) 15%, transparent); color: var(--K, #f87171); }
+.koka-net-pill.error::before { content: "!"; font-weight: 800; }
+.koka-net-switch { position: relative; flex: 0 0 auto; width: 32px; height: 18px; padding: 0; border: 1px solid color-mix(in srgb, var(--S) 66%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--c) 12%, transparent); cursor: pointer; transition: background .18s ease, border-color .18s ease, opacity .15s; }
+.koka-net-switch i { position: absolute; top: 50%; left: 2px; width: 13px; height: 13px; margin-top: -6.5px; border-radius: 50%; background: color-mix(in srgb, var(--c) 78%, transparent); box-shadow: 0 1px 3px rgba(0, 0, 0, .28); transition: transform .18s ease, background .18s ease; }
+.koka-net-switch.on { background: color-mix(in srgb, var(--O, #34d399) 36%, transparent); border-color: color-mix(in srgb, var(--O, #34d399) 58%, transparent); }
+.koka-net-switch.on i { transform: translateX(14px); background: #34d399; }
+.koka-net-switch:hover { border-color: color-mix(in srgb, var(--a) 60%, transparent); }
+.koka-net-switch:focus-visible { outline: 2px solid color-mix(in srgb, var(--a) 65%, transparent); outline-offset: 2px; }
+.koka-net-switch.is-busy { opacity: .55; cursor: wait; }
+.koka-det.is-off { opacity: .72; }
+.koka-det.is-off .koka-det-name { color: color-mix(in srgb, var(--c) 76%, transparent); }
+.koka-det.is-off .koka-det-params { color: color-mix(in srgb, var(--c) 50%, transparent); }
+
+.koka-traffic { margin-top: 2px; padding: 10px 12px 8px; border: 1px solid color-mix(in srgb, var(--S) 46%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--an) 40%, transparent); }
+.koka-traffic-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: .66rem; color: var(--c); margin-bottom: 7px; }
+.koka-traffic-vals { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.koka-tv { display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--S) 48%, transparent); background: color-mix(in srgb, var(--V) 42%, transparent); font-size: .68rem; color: color-mix(in srgb, var(--c) 68%, transparent); white-space: nowrap; }
+.koka-tv i { font-style: normal; font-size: .8rem; font-weight: 700; line-height: 1; }
+.koka-tv b { font-size: .7rem; font-weight: 700; color: var(--d); font-variant-numeric: tabular-nums; }
+.koka-tv.rx { border-color: color-mix(in srgb, var(--a) 24%, transparent); }
+.koka-tv.rx i, .koka-tv.rx b { color: var(--a); }
+.koka-tv.tx { border-color: color-mix(in srgb, var(--O) 24%, transparent); }
+.koka-tv.tx i, .koka-tv.tx b { color: var(--O); }
+.koka-traffic .koka-spark { height: 54px; margin-top: 0; opacity: .97; }
+.koka-traffic.idle .koka-spark { opacity: .5; }
+.koka-traffic .koka-spark .rx { stroke: var(--a); }
+.koka-traffic .koka-spark .tx { stroke: var(--O); }
+
+.koka-hbars { display: flex; flex-direction: column; gap: 11px; }
+.koka-hbar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; font-size: .74rem; color: var(--c); }
+.koka-hbar-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.koka-hbar-val { flex: 0 0 auto; color: var(--d); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.koka-hbar .koka-bar { height: 8px; }
+.koka-hbar .koka-bar i { background: linear-gradient(90deg, #a78bfa, #7c9cff); }
+.koka-hbar:nth-child(2) .koka-bar i { background: linear-gradient(90deg, #38bdf8, #2dd4bf); }
+.koka-hbar.is-warn .koka-bar i { background: linear-gradient(90deg, #fbbf24, #fb923c); }
+.koka-hbar.is-bad .koka-bar i { background: linear-gradient(90deg, #fb7185, #f43f5e); }
+.koka-hbar.is-na { opacity: .65; }
+.koka-hbar.is-na .koka-bar i { width: 0 !important; }
+.koka-sys-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+.koka-sys-rows .koka-row { padding-top: 7px; border-top: 1px solid color-mix(in srgb, var(--S) 30%, transparent); }
+.koka-sys-rows .koka-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%; }
+
+.koka-ports-koka { display: flex; flex-direction: column; gap: 6px; }
+.koka-ports-koka .koka-port-main { display: contents; }
+.koka-ports-koka .koka-port { display: grid; grid-template-columns: 8px 20px minmax(52px, .75fr) auto 74px minmax(112px, 1.25fr) minmax(0, 1fr) 86px; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--S) 42%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--an) 42%, transparent); }
+.koka-ports-koka .koka-port:last-child { border-bottom: 1px solid color-mix(in srgb, var(--S) 42%, transparent); }
+.koka-ports-koka .koka-port .koka-dot { box-shadow: none; }
+.koka-ports-koka .koka-port.off { opacity: .55; }
+.koka-ports-koka .koka-port-name { font-family: var(--M, ui-monospace); font-size: .78rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.koka-ports-koka .koka-role { padding: 2px 5px; font-size: .58rem; text-align: center; white-space: nowrap; }
+.koka-ports-koka .koka-role.wan { color: #7db8ff; background: color-mix(in srgb, #7db8ff 14%, var(--V)); }
+.koka-ports-koka .koka-port-speed { justify-self: start; padding: 2px 7px; font-size: .64rem; font-weight: 650; white-space: nowrap; }
+.koka-ports-koka .koka-port-rates { font-size: .7rem; font-weight: 600; color: var(--d); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.koka-ports-koka .koka-port-bytes { font-family: var(--M, ui-monospace); font-size: .66rem; color: color-mix(in srgb, var(--c) 76%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.koka-ports-koka .koka-port-spark { width: 86px; height: 24px; opacity: .9; }
+.koka-ports-koka .koka-port-spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+.koka-clients-tools { display: flex; flex-direction: column; gap: 7px; }
+.koka-clients-searchwrap { position: relative; display: flex; align-items: center; }
+.koka-clients-searchwrap::before { content: ""; position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: color-mix(in srgb, var(--c) 62%, transparent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16.5 16.5 4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16.5 16.5 4.5 4.5'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+.koka-clients-search { width: 100%; height: 32px; padding: 0 10px 0 30px !important; border: 1px solid color-mix(in srgb, var(--S) 55%, transparent) !important; border-radius: 9px !important; background: color-mix(in srgb, var(--an) 42%, transparent) !important; color: var(--d) !important; font: inherit; font-size: .78rem; box-shadow: none !important; outline: none; }
+.koka-clients-search:focus { border-color: color-mix(in srgb, var(--a) 58%, transparent) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--a) 16%, transparent) !important; }
+.koka-clients-search::placeholder { color: color-mix(in srgb, var(--c) 52%, transparent); }
+.koka-clients-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.koka-cfilter { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--S) 50%, transparent); border-radius: 999px; background: transparent; color: color-mix(in srgb, var(--c) 72%, transparent); font: inherit; font-size: .68rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .14s, background .14s, color .14s; }
+.koka-cfilter:hover { color: var(--d); border-color: color-mix(in srgb, var(--a) 36%, transparent); }
+.koka-cfilter.is-active { color: var(--d); background: color-mix(in srgb, var(--a) 15%, transparent); border-color: color-mix(in srgb, var(--a) 52%, transparent); }
+.koka-cfilter b { font-weight: 700; opacity: .72; font-variant-numeric: tabular-nums; }
+.koka-clients { max-height: 312px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 2px; }
+.koka-clients .koka-empty { padding: 20px 12px; }
+.koka-client { gap: 9px; padding: 7px 2px; border-bottom: 1px solid color-mix(in srgb, var(--S) 32%, transparent); }
+.koka-client:last-child { border-bottom: 0; }
+.koka-client:hover { background: color-mix(in srgb, var(--a) 5%, transparent); border-radius: 8px; }
+.koka-client-badge { width: 30px; height: 30px; font-size: .74rem; }
+.koka-client-main { flex: 1 1 auto; }
+.koka-client-name { font-size: .86rem; }
+.koka-client-name.is-mac { font-family: var(--M, ui-monospace); font-size: .76rem; font-weight: 600; letter-spacing: .01em; }
+.koka-client-ip { font-family: inherit; font-size: .68rem; color: color-mix(in srgb, var(--c) 68%, transparent); }
+.koka-client-state { font-size: .62rem; color: color-mix(in srgb, var(--c) 58%, transparent); }
+.koka-client-link { width: 28px; height: 28px; opacity: .7; border-color: color-mix(in srgb, var(--S) 42%, transparent); background: color-mix(in srgb, var(--V) 28%, transparent); }
+.koka-client-link:hover { opacity: 1; }
+.koka-clients-all { margin-top: 2px; }
+
+@media (max-width: 1500px) {
+	.koka-ports-koka .koka-port { grid-template-columns: 8px 20px minmax(52px, .8fr) auto 72px minmax(105px, 1.2fr) minmax(0, .95fr); }
+	.koka-ports-koka .koka-port-spark { display: none; }
+}
+@media (max-width: 1280px) {
+	.koka-ports-koka .koka-port { gap: 7px; padding: 8px 8px; }
+	.koka-ports-koka .koka-port-bytes { font-size: .62rem; }
+}
+@media (max-width: 1100px) {
+	.koka-ports-koka .koka-port { grid-template-columns: 8px 20px minmax(48px, .85fr) auto 68px minmax(96px, 1.3fr); }
+	.koka-ports-koka .koka-port-bytes { display: none; }
+	#view .koka-net-extra { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); }
+}
+@media (max-width: 760px) {
+	.koka-hero { padding: 14px !important; gap: 12px; }
+	.koka-hero-main { gap: 11px; align-items: flex-start; }
+	.koka-hero-ico { width: 44px; height: 44px; border-radius: 13px; }
+	.koka-hero-ico .koka-ico { width: 23px; height: 23px; }
+	.koka-hero-name { font-size: 1.25rem; }
+	.koka-hero-sub { white-space: normal; overflow: visible; }
+	.koka-topo { gap: 4px; padding: 8px 0 2px; }
+	.koka-topo-node { width: 84px; }
+	.koka-topo-circle { width: 46px; height: 46px; }
+	.koka-topo-circle .koka-ico { width: 21px; height: 21px; }
+	.koka-topo-link { width: 22px; }
+	.koka-topo-svg { width: 100px; height: 82px; }
+	.koka-topo-label { font-size: .66rem; }
+	.koka-topo-sub { font-size: .6rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.koka-topo-age { font-size: .58rem; }
+	.koka-topo-live { font-size: .6rem; gap: 4px; }
+	.koka-topo-node .koka-hero-spark { width: 30px; height: 9px; }
+	.koka-hero-actions { gap: 6px; }
+	.koka-hero-list { gap: 6px; }
+	.koka-hero-actions .koka-action { font-size: .74rem; padding: 8px 9px; gap: 6px; min-height: 34px; }
+	.koka-hero-actions .koka-action .koka-ico { width: 15px; height: 15px; }
+	.koka-tools { margin-inline-start: 0; width: 100%; justify-content: flex-end; }
+	.koka-hero-actions .koka-toolbtn { width: 32px; height: 32px; min-width: 32px; }
+	.koka-vitals { width: 100%; justify-content: flex-start; gap: 12px; }
+	#view .koka-net-extra { grid-template-columns: 1fr 1fr; }
+	.koka-det { padding: 8px 9px; }
+	.koka-det-meta { padding-inline-start: 0; }
+	.koka-clients { max-height: none; overflow: visible; }
+	.koka-clients-tools { gap: 6px; }
+	.koka-cfilter { height: 25px; padding: 0 8px; font-size: .64rem; }
+	.koka-ports-koka .koka-port { grid-template-columns: 8px 20px minmax(0, 1fr) auto auto; row-gap: 3px; gap: 6px 7px; padding: 8px 9px; }
+	.koka-ports-koka .koka-port-rates { grid-column: 3 / -1; grid-row: 2; }
+	.koka-ports-koka .koka-port-bytes, .koka-ports-koka .koka-port-spark { display: none; }
+	.koka-sys-rows .koka-value { max-width: 68%; }
+}
+@media (max-width: 420px) {
+	#view .koka-net-extra { grid-template-columns: 1fr; }
+	.koka-hero-name { font-size: 1.12rem; }
+	.koka-hero-actions .koka-action { flex: 1 1 auto; justify-content: center; }
+	.koka-topo { gap: 2px; }
+	.koka-topo-node { width: 88px; }
+	.koka-topo-link { width: 14px; }
+	.koka-topo-svg { width: 86px; height: 74px; }
+	.koka-cfilter { padding: 0 7px; }
+}
+
+.koka-cmodal { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4, 8, 16, .64); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.koka-cmodal-box { width: min(430px, 100%); max-height: 90vh; overflow-y: auto; border-radius: 16px; padding: 18px 18px 16px; background: var(--an, #101724); border: 1px solid color-mix(in srgb, #fb7185 40%, var(--S, #263247)); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); color: var(--d, #eef2f8); display: flex; flex-direction: column; gap: 11px; }
+.koka-cmodal-ico { width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, #fb7185 16%, transparent); color: #fb7185; }
+.koka-cmodal-ico .koka-ico { width: 22px; height: 22px; }
+.koka-cmodal-title { margin: 0; font-size: 1.05rem; font-weight: 750; line-height: 1.25; color: var(--d, #eef2f8); }
+.koka-cmodal-text { margin: 0; font-size: .82rem; line-height: 1.5; color: color-mix(in srgb, var(--d, #eef2f8) 78%, transparent); }
+.koka-cmodal-warn { padding: 8px 10px; border-radius: 9px; font-size: .74rem; line-height: 1.45; background: color-mix(in srgb, #fbbf24 12%, transparent); border: 1px solid color-mix(in srgb, #fbbf24 32%, transparent); color: #fcd34d; }
+.koka-cmodal-msg { font-size: .78rem; line-height: 1.4; min-height: 1.1em; color: color-mix(in srgb, var(--d, #eef2f8) 72%, transparent); }
+.koka-cmodal-msg:empty { display: none; }
+.koka-cmodal-msg.err { color: #fb7185; }
+.koka-cmodal-msg.ok { color: #34d399; }
+.koka-cmodal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+.koka-cbtn { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--S, #263247) 70%, transparent); background: color-mix(in srgb, var(--an, #101724) 60%, transparent); color: var(--d, #eef2f8); font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, opacity .15s; }
+.koka-cbtn:hover { border-color: color-mix(in srgb, var(--a) 45%, transparent); }
+.koka-cbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--a) 70%, transparent); outline-offset: 2px; }
+.koka-cbtn.danger { background: #e14b62; border-color: #f06478; color: #fff; }
+.koka-cbtn.danger:hover { background: #f05a70; }
+.koka-cbtn[disabled] { opacity: .55; cursor: wait; }
+
 	`));
 }
 
@@ -1337,26 +1671,28 @@ return view.extend({
 		refs.wanGw = E('span', { 'class': 'koka-value mono' }, '—');
 		refs.wanDns = E('span', { 'class': 'koka-value mono' }, '—');
 		refs.wanUptime = E('span', { 'class': 'koka-value' }, '—');
-		refs.wanRx = E('span', { 'class': 'koka-value' }, '—');
-		refs.wanTx = E('span', { 'class': 'koka-value' }, '—');
+		refs.wanRx = E('b', {}, '—');
+		refs.wanTx = E('b', {}, '—');
 		internet.body.appendChild(row('Подключение', refs.wanProto));
 		internet.body.appendChild(row(_('WAN IP'), refs.wanIpCard));
 		internet.body.appendChild(row('Шлюз', refs.wanGw));
 		internet.body.appendChild(row('DNS', refs.wanDns));
 		internet.body.appendChild(row('Время работы', refs.wanUptime));
-		internet.body.appendChild(row('Входящий', refs.wanRx));
-		internet.body.appendChild(row('Исходящий', refs.wanTx));
 
 		const spark = makeSpark();
 		const sparkNote = E('span', { 'class': 'koka-spark-note' }, 'последние 2 мин');
-		const sparkWrap = E('div', { 'class': 'koka-sparkwrap', 'aria-label': 'График трафика WAN' }, [
-			E('div', { 'class': 'koka-sparkhead' }, [
-				E('span', { 'class': 'koka-sparktitle' }, 'Трафик'),
+		const sparkWrap = E('div', { 'class': 'koka-traffic koka-sparkwrap', 'aria-label': 'График трафика WAN' }, [
+			E('div', { 'class': 'koka-traffic-head' }, [
+				E('span', { 'class': 'koka-sparktitle' }, 'Трафик WAN'),
 				E('span', { 'class': 'koka-sparklegend' }, [
 					E('i', { 'class': 'rx' }), E('span', {}, 'вход'),
 					E('i', { 'class': 'tx' }), E('span', {}, 'исход')
 				]),
 				sparkNote
+			]),
+			E('div', { 'class': 'koka-traffic-vals' }, [
+				E('span', { 'class': 'koka-tv rx' }, [ E('i', {}, '↓'), E('span', { 'class': 'koka-tv-k' }, 'входящий'), refs.wanRx ]),
+				E('span', { 'class': 'koka-tv tx' }, [ E('i', {}, '↑'), E('span', { 'class': 'koka-tv-k' }, 'исходящий'), refs.wanTx ])
 			]),
 			spark
 		]);
@@ -1366,61 +1702,172 @@ return view.extend({
 		refs.sparkWrap = sparkWrap;
 		refs.sparkNote = sparkNote;
 
-		refs.detector = E('div', { 'class': 'koka-vpns' }, E('span', {
-			'class': 'koka-pill is-loading'
-		}, [ E('i'), E('span', {}, 'Проверка подключений…') ]));
-		internet.body.appendChild(refs.detector);
-
 		const system = card('koka-ico-sys', 'Система');
 		system.el.classList.add('span5');
-		const ring = E('div', { 'class': 'koka-ring' }, [
-			E('div', { 'class': 'koka-ring-val' }, [
-				E('b', {}, '—'),
-				E('small', {}, _('CPU'))
-			])
-		]);
-		const bars = E('div', { 'class': 'koka-bars' });
-		system.body.appendChild(E('div', { 'class': 'koka-sys-top' }, [ ring, bars ]));
 
-		function bar(label, cls) {
-			const value = E('b', {}, '—');
+		/* CPU/ОЗУ/температура живут в шапке (vitals), поэтому в «Системе»
+		 * оставляем только то, чего там нет: накопители, нагрузку и аптайм. */
+		function hbar(label, cls) {
+			const value = E('b', { 'class': 'koka-hbar-val' }, '—');
 			const fill = E('i');
-			const bar = E('div', { 'class': 'koka-bar ' + (cls || '') }, [ fill ]);
-			const row = E('div', {}, [
-				E('div', { 'class': 'koka-bar-head' }, [
-					E('span', {}, label),
+			const barEl = E('div', { 'class': 'koka-bar ' + (cls || '') }, [ fill ]);
+			const el = E('div', { 'class': 'koka-hbar' }, [
+				E('div', { 'class': 'koka-hbar-head' }, [
+					E('span', { 'class': 'koka-hbar-label' }, label),
 					value
 				]),
-				bar
+				barEl
 			]);
-			bars.appendChild(row);
-			return { value: value, fill: fill };
+
+			return { el: el, value: value, fill: fill, bar: barEl };
 		}
 
-		const ram = bar('ОЗУ');
-		const disk = bar('Rootfs');
-		refs.cpuRing = ring;
-		refs.cpuRingVal = ring.querySelector('b');
-		refs.ram = ram;
-		refs.disk = disk;
-
+		const rootBar = hbar('Флеш (rootfs)');
+		const tmpBar = hbar('/tmp');
+		refs.rootBar = rootBar;
+		refs.tmpBar = tmpBar;
 		refs.load = E('span', { 'class': 'koka-value' }, '—');
-		refs.temp = E('span', { 'class': 'koka-value' }, '—');
 		refs.uptime = E('span', { 'class': 'koka-value' }, '—');
-		system.body.appendChild(row('Средняя нагрузка', refs.load));
-		system.body.appendChild(row('Температура', refs.temp));
-		system.body.appendChild(row('Аптайм', refs.uptime));
+		system.body.appendChild(E('div', { 'class': 'koka-hbars' }, [ rootBar.el, tmpBar.el ]));
+		system.body.appendChild(E('div', { 'class': 'koka-sys-rows' }, [
+			row('Средняя нагрузка', refs.load),
+			row('Аптайм', refs.uptime)
+		]));
 
 		const clients = card('koka-ico-users', 'Клиенты');
 		clients.el.classList.add('span5');
 		refs.clientsCount = E('span', { 'class': 'koka-pill muted' }, '—');
 		clients.el.firstElementChild.appendChild(refs.clientsCount);
-		refs.clients = E('div', { 'class': 'koka-clients' });
+
+		refs.clientsAll = [];
+		refs.clientsFilter = 'all';
+		refs.clientsQuery = '';
+
+		const clientsSearch = E('input', {
+			'type': 'search', 'class': 'koka-clients-search',
+			'placeholder': 'Поиск: имя, IP или MAC', 'aria-label': 'Поиск среди клиентов',
+			'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': 'false'
+		});
+		const clientsFilters = E('div', { 'class': 'koka-clients-filters', 'role': 'group', 'aria-label': 'Фильтр клиентов' });
+		const clientsList = E('div', { 'class': 'koka-clients', 'aria-live': 'polite' });
+		refs.clients = clientsList;
 		refs.clientsNote = E('div', { 'class': 'koka-note' }, '—');
-		clients.body.appendChild(refs.clients);
+
+		const CLIENT_FILTERS = [
+			[ 'all', 'Все' ],
+			[ 'wifi', 'Беспроводные' ],
+			[ 'wired', 'Проводные' ]
+		];
+
+		function renderClientFilters(all) {
+			let wifi = 0, wired = 0;
+
+			all.forEach(function(c) {
+				if (c.type === 'wifi') wifi++; else wired++;
+			});
+
+			const counts = { all: all.length, wifi: wifi, wired: wired };
+
+			clientsFilters.textContent = '';
+			CLIENT_FILTERS.forEach(function(f) {
+				clientsFilters.appendChild(E('button', {
+					'type': 'button',
+					'class': 'koka-cfilter' + (refs.clientsFilter === f[0] ? ' is-active' : ''),
+					'data-filter': f[0],
+					'aria-pressed': refs.clientsFilter === f[0] ? 'true' : 'false',
+					'click': function() {
+						if (refs.clientsFilter === f[0]) return;
+						refs.clientsFilter = f[0];
+						renderClients();
+					}
+				}, [ f[1], E('b', {}, String(counts[f[0]])) ]));
+			});
+		}
+
+		function clientRow(client) {
+			const display = String(client.name || client.mac || '?').trim() || '?';
+			const macLike = macName(display);
+			const initial = (display.replace(/[^0-9A-Za-zА-Яа-яЁё]/g, '').charAt(0) || '?').toUpperCase();
+			let hue = 0;
+
+			for (let i = 0; i < display.length; i++)
+				hue = (hue * 31 + display.charCodeAt(i)) % 360;
+
+			const typeLabel = client.type === 'wifi' ? 'Wi-Fi' : 'LAN';
+			const sub = (client.ip || '—') + ' · ' + typeLabel;
+			const lease = E('button', {
+				'class': 'koka-client-link',
+				'type': 'button',
+				'title': 'Назначить постоянную аренду',
+				'aria-label': 'Постоянная аренда для ' + display
+			}, E('span', { 'class': 'koka-ico koka-ico-link' }));
+
+			lease.addEventListener('click', function(ev) {
+				ev.preventDefault();
+				staticLease(client);
+			});
+
+			return E('div', {
+				'class': 'koka-client' + (client.online ? '' : ' off'),
+				'title': display + (client.mac ? ' · ' + client.mac : '') + (client.online ? ' · в сети' : ' · не в сети')
+			}, [
+				E('span', {
+					'class': 'koka-client-badge' + (client.online ? ' on' : ''),
+					'style': '--h:' + hue,
+					'title': client.online ? 'в сети' : 'не в сети',
+					'aria-hidden': 'true'
+				}, initial),
+				E('div', { 'class': 'koka-client-main' }, [
+					E('span', { 'class': 'koka-client-name' + (macLike ? ' is-mac' : '') }, display),
+					E('span', { 'class': 'koka-client-ip' }, sub)
+				]),
+				client.online ? '' : E('span', { 'class': 'koka-client-state off' }, 'офлайн'),
+				lease
+			]);
+		}
+
+		function renderClients() {
+			const all = refs.clientsAll || [];
+			renderClientFilters(all);
+
+			const q = String(refs.clientsQuery || '').trim().toLowerCase();
+			const toks = q ? q.split(/\s+/) : [];
+			const list = all.filter(function(c) {
+				if (refs.clientsFilter === 'wifi' && c.type !== 'wifi') return false;
+				if (refs.clientsFilter === 'wired' && c.type !== 'wired') return false;
+				if (!toks.length) return true;
+
+				const hay = [ c.name, c.alias, c.hostname, c.ip, c.mac, c.type === 'wifi' ? 'wi-fi беспроводные wifi' : 'проводные lan' ]
+					.join(' ').toLowerCase();
+
+				return toks.every(function(t) { return hay.indexOf(t) >= 0; });
+			}).sort(function(a, b) {
+				if (a.online !== b.online) return a.online ? -1 : 1;
+				return String(a.name || '').localeCompare(String(b.name || ''));
+			});
+
+			contentIfChanged(clientsList, list.length
+				? list.slice(0, 50).map(clientRow)
+				: E('div', { 'class': 'koka-empty koka-clients-empty' },
+					all.length ? 'Ничего не найдено' : 'Нет DHCP-аренд'));
+
+			refs.clientsShown = list.length;
+		}
+
+		refs.renderClients = renderClients;
+		clientsSearch.addEventListener('input', function() {
+			refs.clientsQuery = clientsSearch.value || '';
+			renderClients();
+		});
+
+		clients.body.appendChild(E('div', { 'class': 'koka-clients-tools' }, [
+			E('div', { 'class': 'koka-clients-searchwrap' }, clientsSearch),
+			clientsFilters
+		]));
+		clients.body.appendChild(clientsList);
 		clients.body.appendChild(refs.clientsNote);
 		clients.body.appendChild(E('a', {
-			'class': 'koka-action',
+			'class': 'koka-action koka-clients-all',
 			'href': L.url('admin/network/dhcp')
 		}, [
 			E('span', { 'class': 'koka-ico koka-ico-users' }),
@@ -1927,9 +2374,9 @@ return view.extend({
 		const info = data.info || {};
 		const board = data.board || {};
 		const wan = data.wan;
-		const clients = data.clients || [];
-		const detector = data.detector || [];
-		const temp = data.temp;
+		const clients = Array.isArray(data.clients) ? data.clients : [];
+		const temp = numVal(data.temp);
+		const cpuVal = numVal(data.cpu);
 
 		const setText = function(el, value) {
 			if (el)
@@ -1961,60 +2408,48 @@ return view.extend({
 		setText(refs.heroModel, board.model || '—');
 		setText(refs.heroFw, (board.release && board.release.description) || '—');
 
-		const wanIp = wan && (wan.getIPAddr ? wan.getIPAddr() : null) || '—';
+		const wanIp = (wan && wan.getIPAddr && wan.getIPAddr()) || '—';
 		const onlineClients = clients.filter(function(c) { return c.online; }).length;
-		const ramPercent = pct((info.memory ? info.memory.total - info.memory.available : 0), (info.memory ? info.memory.total : 0));
+		const memInfo = info.memory || {};
+		const memTotal = numVal(memInfo.total);
+		const memAvail = numVal(memInfo.available);
+		const memUsed = (memTotal != null && memTotal > 0)
+			? Math.max(0, memTotal - (memAvail != null ? memAvail : (numVal(memInfo.free) || 0)))
+			: null;
+		const ramPctVal = memUsed != null ? pctOrNull(memUsed, memTotal) : null;
 
 		setText(refs.wanIp, wanIp);
 		setText(refs.clientsMetric, onlineClients + ' / ' + clients.length);
-		setText(refs.cpuMetric, data.cpu == null ? '—' : Math.round(data.cpu) + '%');
-		setText(refs.ramMetric, Math.round(ramPercent) + '%');
-		setText(refs.tempMetric, temp == null ? '—' : temp.toFixed(1) + ' °C');
+		setText(refs.cpuMetric, cpuVal == null ? '—' : Math.round(cpuVal) + '%');
+		setText(refs.ramMetric, ramPctVal == null ? '—' : Math.round(ramPctVal) + '%');
+		setText(refs.tempMetric, fmtTempC(temp));
 
-		setText(refs.wanProto, wan ? (wan.getI18n() + ' / ' + (wan.getProtocol() || '')) : '—');
+		const wanProto = wan && wan.getI18n
+			? [ wan.getI18n(), wan.getProtocol() ].filter(Boolean).join(' / ')
+			: '';
+		setText(refs.wanProto, wanProto || '—');
 		setText(refs.wanIpCard, wanIp);
-		setText(refs.wanGw, wan && wan.getGatewayAddr ? (wan.getGatewayAddr() || '—') : '—');
-		setText(refs.wanDns, wan && wan.getDNSAddrs ? (wan.getDNSAddrs().join(', ') || 'Локальный') : 'Локальный');
+		setText(refs.wanGw, (wan && wan.getGatewayAddr && wan.getGatewayAddr()) || '—');
+		const dnsAddrs = wan && wan.getDNSAddrs ? wan.getDNSAddrs() : [];
+		setText(refs.wanDns, (dnsAddrs && dnsAddrs.length) ? dnsAddrs.join(', ') : 'Локальный');
 		setText(refs.wanUptime, wan && wan.getUptime ? fmtUptime(wan.getUptime()) : '—');
 		setText(refs.wanRx, data.wanRate ? fmtRate(data.wanRate.rx) : '—');
 		setText(refs.wanTx, data.wanRate ? fmtRate(data.wanRate.tx) : '—');
 
-		updateSpark(refs.wanSpark, data.samples.wan);
-
 		const wanSamples = (data.samples && data.samples.wan) || { rx: [], tx: [] };
-		const sparkSum = (wanSamples.rx || []).concat(wanSamples.tx || [])
-			.reduce(function (a, b) { return a + (b || 0); }, 0);
+		const rxSamples = Array.isArray(wanSamples.rx) ? wanSamples.rx : [];
+		const txSamples = Array.isArray(wanSamples.tx) ? wanSamples.tx : [];
+		updateSpark(refs.wanSpark, { rx: rxSamples, tx: txSamples });
+
+		const sparkSum = rxSamples.concat(txSamples)
+			.reduce(function (a, b) { return a + (numVal(b) || 0); }, 0);
 
 		if (refs.sparkWrap)
 			refs.sparkWrap.classList.toggle('idle', sparkSum <= 0);
 
-		setText(refs.sparkNote, sparkSum > 0 ? 'последние 2 мин' : 'тишина — трафика нет');
-
-		dom.content(refs.detector, detector.length ? detector.map(function(item) {
-			const cls = item.inet == 0 ? 'ok' : (item.inet == -1 ? 'warn' : 'bad');
-			const text = item.inet == 0 ? 'Онлайн' : (item.inet == -1 ? 'Неизвестно' : 'Офлайн');
-			return E('span', { 'class': 'koka-pill ' + cls }, [ E('i'), E('span', {}, item.instance + ': ' + text) ]);
-		}) : E('span', { 'class': 'koka-empty' }, 'Internet Detector недоступен'));
-
-		const cpu = data.cpu == null ? 0 : data.cpu;
-		refs.cpuRing.style.setProperty('--p', cpu);
-		setText(refs.cpuRingVal, data.cpu == null ? '—' : Math.round(cpu) + '%');
-
-		const mem = info.memory || {};
-		const memUsed = mem.total ? mem.total - (mem.available != null ? mem.available : mem.free || 0) : 0;
-		const memPct = pct(memUsed, mem.total);
-		refs.ram.fill.style.width = memPct + '%';
-		setText(refs.ram.value, Math.round(memPct) + '%');
-
-		const root = info.root || {};
-		const rootPct = pct(root.used, root.total);
-		refs.disk.fill.style.width = rootPct + '%';
-		setText(refs.disk.value, Math.round(rootPct) + '%');
-
-		const load = Array.isArray(info.load) ? info.load : [0, 0, 0];
-		setText(refs.load, (load[0] / 65535).toFixed(2) + ' / ' + (load[1] / 65535).toFixed(2) + ' / ' + (load[2] / 65535).toFixed(2));
-		setText(refs.temp, temp == null ? '—' : temp.toFixed(1) + ' °C');
-		setText(refs.uptime, info.uptime != null ? fmtUptime(info.uptime) : '—');
+		setText(refs.sparkNote, (rxSamples.length + txSamples.length) === 0
+			? 'собираем данные…'
+			: (sparkSum > 0 ? 'последние 2 мин' : 'трафика нет'));
 
 		const resData = data.resources || {};
 		const resHist = resData.history || { cpu: [], ram: [], temp: [] };
@@ -2027,34 +2462,81 @@ return view.extend({
 			if (!g)
 				return;
 
-			g.ring.style.setProperty('--p', Math.max(0, Math.min(100, value || 0)));
+			const v = value == null ? 0 : Math.max(0, Math.min(100, Number(value) || 0));
+
+			g.ring.style.setProperty('--p', v);
 			g.ring.style.setProperty('--g', color);
 			g.value.textContent = text;
 			g.sub.textContent = sub;
 		};
 
-		const loadAvg = Array.isArray(info.load) ? info.load : [0, 0, 0];
-		const loadText = (loadAvg[0] / 65535).toFixed(2) + ' / ' + (loadAvg[1] / 65535).toFixed(2) + ' / ' + (loadAvg[2] / 65535).toFixed(2);
-		const cpuPct = data.cpu == null ? 0 : data.cpu;
+		const loadAvgText = function(arr) {
+			if (!Array.isArray(arr) || !arr.length)
+				return '—';
+
+			const vals = arr.slice(0, 3).map(function(v) {
+				const n = numVal(v);
+				return n == null ? null : n / 65535;
+			});
+
+			if (!vals.length || vals.every(function(v) { return v == null; }))
+				return '—';
+
+			return vals.map(function(v) { return v == null ? '—' : v.toFixed(2); }).join(' / ');
+		};
+
+		const loadText = loadAvgText(info.load);
+
+		/* Горизонтальные прогресс-бары «Системы»: только накопители (без
+		 * дублей CPU/ОЗУ/температуры, которые показаны в шапке). */
+		const setBar = function(bar, used, total) {
+			if (!bar)
+				return;
+
+			const p = pctOrNull(used, total);
+			const na = p == null;
+
+			bar.el.classList.toggle('is-na', na);
+			bar.el.classList.toggle('is-warn', !na && p >= 70 && p < 85);
+			bar.el.classList.toggle('is-bad', !na && p >= 85);
+			bar.fill.style.width = na ? '0%' : Math.max(0, Math.min(100, p)).toFixed(1) + '%';
+			bar.value.textContent = na ? '—' : (p > 0 && p < 1 ? p.toFixed(1) : Math.round(p)) + '%';
+			bar.el.title = na ? 'Нет данных' : (fmtBytes(used) + ' из ' + fmtBytes(total) + ' · ' + (p > 0 && p < 1 ? p.toFixed(1) : Math.round(p)) + '%');
+		};
+
+		const rootInfo = info.root || {};
+		const tmpInfo = info.tmp || {};
+		const rootUsed = numVal(rootInfo.used), rootTotal = numVal(rootInfo.total);
+		const tmpUsed = numVal(tmpInfo.used), tmpTotal = numVal(tmpInfo.total);
+
+		/* system.info отдаёт размеры в KiB — переводим в байты для fmtBytes. */
+		setBar(refs.rootBar, rootUsed != null ? rootUsed * 1024 : null, rootTotal != null ? rootTotal * 1024 : null);
+		setBar(refs.tmpBar, tmpUsed != null ? tmpUsed * 1024 : null, tmpTotal != null ? tmpTotal * 1024 : null);
+		setText(refs.load, loadText);
+		setText(refs.uptime, info.uptime != null ? fmtUptime(info.uptime) : '—');
+
 		const cpuSub = [
-			resData.ncpu ? resData.ncpu + ' ядра' : '',
+			resData.ncpu ? resData.ncpu + ' ' + (resData.ncpu === 1 ? 'ядро' : (resData.ncpu >= 2 && resData.ncpu <= 4 ? 'ядра' : 'ядер')) : '',
 			resData.fmax ? (resData.fmax / 1000).toFixed(1) + ' ГГц' : '',
-			'нагрузка ' + loadText
-		].filter(Boolean).join(' · ');
+			loadText !== '—' ? 'нагрузка ' + loadText : ''
+		].filter(Boolean).join(' · ') || 'нет данных';
 
-		setGauge(refs.gCpu, cpuPct, Math.round(cpuPct) + '%', cpuPct >= 90 ? '#fb7185' : 'var(--a)', cpuSub);
-		setGauge(refs.gTemp, resData.temp || 0,
-			resData.temp == null ? '—' : resData.temp.toFixed(1) + '°',
-			resData.temp >= 80 ? '#fb7185' : '#fbbf24',
-			resData.temp >= 85 ? 'выше нормы, проверьте охлаждение' : 'в норме до 85 °C');
+		setGauge(refs.gCpu, cpuVal, cpuVal == null ? '—' : Math.round(cpuVal) + '%',
+			cpuVal != null && cpuVal >= 90 ? '#fb7185' : 'var(--a)', cpuSub);
 
-		const ramValue = pct(resData.memUsed, resData.memTotal);
-		setGauge(refs.gRam, ramValue, Math.round(ramValue) + '%', '#34d399',
-			fmtBytes(resData.memUsed) + ' из ' + fmtBytes(resData.memTotal));
+		const resTemp = numVal(resData.temp);
+		setGauge(refs.gTemp, resTemp == null ? 0 : resTemp,
+			resTemp == null ? '—' : resTemp.toFixed(1) + '°',
+			resTemp != null && resTemp >= 80 ? '#fb7185' : '#fbbf24',
+			resTemp == null ? 'нет данных' : (resTemp >= 85 ? 'выше нормы, проверьте охлаждение' : 'в норме до 85 °C'));
 
-		const flashValue = pct(resData.flashUsed, resData.flashTotal);
-		setGauge(refs.gFlash, flashValue, Math.round(flashValue) + '%', '#a78bfa',
-			fmtBytes(resData.flashUsed) + ' из ' + fmtBytes(resData.flashTotal));
+		const ramValue = resData.memTotal > 0 ? pctOrNull(resData.memUsed, resData.memTotal) : null;
+		setGauge(refs.gRam, ramValue, ramValue == null ? '—' : Math.round(ramValue) + '%', '#34d399',
+			ramValue == null ? 'нет данных' : (fmtBytes(resData.memUsed) + ' из ' + fmtBytes(resData.memTotal)));
+
+		const flashValue = resData.flashTotal > 0 ? pctOrNull(resData.flashUsed, resData.flashTotal) : null;
+		setGauge(refs.gFlash, flashValue, flashValue == null ? '—' : Math.round(flashValue) + '%', '#a78bfa',
+			flashValue == null ? 'нет данных' : (fmtBytes(resData.flashUsed) + ' из ' + fmtBytes(resData.flashTotal)));
 
 		dom.content(refs.resStack, resData.stack && resData.stack.length ? resData.stack.map(function(c) {
 			return E('i', { 'style': 'width:' + c.pct.toFixed(2) + '%;background:' + c.color });
@@ -2081,51 +2563,21 @@ return view.extend({
 			: 'Нет данных по процессам');
 
 		setText(refs.clientsCount, onlineClients + ' / ' + clients.length);
-		setText(refs.clientsNote, onlineClients + ' из ' + clients.length + ' в сети · обновление каждые 5 с');
-		contentIfChanged(refs.clients, clients.length ? clients.slice(0, 7).map(function(client) {
-			const name = (client.name || '?').trim();
-			const initial = name.charAt(0).toUpperCase();
-			let hue = 0;
+		refs.clientsAll = clients;
+		refs.renderClients();
+		const shownClients = refs.clientsShown;
+		setText(refs.clientsNote, onlineClients + ' из ' + clients.length + ' в сети · обновление каждые 5 с' +
+			(shownClients != null && shownClients !== clients.length ? ' · показано ' + shownClients : ''));
 
-			for (let i = 0; i < name.length; i++)
-				hue = (hue * 31 + name.charCodeAt(i)) % 360;
+		const portsData = Array.isArray(data.ports) ? data.ports : [];
+		const activePorts = portsData.filter(function(p) { return p && p.carrier; }).length;
+		setText(refs.portsCount, activePorts + ' из ' + portsData.length + ' активны');
 
-			const lease = E('button', {
-				'class': 'koka-client-link',
-				'type': 'button',
-				'title': 'Назначить постоянную аренду',
-				'aria-label': 'Постоянная аренда для ' + name
-			}, E('span', { 'class': 'koka-ico koka-ico-link' }));
-
-			lease.addEventListener('click', function(ev) {
-				ev.preventDefault();
-				staticLease(client);
-			});
-
-			return E('div', { 'class': 'koka-client' + (client.online ? '' : ' off') }, [
-				E('span', {
-					'class': 'koka-client-badge' + (client.online ? ' on' : ''),
-					'style': '--h:' + hue,
-					'title': client.online ? 'в сети' : 'не в сети'
-				}, initial),
-				E('div', { 'class': 'koka-client-main' }, [
-					E('span', { 'class': 'koka-client-name' }, client.name),
-					E('span', { 'class': 'koka-client-ip' }, client.ip)
-				]),
-				E('span', { 'class': 'koka-client-state' + (client.online ? ' on' : ' off') },
-					client.online ? '' : 'офлайн'),
-				lease
-			]);
-		}) : E('div', { 'class': 'koka-empty' }, 'Нет DHCP-аренд'));
-
-		const activePorts = data.ports.filter(function(p) { return p.carrier; }).length;
-		setText(refs.portsCount, activePorts + ' из ' + data.ports.length + ' активны');
-
-		const portRx = data.ports.reduce(function(a, p) { return a + (p.rx || 0); }, 0);
-		const portTx = data.ports.reduce(function(a, p) { return a + (p.tx || 0); }, 0);
+		const portRx = portsData.reduce(function(a, p) { return a + (numVal(p && p.rx) || 0); }, 0);
+		const portTx = portsData.reduce(function(a, p) { return a + (numVal(p && p.tx) || 0); }, 0);
 		setText(refs.portsNote, 'Всего ↓ ' + fmtBytes(portRx) + '  ↑ ' + fmtBytes(portTx));
 
-		contentIfChanged(refs.ports, data.ports.length ? data.ports.map(function(port) {
+		contentIfChanged(refs.ports, portsData.length ? portsData.map(function(port) {
 			const wanL2 = wan && wan.getL2Device ? wan.getL2Device() : null;
 			const role = wanL2 && wanL2.getName() === port.name
 				? 'WAN'

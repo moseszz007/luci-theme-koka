@@ -160,7 +160,7 @@
 			}
 		});
 
-		return list.filter(function (i) { return i.enabled !== '0'; });
+		return list;
 	}
 
 	function detectorInstances() {
@@ -178,10 +178,13 @@
 				status[i.instance] = i.inet;
 			});
 
-			cfg.forEach(function (inst) { inst._inet = status[inst._id]; });
+			cfg.forEach(function (inst) {
+				inst._inet = status[inst._id];
+				inst._enabled = inst.enabled !== '0';
+			});
 
 			return cfg.length ? cfg : Object.keys(status).map(function (name) {
-				return { _id: name, name: name, _inet: status[name], _hosts: [] };
+				return { _id: name, name: name, _inet: status[name], _hosts: [], _enabled: true };
 			});
 		}).catch(function () { return []; });
 	}
@@ -222,63 +225,217 @@
 		catch (e) {}
 	}
 
-	/* Карточка экземпляра: сразу с плашкой «проверка…», затем статус. */
+	function withTimeoutShort(promise, ms, fallback) {
+		return Promise.race([
+			Promise.resolve(promise),
+			new Promise(function (resolve) { window.setTimeout(function () { resolve(fallback); }, ms); })
+		]);
+	}
+
+	function detHost(inst) {
+		return (inst._hosts && inst._hosts[0]) || '1.1.1.1';
+	}
+
+	function setDetRowState(row, kind, text, note) {
+		if (!row)
+			return;
+
+		if (row.__pill) {
+			row.__pill.textContent = text || '';
+			row.__pill.className = 'koka-net-pill ' + (kind || 'muted');
+		}
+		if (row.__note)
+			row.__note.textContent = note || '';
+		row.setAttribute('data-kind', kind || 'muted');
+	}
+
+	function applySwitch(sw, on, busy) {
+		if (!sw)
+			return;
+
+		sw.classList.toggle('on', !!on);
+		sw.classList.toggle('is-busy', !!busy);
+		sw.setAttribute('aria-checked', on ? 'true' : 'false');
+		sw.disabled = !!busy;
+	}
+
+	/* Унифицированный чип провайдера/туннеля: иконка, имя, переключатель
+	 * проверки и строка статуса. Состояния: loading / good / warn / bad /
+	 * error / muted — без зависания на «проверка…». */
 	function detRow(inst, state) {
 		var type = typeOf(inst);
 		var name = inst.description || inst.name || inst._id;
-		var host = (inst._hosts && inst._hosts[0]) || '1.1.1.1';
+		var host = detHost(inst);
+		var enabled = inst._enabled !== false;
 		var icons = {
 			internet: 'koka-ico-net', vpn: 'koka-ico-shield',
 			dns: 'koka-ico-dns', wifi: 'koka-ico-link'
 		};
+		var st = state || {};
 
-		var pill = netPill(state ? state.text : 'проверка…',
-			state ? state.kind : 'loading');
-		var note = E('div', { class: 'koka-det-params' },
-			state ? state.note : (host ? host + ' · проверяю…' : 'проверяю…'));
+		if (!enabled)
+			st = { text: 'выключен', kind: 'muted', note: host };
+		else if (!st.text && !st.kind)
+			st = { text: 'проверка…', kind: 'loading', note: host + ' · проверяю…' };
+
+		var pill = netPill(st.text || 'проверка…', st.kind || 'loading');
+		var note = E('div', { class: 'koka-det-params' }, st.note || host || '');
+		var sw = E('button', {
+			class: 'koka-net-switch' + (enabled ? ' on' : ''),
+			type: 'button',
+			role: 'switch',
+			'aria-checked': enabled ? 'true' : 'false',
+			'aria-label': (enabled ? 'Выключить проверку ' : 'Включить проверку ') + name,
+			title: (enabled ? 'Выключить' : 'Включить') + ' проверку «' + name + '» в Интернет-детекторе'
+		}, E('i'));
 
 		var row = E('div', {
-			class: 'koka-det',
+			class: 'koka-det' + (enabled ? '' : ' is-off'),
 			'data-id': inst._id,
+			'data-kind': st.kind || 'loading',
 			title: name + (host ? ' · ' + host : '')
 		}, [
-			E('div', { class: 'koka-det-main' }, [
-				E('span', { class: 'koka-ico ' + (icons[type] || 'koka-ico-net') }),
+			E('div', { class: 'koka-det-head' }, [
+				E('span', { class: 'koka-det-ico koka-ico ' + (icons[type] || 'koka-ico-net'), 'aria-hidden': 'true' }),
 				E('span', { class: 'koka-det-name' }, name),
-				pill
+				sw
 			]),
-			note
+			E('div', { class: 'koka-det-meta' }, [ pill, note ])
 		]);
 
 		row.__pill = pill;
 		row.__note = note;
+		row.__sw = sw;
 		row.__inst = inst;
+
+		sw.addEventListener('click', function (ev) {
+			ev.preventDefault();
+			ev.stopPropagation();
+			toggleDetector(row);
+		});
 
 		return row;
 	}
 
+	function scheduleInternetRefresh(box, delay) {
+		if (!box)
+			return;
+
+		if (box.__inetT)
+			window.clearTimeout(box.__inetT);
+
+		box.__inetT = window.setTimeout(function () {
+			box.__inetT = null;
+			refreshInternet(box);
+		}, delay || 500);
+	}
+
+	/* Переключение проверки экземпляра через штатный UCI + reload сервиса.
+	 * При ошибке состояние возвращается, показывается error-чип. */
+	function toggleDetector(row) {
+		var inst = row && row.__inst;
+		var sw = row && row.__sw;
+
+		if (!inst || !sw || sw.dataset.busy === '1')
+			return;
+
+		var wasOn = inst._enabled !== false;
+		var next = !wasOn;
+		var label = inst.description || inst.name || inst._id;
+
+		if (!next && inst.mod_network_restart_enabled === '1') {
+			var ok = true;
+
+			try {
+				ok = window.confirm('Выключить проверку «' + label + '»?\n\nДля экземпляра включён перезапуск сети (mod_network_restart). Пока проверка выключена, сторож не сможет перезапустить интерфейс при обрыве.');
+			}
+			catch (e) { ok = true; }
+
+			if (!ok)
+				return;
+		}
+
+		sw.dataset.busy = '1';
+		applySwitch(sw, wasOn, true);
+		setDetRowState(row, 'loading', 'сохранение…', 'Применяю настройку…');
+
+		run(UCI, [ 'set', 'internet-detector.' + inst._id + '.enabled=' + (next ? '1' : '0') ]).then(function (r) {
+			if (r.code !== 0)
+				throw new Error((r.stderr || r.stdout || 'uci set').trim());
+			return run(UCI, [ 'commit', 'internet-detector' ]);
+		}).then(function (r) {
+			if (r.code !== 0)
+				throw new Error((r.stderr || r.stdout || 'uci commit').trim());
+			return run('/etc/init.d/internet-detector', [ 'reload' ]);
+		}).then(function (r) {
+			if (r.code !== 0)
+				throw new Error((r.stderr || r.stdout || 'reload').trim());
+
+			inst._enabled = next;
+			sw.dataset.busy = '';
+			applySwitch(sw, next, false);
+			row.classList.toggle('is-off', !next);
+			sw.title = (next ? 'Выключить' : 'Включить') + ' проверку «' + label + '» в Интернет-детекторе';
+			sw.setAttribute('aria-label', (next ? 'Выключить проверку ' : 'Включить проверку ') + label);
+
+			try {
+				writeInetCache(readInetCache().filter(function (c) { return c && c.id !== inst._id; }));
+			}
+			catch (e) {}
+
+			setDetRowState(row, next ? 'loading' : 'muted', next ? 'проверка…' : 'выключен',
+				next ? detHost(inst) + ' · проверяю…' : detHost(inst));
+			notify((next ? 'Проверка включена: ' : 'Проверка выключена: ') + label);
+
+			if (next && row.parentNode)
+				scheduleInternetRefresh(row.parentNode, 600);
+		}).catch(function (e) {
+			var msg = e && e.message ? e.message : String(e);
+
+			sw.dataset.busy = '';
+			applySwitch(sw, wasOn, false);
+			setDetRowState(row, 'error', 'ошибка', 'Не удалось сохранить: ' + msg);
+			notify('Не удалось изменить проверку: ' + msg);
+
+			if (row.parentNode)
+				scheduleInternetRefresh(row.parentNode, 3500);
+		});
+	}
+
 	function refreshInternet(box) {
+		var seq = (box.__inetSeq = (box.__inetSeq || 0) + 1);
+
 		Promise.all([ detectorInstances(), linkStates() ]).then(function (res) {
+			if (seq !== box.__inetSeq)
+				return;
+
 			var list = res[0];
 			var links = res[1];
 
 			if (!list.length) {
-				box.textContent = 'Экземпляры не заданы (Службы → Internet Detector → Экземпляры)';
+				if (box.__kokaSig !== 'empty') {
+					box.__kokaSig = 'empty';
+					box.replaceChildren(E('div', { class: 'koka-det-empty' },
+						'Проверки не настроены — откройте Службы → Internet Detector → Экземпляры'));
+				}
 				return;
 			}
 
 			var cache = {};
+			readInetCache().forEach(function (c) { if (c && c.id) cache[c.id] = c; });
 
-			readInetCache().forEach(function (c) {
-				if (c && c.id)
-					cache[c.id] = c;
-			});
+			var sig = list.map(function (inst) {
+				var c = cache[inst._id];
+				return [ inst._id, inst.description, inst.enabled, inst.enabled !== '0', inst.iface,
+					c ? (c.text || '') + '|' + (c.kind || '') + '|' + (c.note || '') : '' ].join(':');
+			}).join('\u0001');
 
-			var rows = list.map(function (inst) { return detRow(inst, cache[inst._id]); });
-			var sig = rows.map(function (r) { return r.textContent; }).join('\u0001');
-
+			var rows;
 			if (box.__kokaSig !== sig) {
 				box.__kokaSig = sig;
+				rows = list.map(function (inst) {
+					return detRow(inst, inst._enabled === false ? null : cache[inst._id]);
+				});
 				box.replaceChildren.apply(box, rows);
 			}
 			else {
@@ -291,59 +448,116 @@
 					return null;
 
 				var type = typeOf(inst);
-				var name = inst.description || inst.name || inst._id;
-				var host = (inst._hosts && inst._hosts[0]) || '1.1.1.1';
+				var host = detHost(inst);
 				var iface = inst.iface || inst._id;
+
+				if (inst._enabled === false) {
+					setDetRowState(row, 'muted', 'выключен', host);
+					return null;
+				}
+
+				if (!cache[inst._id] && row.getAttribute('data-kind') === 'loading')
+					setDetRowState(row, 'loading', 'проверка…', host + ' · проверяю…');
+
 				var ping = (type === 'internet' || type === 'vpn')
-					? pingLatency(host, type === 'vpn' ? iface : null)
+					? withTimeoutShort(pingLatency(host, type === 'vpn' ? iface : null), 9000,
+						{ ok: false, ms: null, error: true })
 					: Promise.resolve(null);
 
 				return ping.then(function (r) {
 					var text, kind, note = '';
 
-					if (type === 'vpn') {
+					if (r && r.error) {
+						if (inst._inet === 0 || inst._inet === -1) {
+							text = inst._inet === 0 ? 'онлайн' : 'неизвестно';
+							kind = inst._inet === 0 ? 'good' : 'warn';
+							note = host + ' · по детектору';
+						}
+						else {
+							text = 'ошибка';
+							kind = 'error';
+							note = host + ' · проверка недоступна';
+						}
+					}
+					else if (type === 'vpn') {
 						var up = new RegExp(':\\s+' + iface + ':.*\\bUP\\b').test(links);
 
-						text = up ? 'поднят' : 'лежит';
-						kind = up ? 'good' : 'bad';
-						note = r && r.ms != null
-							? host + ' · ' + Math.round(r.ms) + ' мс'
-							: (r ? host + ' · нет ответа' : iface);
+						if (!up) {
+							text = 'офлайн';
+							kind = 'bad';
+							note = host + ' · интерфейс не поднят';
+						}
+						else if (r && r.ok) {
+							text = 'онлайн';
+							kind = 'good';
+							note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
+						}
+						else if (r) {
+							text = 'нет ответа';
+							kind = 'warn';
+							note = host + ' · интерфейс поднят, ping не прошёл';
+						}
+						else {
+							text = 'ошибка';
+							kind = 'error';
+							note = host + ' · проверка недоступна';
+						}
 					}
-					else if (r) {
-						text = r.ok ? 'онлайн' : 'офлайн';
-						kind = r.ok ? 'good' : 'bad';
-						note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
+					else if (type === 'internet') {
+						if (r && r.ok) {
+							text = 'онлайн';
+							kind = 'good';
+							note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
+						}
+						else if (r) {
+							text = 'офлайн';
+							kind = 'bad';
+							note = host + (r.ms != null ? ' · ' + Math.round(r.ms) + ' мс' : '');
+						}
+						else {
+							text = 'ошибка';
+							kind = 'error';
+							note = host + ' · проверка недоступна';
+						}
 					}
 					else {
 						var online = inst._inet == 0;
-
-						text = online ? 'онлайн' : 'офлайн';
-						kind = online ? 'good' : 'bad';
+						text = online ? 'онлайн' : (inst._inet == -1 ? 'неизвестно' : 'офлайн');
+						kind = online ? 'good' : (inst._inet == -1 ? 'warn' : 'bad');
+						note = host;
 					}
 
 					if (!note && inst.interval_up)
 						note = 'каждые ' + inst.interval_up + ' с';
 
-					if (row.__pill) {
-						row.__pill.textContent = text;
-						row.__pill.className = 'koka-net-pill ' + kind;
-					}
-
-					if (row.__note)
-						row.__note.textContent = note;
+					setDetRowState(row, kind, text, note);
 
 					return {
-						id: inst._id, name: name, type: type, host: host, iface: iface,
-						text: text, kind: kind, note: note
+						id: inst._id, name: inst.name || inst.description || inst._id,
+						type: type, host: host, iface: iface,
+						text: text, kind: kind, note: note, enabled: true, ts: Date.now()
 					};
+				}).catch(function () {
+					setDetRowState(row, 'error', 'ошибка', host + ' · проверка недоступна');
+					return null;
 				});
 			})).then(function (items) {
+				if (seq !== box.__inetSeq)
+					return;
+
 				items = (items || []).filter(Boolean);
-				if (items.length)
-					writeInetCache(items);
+				writeInetCache(items);
 			});
-		}).catch(function () {});
+		}).catch(function () {
+			if (seq !== box.__inetSeq)
+				return;
+
+			if (box.__kokaSig !== 'error') {
+				box.__kokaSig = 'error';
+				box.replaceChildren(E('div', { class: 'koka-det-empty' },
+					'Не удалось прочитать настройки Интернет-детектора'));
+			}
+		});
 	}
 
 	function portsCard() {
@@ -392,6 +606,7 @@
 	}
 
 	function bytes(v) {
+		if (v >= 1073741824) return (Math.round(v / 107374182.4) / 10) + ' GiB';
 		if (v >= 1048576) return (Math.round(v / 104857.6) / 10) + ' MiB';
 		if (v >= 1024) return Math.round(v / 1024) + ' KiB';
 		return v + ' B';
@@ -546,10 +761,13 @@
 				own.replaceChildren.apply(own, ports.map(function (p) {
 					var r = rates[p.name] || { rx: 0, tx: 0 };
 					var errs = (p.errors || p.drops)
-						? (' · ошибки ' + p.errors + ', дропы ' + p.drops)
-						: ' · ошибок нет';
+						? ('ошибки ' + p.errors + ', дропы ' + p.drops)
+						: 'ошибок нет';
 
-					return E('div', { class: 'koka-port' + (p.link ? '' : ' off') }, [
+					return E('div', {
+						class: 'koka-port' + (p.link ? '' : ' off'),
+						title: p.name + ' · ' + p.role + (p.link ? (p.speed ? ' · ' + p.speed + ' Mb/s' : '') : ' · нет линка') + ' · ' + errs
+					}, [
 						E('span', { class: 'koka-dot' + (p.link ? ' on' : '') }),
 						E('span', { class: 'koka-ico koka-ico-rj45' + (p.role === 'WAN' ? ' wan' : '') }),
 						E('span', { class: 'koka-port-name' }, p.name),
@@ -560,7 +778,7 @@
 							E('span', { class: 'koka-port-rates' },
 								p.link ? ('↓ ' + rateStr(r.rx) + '  ↑ ' + rateStr(r.tx)) : ''),
 							E('span', { class: 'koka-port-bytes' },
-								p.link ? ('всего ↓ ' + bytes(p.rx) + ' ↑ ' + bytes(p.tx) + errs) : '')
+								p.link ? ('↓ ' + bytes(p.rx) + '  ↑ ' + bytes(p.tx)) : '')
 						]),
 						p.link ? spark(p, r) : ''
 					]);
@@ -1740,7 +1958,11 @@
 		var svgBox = E('div');
 		svgBox.innerHTML = TOPO_SVG;
 
-		var router = E('div', { class: 'koka-topo-router' }, [
+		var router = E('a', {
+			class: 'koka-topo-router koka-topo-router-link',
+			href: '/cgi-bin/luci/admin/status/overview',
+			title: 'Роутер: обзор системы'
+		}, [
 			svgBox.firstElementChild,
 			E('span', { class: 'koka-topo-status', 'data-state': 'warn' }, 'Проверка…'),
 			E('span', { class: 'koka-topo-age', 'data-topo': 'uptime' }, '')
@@ -2195,7 +2417,298 @@
 			});
 		}
 
-		/* Дашборд живёт в клиентском router'е темы (fs-router): переход по
+		/* ---------- Активность Zapret Manager / Splify2 и безопасная перезагрузка ---------- */
+
+	var ACT_STATE = { zm: null, splify: null };
+	var rebootBusy = false;
+	var rebootDone = false;
+
+	function ubusCall(obj, method, args) {
+		return need('fs').then(function (fs) {
+			var argv = [ 'call', obj, method ];
+
+			if (args && args.length)
+				argv = argv.concat(args);
+
+			return fs.exec(UBUS, argv).then(function (r) {
+				try {
+					return JSON.parse((r && r.stdout) || '{}');
+				}
+				catch (e) {
+					return null;
+				}
+			});
+		}).catch(function () { return null; });
+	}
+
+	function ensureDot(a) {
+		var dot = a.querySelector('.koka-act-dot');
+
+		if (!dot) {
+			dot = E('span', { class: 'koka-act-dot', 'aria-hidden': 'true' });
+			a.appendChild(dot);
+		}
+
+		return dot;
+	}
+
+	function applyDot(a, state) {
+		var dot = a && a.querySelector('.koka-act-dot');
+
+		if (!dot)
+			return;
+
+		var on = state && state.on;
+		dot.className = 'koka-act-dot' + (on === true ? ' on' : (on === false ? ' off' : ''));
+
+		if (state && state.title) {
+			a.title = state.title;
+			a.setAttribute('aria-label', (a.textContent || '').replace(/\s+/g, ' ').trim() + ' — ' + state.title);
+		}
+		else {
+			a.removeAttribute('aria-label');
+		}
+	}
+
+	function heroKind(a) {
+		var label = (a.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+		var href = (a.getAttribute('href') || '').toLowerCase();
+
+		if (/zapret/.test(label) || href.indexOf('zapret-manager') >= 0)
+			return 'zm';
+		if (/splify/.test(label) || href.indexOf('splify2') >= 0)
+			return 'splify';
+		if (href.indexOf('system/reboot') >= 0 || /^(перезагрузить|перезагрузка|reboot)$/i.test(label))
+			return 'reboot';
+
+		return '';
+	}
+
+	function applyHeroDots(kind, state) {
+		[].slice.call(document.querySelectorAll('.koka-dash a.koka-action')).forEach(function (a) {
+			if (a.style.display === 'none' || a.closest('.koka-tools'))
+				return;
+
+			if (heroKind(a) === kind)
+				applyDot(a, state);
+		});
+	}
+
+	function refreshHeroActivity(force) {
+		var now = Date.now();
+
+		if (!force && refreshHeroActivity.last && now - refreshHeroActivity.last < 12000)
+			return;
+
+		refreshHeroActivity.last = now;
+
+		ubusCall('zapret-manager', 'health').then(function (h) {
+			if (!h) {
+				ACT_STATE.zm = { on: null, title: 'Zapret Manager: статус недоступен' };
+			}
+			else {
+				var z2 = Number(h.zapret2 != null ? h.zapret2 : (h.dots && h.dots.zapret2)) === 1;
+				var z1 = Number(h.zapret != null ? h.zapret : (h.dots && h.dots.zapret)) === 1;
+				var names = [];
+
+				if (z2) names.push('Zapret2');
+				if (z1) names.push('Zapret');
+
+				ACT_STATE.zm = (z2 || z1)
+					? { on: true, title: 'Zapret Manager: активен (' + names.join(', ') + ')' }
+					: { on: false, title: 'Zapret Manager: обход не запущен' };
+			}
+
+			applyHeroDots('zm', ACT_STATE.zm);
+		});
+
+		ubusCall('splify2', 'status').then(function (st) {
+			if (!st || typeof st !== 'object' || !st.outputs) {
+				ACT_STATE.splify = { on: null, title: 'Splify2: статус недоступен' };
+			}
+			else {
+				var total = 0, up = 0;
+
+				Object.keys(st.outputs).forEach(function (k) {
+					var o = st.outputs[k];
+
+					if (!o || o.kind === 'direct')
+						return;
+
+					total++;
+					if (o.up)
+						up++;
+				});
+
+				ACT_STATE.splify = up > 0
+					? { on: true, title: 'Splify2: активен (' + up + ' из ' + total + ' выходов поднято)' }
+					: { on: false, title: total ? 'Splify2: активных выходов нет' : 'Splify2: выходы не настроены' };
+			}
+
+			applyHeroDots('splify', ACT_STATE.splify);
+		});
+	}
+
+	function closeRebootModal() {
+		var m = document.getElementById('koka-reboot-modal');
+
+		if (!m || rebootBusy)
+			return;
+
+		if (m.__onKey)
+			document.removeEventListener('keydown', m.__onKey);
+
+		m.remove();
+	}
+
+	function openRebootModal() {
+		if (document.getElementById('koka-reboot-modal'))
+			return;
+
+		rebootBusy = false;
+		rebootDone = false;
+
+		var msg = E('div', { class: 'koka-cmodal-msg', 'aria-live': 'polite' }, '');
+		var cancel = E('button', { class: 'koka-cbtn', type: 'button' }, 'Отмена');
+		var go = E('button', { class: 'koka-cbtn danger', type: 'button' }, 'Перезагрузить');
+
+		var box = E('div', {
+			class: 'koka-cmodal-box', role: 'alertdialog', 'aria-modal': 'true',
+			'aria-labelledby': 'koka-reboot-title', 'aria-describedby': 'koka-reboot-text'
+		}, [
+			E('span', { class: 'koka-cmodal-ico' }, E('span', { class: 'koka-ico koka-ico-reboot' })),
+			E('h3', { class: 'koka-cmodal-title', id: 'koka-reboot-title' }, 'Перезагрузить роутер?'),
+			E('p', { class: 'koka-cmodal-text', id: 'koka-reboot-text' },
+				'Все подключения прервутся на 1–2 минуты: пропадёт интернет, VPN-туннели и панель управления.'),
+			E('div', { class: 'koka-cmodal-warn' },
+				'Туннели, Zapret2 и Splify2 поднимутся автоматически после запуска. Не выключайте питание во время перезагрузки.'),
+			msg,
+			E('div', { class: 'koka-cmodal-btns' }, [ cancel, go ])
+		]);
+
+		var overlay = E('div', { class: 'koka-cmodal', id: 'koka-reboot-modal' }, [ box ]);
+
+		overlay.__onKey = function (ev) {
+			if (ev.key === 'Escape') {
+				ev.preventDefault();
+				closeRebootModal();
+			}
+		};
+
+		document.addEventListener('keydown', overlay.__onKey);
+
+		cancel.addEventListener('click', function (ev) {
+			ev.preventDefault();
+
+			if (rebootDone)
+				location.reload();
+			else
+				closeRebootModal();
+		});
+
+		overlay.addEventListener('click', function (ev) {
+			if (ev.target === overlay)
+				closeRebootModal();
+		});
+
+		go.addEventListener('click', function (ev) {
+			ev.preventDefault();
+
+			if (rebootBusy || rebootDone)
+				return;
+
+			rebootBusy = true;
+			cancel.disabled = true;
+			go.disabled = true;
+			go.textContent = 'Перезагружаю…';
+			msg.className = 'koka-cmodal-msg';
+			msg.textContent = 'Отправляю команду перезагрузки…';
+
+			L.require('rpc').then(function (rpc) {
+				var callReboot = rpc.declare({ object: 'system', method: 'reboot', expect: { result: 0 } });
+				return callReboot();
+			}).then(function (res) {
+				if (res != null && res !== 0)
+					throw new Error('код ' + res);
+
+				rebootBusy = false;
+				rebootDone = true;
+				cancel.disabled = false;
+				cancel.textContent = 'Обновить страницу';
+				go.disabled = true;
+				go.textContent = 'Перезагрузка…';
+				msg.className = 'koka-cmodal-msg ok';
+				msg.textContent = 'Команда принята. Роутер перезагружается — панель снова откроется примерно через минуту.';
+			}).catch(function (e) {
+				rebootBusy = false;
+				cancel.disabled = false;
+				go.disabled = false;
+				go.textContent = 'Повторить';
+				msg.className = 'koka-cmodal-msg err';
+				msg.textContent = 'Не удалось перезагрузить: ' + ((e && e.message) || 'ошибка RPC');
+			});
+		});
+
+		document.body.appendChild(overlay);
+
+		try { cancel.focus(); } catch (e) {}
+	}
+
+	function installRebootGuard() {
+		if (document.__kokaRebootGuard)
+			return;
+
+		document.__kokaRebootGuard = true;
+
+		document.addEventListener('click', function (ev) {
+			var t = ev.target;
+			var a = t && t.closest ? t.closest('.koka-dash a.koka-action') : null;
+
+			if (!a || a.style.display === 'none' || a.closest('.koka-tools'))
+				return;
+
+			if (heroKind(a) !== 'reboot')
+				return;
+
+			ev.preventDefault();
+			ev.stopPropagation();
+			openRebootModal();
+		}, true);
+	}
+
+	function enhanceHero() {
+		installRebootGuard();
+
+		if (!document.querySelector('.koka-dash'))
+			return;
+
+		[].slice.call(document.querySelectorAll('.koka-dash a.koka-action')).forEach(function (a) {
+			if (a.style.display === 'none' || a.closest('.koka-tools'))
+				return;
+
+			var kind = heroKind(a);
+
+			if (kind === 'reboot') {
+				a.classList.add('is-danger');
+
+				if (a.title.indexOf('подтверждением') < 0)
+					a.title = 'Перезагрузить роутер (потребуется подтверждение)';
+			}
+			else if (kind === 'zm' || kind === 'splify') {
+				ensureDot(a);
+
+				var st = ACT_STATE[kind];
+				applyDot(a, st || {
+					on: null,
+					title: (kind === 'zm' ? 'Zapret Manager' : 'Splify2') + ': проверяю статус…'
+				});
+			}
+		});
+
+		refreshHeroActivity(false);
+	}
+
+	/* Дашборд живёт в клиентском router'е темы (fs-router): переход по
 		 * ссылке из шапки перерисовывает #view без перезагрузки страницы, и
 		 * все наши вставки пропадают. Поэтому не один цикл «до победы», а
 		 * постоянный наблюдатель: как только разметка сменилась — возвращаем
@@ -2230,6 +2743,7 @@
 			renderActions();
 			setupHeroTools();
 			renderHeroActions();
+			enhanceHero();
 
 			if (attached && !hadWifi)
 				refresh();

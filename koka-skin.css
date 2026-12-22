@@ -2638,9 +2638,10 @@ html[data-koka-qa="mono"] {
 }
 
 @media (max-width: 560px) {
-	.koka-topo { gap: 6px; padding-top: 4px; }
-	.koka-topo-node { width: 66px; }
-	.koka-topo-link { width: 26px; }
+	.koka-topo { gap: 4px; padding-top: 4px; }
+	.koka-topo-node { width: 86px; }
+	.koka-topo-link { width: 18px; }
+	.koka-topo-svg { width: 96px; height: 84px; }
 	.koka-topo-label { font-size: .64rem; }
 	.koka-topo-sub { font-size: .6rem; }
 }
@@ -5912,4 +5913,9 @@ body.koka-zmn-search-open { overflow: hidden; }
 
 @media (max-width: 560px) {
 	.koka-dev-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 560px) {
+	.koka-topo-live { gap: 3px; font-size: .58rem; }
+	.koka-topo-node .koka-hero-spark { width: 22px; height: 9px; }
 }
