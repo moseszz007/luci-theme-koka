@@ -74,7 +74,12 @@ https://ghfast.top/https://raw.githubusercontent.com/moseszz007/Zapret-Manager/m
 	[ "$_zm_ok" = 1 ] || { rm -f /tmp/koka-zapret.sh; fail "Не удалось скачать установщик Zapret Manager: GitHub и зеркала не ответили"; }
 	sh /tmp/koka-zapret.sh || fail "Установщик Zapret Manager завершился с ошибкой"
 	rm -f /tmp/koka-zapret.sh
-	sh /usr/share/koka/install-zapret-layer.sh || fail "Не удалось применить Koka-слой Zapret Manager"
+	# Установщик из форка сам применяет Koka-слой; если не получилось — применяем здесь.
+	if [ -x /root/koka/install.sh ] && grep -q 'z2t_' /opt/zapret-manager-luci/mod/zapret.sh 2>/dev/null; then
+		echo ">>> Koka-слой Zapret Manager применён установщиком"
+	else
+		sh /usr/share/koka/install-zapret-layer.sh || fail "Не удалось применить Koka-слой Zapret Manager"
+	fi
 	;;
 splify)
 	say "Splify2"
