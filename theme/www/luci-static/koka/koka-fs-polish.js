@@ -1784,12 +1784,12 @@
 		wrap.appendChild(text);
 	}
 
-	/* ---------- Zapret Manager: вкладки → карточки по категориям ---------- */
+	/* ---------- Zapret Manager: левый сайдбар, избранное, поиск, ресурсы ---------- */
 
 	var ZM_GROUPS = [
-		{ id: 'bypass', title: 'Обход блокировок', span: 12, items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
-		{ id: 'network', title: 'Сеть и DNS', span: 12, items: ['hosts', 'adblock', 'dnsproxy', 'awg', 'tgproxy', 'mixomo', 'bytetube'] },
-		{ id: 'system', title: 'Система', span: 12, items: ['system', 'monitor', 'openwrt', 'terminal'] }
+		{ id: 'bypass', title: 'Обход блокировок', items: ['strategy', 'zapret2', 'steer', 'forkozz'] },
+		{ id: 'network', title: 'Сеть и DNS', items: ['hosts', 'adblock', 'dnsproxy', 'awg', 'tgproxy', 'mixomo', 'bytetube'] },
+		{ id: 'system', title: 'Система', items: ['system', 'monitor', 'openwrt', 'terminal'] }
 	];
 
 	var ZM_INFO = {
@@ -1812,11 +1812,857 @@
 		terminal: ['Терминал', 'Командная строка в браузере', 'edit']
 	};
 
+	/* Ключи health/dots из zapret-manager: health().dots.<key>. */
+	var ZM_DOTS = {
+		strategy: 'zapret', zapret2: 'zapret2', steer: 'steer', forkozz: 'forkop',
+		hosts: 'hosts', adblock: 'adblock', awg: 'awg', tgproxy: 'tg',
+		mixomo: 'mixomo', bytetube: 'bytetube', terminal: 'term'
+	};
+
+	/* Дополнительные слова для поиска (русские и латинские названия). */
+	var ZM_ALIASES = {
+		dashboard: 'обзор дашборд состояние главная',
+		strategy: 'запрет zapret обход стратегии списки',
+		zapret2: 'запрет2 zapret2 второй движок',
+		steer: 'стир steer трафик маршруты',
+		forkozz: 'форкозз forkozz netshift',
+		hosts: 'хосты hosts домены адреса',
+		adblock: 'реклама adblock блокировка трекеры',
+		dnsproxy: 'днс прокси dns proxy doh dot',
+		awg: 'амнезия amneziawg awg vpn туннели',
+		tgproxy: 'телеграм telegram tg ws proxy прокси',
+		mixomo: 'миксомо mixomo mihomo magitrickle',
+		bytetube: 'байттьюб bytetube byedpi youtube ютуб',
+		system: 'система обновления zram версии',
+		monitor: 'монитор ресурсов monitor htop cpu процессы',
+		openwrt: 'настройка openwrt сеть wifi время',
+		terminal: 'терминал terminal консоль ssh'
+	};
+
+	var ZM_FAV_KEY = 'zapret-nav-favs';
+	var ZM_FOLD_KEY = 'zapret-nav-folded';
+	var ZM_DEFAULT_FAV = [ 'zapret2', 'awg', 'terminal' ];
+
 	var zmFound = null;
+
+	var zmnState = {
+		zm: null, loading: false, busy: false, pulledAt: 0, pendingTries: 0,
+		health: null, versions: null, sysInfo: null, board: null, upd: null
+	};
+	var zmnSrch = null;
+	var zmnPullTimer = null;
+
+	var ZMN_SVG = {
+		search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.7"/><path d="m16 16 4.3 4.3"/></svg>',
+		star: '<svg viewBox="0 0 24 24"><path d="m12 3.4 2.7 5.4 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 19.9l1-6L3.3 9.7l6-.9z"/></svg>',
+		menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+	};
 
 	function zmSlug(href) {
 		var clean = String(href || '').split('?')[0].split('#')[0].replace(/\/+$/, '');
 		return clean.slice(clean.lastIndexOf('/') + 1);
+	}
+
+	function zmnOnPage() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+		return page.indexOf('admin-services-zapret-manager') === 0;
+	}
+
+	function zmnSvg(name) {
+		var s = E('span', { 'class': 'koka-zmn-svg', 'aria-hidden': 'true' });
+		s.innerHTML = ZMN_SVG[name] || '';
+		return s;
+	}
+
+	function zmnLsGet(k) {
+		try { return window.localStorage.getItem(k); } catch (e) { return null; }
+	}
+
+	function zmnLsSet(k, v) {
+		try {
+			if (v == null) window.localStorage.removeItem(k);
+			else window.localStorage.setItem(k, v);
+		} catch (e) {}
+	}
+
+	function zmnFavGet() {
+		var raw = zmnLsGet(ZM_FAV_KEY);
+		if (raw == null) return ZM_DEFAULT_FAV.slice();
+		try {
+			var a = JSON.parse(raw);
+			if (!Array.isArray(a)) return ZM_DEFAULT_FAV.slice();
+			var out = [];
+			a.forEach(function (id) {
+				if (typeof id === 'string' && id !== 'dashboard' && ZM_INFO[id] && out.indexOf(id) < 0)
+					out.push(id);
+			});
+			return out;
+		} catch (e) {
+			return ZM_DEFAULT_FAV.slice();
+		}
+	}
+
+	function zmnFavSet(list) {
+		zmnLsSet(ZM_FAV_KEY, JSON.stringify(list));
+	}
+
+	function zmnFavToggle(id) {
+		if (!ZM_INFO[id] || id === 'dashboard') return;
+		var fav = zmnFavGet(), i = fav.indexOf(id);
+		if (i >= 0) fav.splice(i, 1); else fav.push(id);
+		zmnFavSet(fav);
+		zmnRender();
+		window.setTimeout(function () {
+			var b = document.querySelector('.koka-zmn-fav[data-id="' + id + '"]');
+			if (b) { try { b.focus(); } catch (e) {} }
+		}, 0);
+	}
+
+	function zmnFoldGet() {
+		try {
+			var o = JSON.parse(zmnLsGet(ZM_FOLD_KEY) || '{}');
+			return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+		} catch (e) {
+			return {};
+		}
+	}
+
+	function zmnFoldSet(o) {
+		zmnLsSet(ZM_FOLD_KEY, JSON.stringify(o));
+	}
+
+	function zmnFoldToggle(gid) {
+		var st = zmnFoldGet();
+		if (st[gid]) delete st[gid]; else st[gid] = 1;
+		zmnFoldSet(st);
+		var group = document.querySelector('.koka-zmn-group[data-gid="' + gid + '"]');
+		if (!group) return;
+		var folded = group.classList.toggle('is-folded');
+		var head = group.querySelector('.koka-zmn-gh');
+		if (head) head.setAttribute('aria-expanded', folded ? 'false' : 'true');
+	}
+
+	function zmnNum(v) {
+		if (typeof v === 'number' && isFinite(v)) return v;
+		if (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v))) return Number(v);
+		return null;
+	}
+
+	function zmnSize(v) {
+		var m = String(v == null ? '' : v).trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*([KMGT]?)i?B?$/i);
+		if (!m) return null;
+		var n = parseFloat(m[1]);
+		if (!isFinite(n)) return null;
+		var mul = { '': 1, K: 1024, M: 1048576, G: 1073741824, T: 1099511627776 }[m[2].toUpperCase()] || 1;
+		return n * mul;
+	}
+
+	function zmnFmt(bytes) {
+		if (bytes == null || !isFinite(bytes) || bytes < 0) return '';
+		var u = [ 'Б', 'КБ', 'МБ', 'ГБ', 'ТБ' ], i = 0, v = bytes;
+		while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+		return (i === 0 ? Math.round(v) : v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')) + ' ' + u[i];
+	}
+
+	function zmnPct(used, total) {
+		if (used == null || total == null || !(total > 0)) return null;
+		return Math.max(0, Math.min(100, Math.round(used / total * 100)));
+	}
+
+	/* Доступные обновления из versions(): { items: [{ name, installed, latest }] }.
+	 * Неизвестные имена просто не привязываются к разделам. */
+	function zmnVerRoute(name) {
+		var n = String(name || '').toLowerCase().replace(/ё/g, 'е').trim();
+		if (!n) return null;
+		if (n.indexOf('zapret manager') >= 0) return 'system';
+		if (/zapret\s*2/.test(n)) return 'zapret2';
+		if (n.indexOf('zapret') >= 0) return 'strategy';
+		if (n.indexOf('steer') >= 0) return 'steer';
+		if (/mixomo|magi\s*trickle|magitrickle/.test(n)) return 'mixomo';
+		if (/amnezia|awg/.test(n)) return 'awg';
+		if (/byetube|byedpi/.test(n)) return 'bytetube';
+		if (/tg\s*-?\s*ws|tgproxy|telegram/.test(n)) return 'tgproxy';
+		if (/forkozz|netshift/.test(n)) return 'forkozz';
+		if (/dns over https|\bdoh\b|dns-?прокси|dnsproxy/.test(n)) return 'dnsproxy';
+		return null;
+	}
+
+	function zmnUpdates() {
+		var out = { total: 0, byRoute: {}, list: [] };
+		var v = zmnState.versions;
+		var items = v && Array.isArray(v.items) ? v.items : [];
+		items.forEach(function (it) {
+			if (!it || typeof it !== 'object') return;
+			var inst = it.installed == null ? '' : String(it.installed).trim();
+			var lat = it.latest == null ? '' : String(it.latest).trim();
+			if (!inst || !lat || inst === lat) return;
+			var id = zmnVerRoute(it.name);
+			if (!id) return;
+			var rec = { id: id, name: String(it.name || id), installed: inst, latest: lat };
+			out.list.push(rec);
+			if (!out.byRoute[id]) out.byRoute[id] = rec;
+			out.total++;
+		});
+		return out;
+	}
+
+	function zmnPanelUpd() {
+		var u = zmnState.upd;
+		if (!u || typeof u !== 'object' || u.error) return null;
+		var cur = u.current == null ? '' : String(u.current).trim();
+		var lat = u.latest == null ? '' : String(u.latest).trim();
+		if (!cur || !lat || cur === lat || u.newer === false) return null;
+		return { current: cur, latest: lat };
+	}
+
+	function zmnDot(id) {
+		var key = ZM_DOTS[id];
+		if (!key) return null;
+		var h = zmnState.health;
+		if (!h || typeof h !== 'object') return null;
+		var v = null;
+		if (h.dots && typeof h.dots === 'object' && typeof h.dots[key] === 'number') v = h.dots[key];
+		else if (typeof h[key] === 'number') v = h[key];
+		return v;
+	}
+
+	function zmnDotClass(v) {
+		return v === 1 ? 'is-on' : v ? 'is-warn' : 'is-off';
+	}
+
+	function zmnDotTitle(v) {
+		return v === 1 ? 'Работает' : v === 2 ? 'Остановлен' : v ? 'Требует внимания' : 'Не установлен или выключен';
+	}
+
+	function zmnLinkTitle(id, updates) {
+		var info = ZM_INFO[id] || [ id, '', 'service' ];
+		var t = info[0] + ' — ' + info[1];
+		var d = zmnDot(id);
+		if (d != null) t += '\nСтатус: ' + zmnDotTitle(d);
+		var u = updates && updates.byRoute[id];
+		if (u) t += '\nДоступно обновление: ' + u.latest + ' (установлено ' + u.installed + ')';
+		return t;
+	}
+
+	function zmnRightFill(box, id, updates) {
+		box.textContent = '';
+		var d = zmnDot(id);
+		if (d != null)
+			box.appendChild(E('span', { 'class': 'koka-zmn-dot ' + zmnDotClass(d), 'title': zmnDotTitle(d), 'aria-label': 'Статус: ' + zmnDotTitle(d) }));
+		var u = updates && updates.byRoute[id];
+		if (u)
+			box.appendChild(E('span', { 'class': 'koka-zmn-upd', 'title': 'Доступно обновление: ' + u.latest, 'aria-hidden': 'true' }, '↑'));
+	}
+
+	function zmnGroupIds(gid) {
+		if (gid === 'fav')
+			return zmnFavGet().filter(function (id) { return zmFound && zmFound[id] && ZM_INFO[id] && id !== 'dashboard'; });
+		var g = null;
+		ZM_GROUPS.forEach(function (x) { if (x.id === gid) g = x; });
+		if (!g) return [];
+		return g.items.filter(function (id) { return zmFound && zmFound[id] && ZM_INFO[id]; });
+	}
+
+	function zmnGroupSummary(ids, updates) {
+		var active = 0, dots = 0, upd = 0;
+		ids.forEach(function (id) {
+			var d = zmnDot(id);
+			if (d != null) { dots++; if (d === 1) active++; }
+			if (updates.byRoute[id]) upd++;
+		});
+		return {
+			updCount: upd,
+			countText: dots > 0 ? active + '/' + dots : String(ids.length),
+			countTitle: dots > 0 ? 'Работают ' + active + ' из ' + dots : 'Разделов: ' + ids.length
+		};
+	}
+
+	function zmnItem(id, current, updates, favs) {
+		var info = ZM_INFO[id] || [ id, '', 'service' ];
+		var href = (zmFound && zmFound[id]) || '#';
+		var isFav = favs.indexOf(id) >= 0;
+		var right = E('span', { 'class': 'koka-zmn-right' });
+		zmnRightFill(right, id, updates);
+		var link = E('a', {
+			'class': 'koka-zmn-link',
+			'href': href,
+			'title': zmnLinkTitle(id, updates),
+			'aria-current': id === current ? 'page' : null,
+			'click': function () {
+				if (window.matchMedia && window.matchMedia('(max-width: 1180px)').matches) {
+					var nav = document.querySelector('.koka-zmn');
+					if (nav) nav.classList.remove('is-mob-open');
+					var burger = document.querySelector('.koka-zmn-burger');
+					if (burger) burger.setAttribute('aria-expanded', 'false');
+				}
+			}
+		}, [
+			E('span', { 'class': 'koka-zmn-ico koka-zm-ico-' + info[2], 'aria-hidden': 'true' }),
+			E('span', { 'class': 'koka-zmn-t' }, [ E('span', { 'class': 'koka-zmn-name' }, info[0]) ]),
+			right
+		]);
+		var favBtn = E('button', {
+			'type': 'button',
+			'class': 'koka-zmn-fav' + (isFav ? ' is-on' : ''),
+			'data-id': id,
+			'aria-pressed': isFav ? 'true' : 'false',
+			'title': isFav ? 'Убрать из избранного' : 'В избранное',
+			'aria-label': (isFav ? 'Убрать ' : 'Добавить ') + info[0] + (isFav ? ' из избранного' : ' в избранное'),
+			'click': function (ev) {
+				if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+				zmnFavToggle(id);
+			}
+		}, [ zmnSvg('star') ]);
+		return E('div', { 'class': 'koka-zmn-item' + (id === current ? ' is-current' : ''), 'data-id': id }, [ link, favBtn ]);
+	}
+
+	function zmnGroupNode(g, ids, current, updates, favs, folded) {
+		var isFavGroup = g.id === 'fav';
+		var isFolded = !!folded[g.id];
+		var sum = zmnGroupSummary(ids, updates);
+		var headKids = [
+			E('span', { 'class': 'koka-zmn-gchev', 'aria-hidden': 'true' }),
+			E('span', { 'class': 'koka-zmn-gt' }, g.title),
+			E('span', { 'class': 'koka-zmn-gn', 'title': sum.countTitle }, sum.countText)
+		];
+		if (sum.updCount > 0)
+			headKids.push(E('span', { 'class': 'koka-zmn-gupd', 'title': 'Доступно обновлений: ' + sum.updCount, 'aria-label': 'Доступно обновлений: ' + sum.updCount }, String(sum.updCount)));
+		var head = E('button', {
+			'type': 'button',
+			'class': 'koka-zmn-gh',
+			'aria-expanded': isFolded ? 'false' : 'true',
+			'aria-controls': 'koka-zmn-g-' + g.id,
+			'click': function () { zmnFoldToggle(g.id); }
+		}, headKids);
+		var box = E('div', { 'class': 'koka-zmn-items', 'id': 'koka-zmn-g-' + g.id });
+		if (!ids.length) {
+			if (isFavGroup)
+				box.appendChild(E('div', { 'class': 'koka-zmn-empty' }, 'Нажмите ☆ у раздела, чтобы закрепить его здесь'));
+		} else {
+			ids.forEach(function (id) { box.appendChild(zmnItem(id, current, updates, favs)); });
+		}
+		return E('section', {
+			'class': 'koka-zmn-group' + (isFolded ? ' is-folded' : '') + (isFavGroup ? ' is-fav' : ''),
+			'data-gid': g.id,
+			'data-cat': g.id
+		}, [ head, box ]);
+	}
+
+	function zmnResources() {
+		var sys = zmnState.sysInfo || {}, board = zmnState.board || {}, mem = board.memory || {};
+		var out = {};
+		var t = parseFloat(sys.cpu_temp);
+		if (isFinite(t)) out.temp = t;
+		if (Array.isArray(board.load) && board.load.length) {
+			var l = Number(board.load[0]);
+			if (isFinite(l) && l >= 0) {
+				if (l > 100) l = l / 65536;
+				out.load = l;
+			}
+		}
+		var total = zmnNum(mem.total), avail = zmnNum(mem.available);
+		if (avail == null) avail = (zmnNum(mem.free) || 0) + (zmnNum(mem.buffered) || 0) + (zmnNum(mem.cached) || 0);
+		if (total > 0) {
+			out.ramUsed = total - avail; out.ramTotal = total;
+			out.ramPct = zmnPct(out.ramUsed, total);
+		}
+		var ru = zmnSize(sys.root_used), rt = zmnSize(sys.root_total);
+		if (!(rt > 0)) {
+			var rf = zmnSize(sys.root_free);
+			if (ru != null && rf != null) rt = ru + rf;
+		}
+		if (ru != null && rt > 0) {
+			out.flashUsed = ru; out.flashTotal = rt;
+			out.flashPct = zmnPct(ru, rt);
+		}
+		return out;
+	}
+
+	function zmnChip(key, val, title, href, cls) {
+		var attrs = { 'class': 'koka-zmn-chip' + (href ? ' koka-zmn-chip-link' : '') + (cls ? ' ' + cls : ''), 'title': title };
+		if (href) attrs.href = href;
+		return E(href ? 'a' : 'span', attrs, [ E('span', { 'class': 'koka-zmn-chip-k' }, key), E('b', {}, val) ]);
+	}
+
+	function zmnResFill(box) {
+		if (!box) return;
+		box.textContent = '';
+		var res = zmnResources(), upd = zmnUpdates(), panel = zmnPanelUpd();
+		var links = zmFound || {};
+		var mon = links['monitor'] || '';
+		var made = 0;
+		if (res.temp != null || res.load != null) {
+			var v = res.temp != null ? (Math.round(res.temp * 10) / 10) + '°' : res.load.toFixed(2);
+			var tt = [];
+			if (res.temp != null) tt.push('Температура процессора: ' + res.temp + ' °C');
+			if (res.load != null) tt.push('Средняя нагрузка: ' + res.load.toFixed(2));
+			if (mon) tt.push('Нажмите — откроется «Монитор ресурсов»');
+			box.appendChild(zmnChip('CPU', v, tt.join(' · '), mon));
+			made++;
+		}
+		if (res.ramPct != null) {
+			var rt2 = 'ОЗУ: ' + zmnFmt(res.ramUsed) + ' из ' + zmnFmt(res.ramTotal) + ' (' + res.ramPct + '%)' + (mon ? ' · Нажмите — «Монитор ресурсов»' : '');
+			box.appendChild(zmnChip('ОЗУ', res.ramPct + '%', rt2, mon, res.ramPct >= 85 ? 'is-bad' : res.ramPct >= 65 ? 'is-warn' : ''));
+			made++;
+		}
+		if (res.flashPct != null) {
+			var ft = 'Флеш: ' + zmnFmt(res.flashUsed) + ' из ' + zmnFmt(res.flashTotal) + ' (' + res.flashPct + '%)' + (mon ? ' · Нажмите — «Монитор ресурсов»' : '');
+			box.appendChild(zmnChip('Флеш', res.flashPct + '%', ft, mon, res.flashPct >= 85 ? 'is-bad' : res.flashPct >= 70 ? 'is-warn' : ''));
+			made++;
+		}
+		if (!made)
+			box.appendChild(E('span', { 'class': 'koka-zmn-chip is-muted', 'title': 'Данные о ресурсах роутера пока недоступны' }, 'Ресурсы —'));
+		if (panel)
+			box.appendChild(E('a', {
+				'class': 'koka-zmn-chip koka-zmn-updchip koka-zmn-chip-link',
+				'href': links['dashboard'] || '#',
+				'title': 'Доступна новая версия панели ' + panel.latest + ' (установлена ' + panel.current + '). Нажмите, чтобы открыть дашборд'
+			}, '↑ Панель ' + panel.latest));
+		if (upd.total > 0) {
+			var ut = upd.list.map(function (u) { return u.name + ' → ' + u.latest; }).join('; ');
+			box.appendChild(E('a', {
+				'class': 'koka-zmn-chip koka-zmn-updchip koka-zmn-chip-link',
+				'href': links['system'] || links['dashboard'] || '#',
+				'title': 'Доступны обновления: ' + ut + '. Нажмите — откроется «Система → Поиск новых версий»'
+			}, '↑ Обновлений: ' + upd.total));
+		}
+		if (!panel && !upd.total && zmnState.versions && Array.isArray(zmnState.versions.items) && zmnState.versions.items.length)
+			box.appendChild(E('span', { 'class': 'koka-zmn-chip is-muted', 'title': 'Новых версий панели и компонентов нет' }, 'Всё актуально'));
+	}
+
+	function zmnNavItemCount(found) {
+		var n = 0;
+		ZM_GROUPS.forEach(function (g) {
+			g.items.forEach(function (id) { if (found && found[id] && ZM_INFO[id]) n++; });
+		});
+		return n;
+	}
+
+	function zmnBuild(current, found) {
+		var favs = zmnFavGet(), folded = zmnFoldGet(), updates = zmnUpdates();
+		var isMac = /Mac|iPhone|iPad|iPod/i.test((navigator && (navigator.platform || navigator.userAgent)) || '');
+		var nav = E('nav', { 'class': 'koka-zmn', 'data-cur': current, 'aria-label': 'Разделы Zapret Manager' });
+
+		nav.appendChild(E('div', { 'class': 'koka-zmn-top' }, [
+			E('a', { 'class': 'koka-zmn-brand', 'href': found['dashboard'] || '#', 'title': 'Zapret Manager — открыть дашборд' }, [
+				E('span', { 'class': 'koka-zmn-logo', 'aria-hidden': 'true' }),
+				E('span', { 'class': 'koka-zmn-brand-t' }, [ E('b', {}, 'Zapret Manager'), E('small', {}, 'Koka edition') ])
+			])
+		]));
+
+		nav.appendChild(E('button', {
+			'type': 'button',
+			'class': 'koka-zmn-searchbtn',
+			'title': 'Поиск по разделам (' + (isMac ? '⌘K' : 'Ctrl+K') + ')',
+			'aria-label': 'Поиск по разделам Zapret Manager',
+			'click': function () { zmnSearchOpen(); }
+		}, [ zmnSvg('search'), E('span', { 'class': 'koka-zmn-searchbtn-t' }, 'Поиск по разделам'), E('kbd', {}, isMac ? '⌘ K' : 'Ctrl K') ]));
+
+		var res = E('div', { 'class': 'koka-zmn-res', 'aria-label': 'Ресурсы роутера' });
+		zmnResFill(res);
+		nav.appendChild(res);
+
+		var burger = E('button', {
+			'type': 'button',
+			'class': 'koka-zmn-burger',
+			'aria-expanded': 'false',
+			'aria-controls': 'koka-zmn-body',
+			'click': function () {
+				var open = nav.classList.toggle('is-mob-open');
+				burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+			}
+		}, [ zmnSvg('menu'), E('span', { 'class': 'koka-zmn-burger-t' }, 'Разделы'), E('span', { 'class': 'koka-zmn-burger-n' }, String(zmnNavItemCount(found))) ]);
+		nav.appendChild(burger);
+
+		var body = E('div', { 'class': 'koka-zmn-body', 'id': 'koka-zmn-body' });
+		var favIds = favs.filter(function (id) { return found[id] && ZM_INFO[id] && id !== 'dashboard'; });
+		body.appendChild(zmnGroupNode({ id: 'fav', title: 'Избранное' }, favIds, current, updates, favs, folded));
+		ZM_GROUPS.forEach(function (g) {
+			var ids = g.items.filter(function (id) { return found[id] && ZM_INFO[id]; });
+			if (!ids.length) return;
+			body.appendChild(zmnGroupNode(g, ids, current, updates, favs, folded));
+		});
+		nav.appendChild(body);
+		return nav;
+	}
+
+	/* Обновляет динамические части сайдбара (статусы, счётчики, ресурсы, бейджи)
+	 * без пересборки DOM — фокус и прокрутка не теряются. */
+	function zmnRefreshSidebarData() {
+		var nav = document.querySelector('.koka-zmn');
+		if (!nav || zmFound == null) return;
+		var updates = zmnUpdates();
+		$$('.koka-zmn-item', nav).forEach(function (item) {
+			var id = item.getAttribute('data-id');
+			if (!id || !ZM_INFO[id]) return;
+			var right = item.querySelector('.koka-zmn-right');
+			if (right) zmnRightFill(right, id, updates);
+			var link = item.querySelector('.koka-zmn-link');
+			if (link) link.title = zmnLinkTitle(id, updates);
+		});
+		$$('.koka-zmn-group', nav).forEach(function (group) {
+			var gid = group.getAttribute('data-gid');
+			if (!gid) return;
+			var ids = zmnGroupIds(gid);
+			var sum = zmnGroupSummary(ids, updates);
+			var gn = group.querySelector('.koka-zmn-gn');
+			if (gn) { gn.textContent = sum.countText; gn.title = sum.countTitle; }
+			var up = group.querySelector('.koka-zmn-gupd');
+			if (sum.updCount > 0) {
+				if (!up) {
+					up = E('span', { 'class': 'koka-zmn-gupd' }, String(sum.updCount));
+					var head = group.querySelector('.koka-zmn-gh');
+					if (head) head.appendChild(up);
+				} else {
+					up.textContent = String(sum.updCount);
+				}
+				up.title = 'Доступно обновлений: ' + sum.updCount;
+				up.setAttribute('aria-label', up.title);
+			} else if (up) {
+				up.remove();
+			}
+		});
+		zmnResFill(nav.querySelector('.koka-zmn-res'));
+		var emptyFav = nav.querySelector('.koka-zmn-group[data-gid="fav"] .koka-zmn-items');
+		if (emptyFav && zmnGroupIds('fav').length === 0 && !emptyFav.querySelector('.koka-zmn-empty'))
+			emptyFav.appendChild(E('div', { 'class': 'koka-zmn-empty' }, 'Нажмите ☆ у раздела, чтобы закрепить его здесь'));
+		zmnUpdateSearchIfOpen();
+	}
+
+	function zmnPull(force) {
+		if (!zmnOnPage()) return;
+		if (!force && Date.now() - zmnState.pulledAt < 15000) return;
+		if (zmnState.busy) return;
+		var zm = zmnState.zm;
+		if (!zm) {
+			if (zmnState.loading) return;
+			if (!window.L || !L.require) return;
+			zmnState.loading = true;
+			L.require('zapret-manager.common').then(function (mod) {
+				zmnState.zm = mod;
+				zmnState.loading = false;
+				zmnState.pulledAt = 0;
+				zmnPull(true);
+			}).catch(function () { zmnState.loading = false; });
+			return;
+		}
+		zmnState.busy = true;
+		zmnState.pulledAt = Date.now();
+		function safe(fn, args) {
+			try {
+				if (typeof fn !== 'function') return Promise.resolve(null);
+				return Promise.resolve(fn.apply(zm, args || [])).catch(function () { return null; });
+			} catch (e) { return Promise.resolve(null); }
+		}
+		Promise.all([
+			safe(zm.health), safe(zm.versions, [ '' ]), safe(zm.systemInfo), safe(zm.boardInfo), safe(zm.zmUpdateStatus)
+		]).then(function (r) {
+			function okv(x) { return x && typeof x === 'object' && !x.error ? x : null; }
+			if (okv(r[0])) zmnState.health = r[0];
+			if (okv(r[1])) zmnState.versions = r[1];
+			if (okv(r[2])) zmnState.sysInfo = r[2];
+			if (okv(r[3])) zmnState.board = r[3];
+			if (okv(r[4])) zmnState.upd = r[4];
+			zmnState.busy = false;
+			zmnRefreshSidebarData();
+			/* versions() мог запустить фоновую проверку (pending) — заглянем ещё раз. */
+			if (zmnState.versions && zmnState.versions.pending) {
+				if (zmnState.pendingTries < 6) {
+					zmnState.pendingTries++;
+					window.setTimeout(function () { zmnPull(true); }, 4500);
+				}
+			} else {
+				zmnState.pendingTries = 0;
+			}
+		}).catch(function () { zmnState.busy = false; });
+	}
+
+	function zmnPullSoon() {
+		if (zmnPullTimer) return;
+		zmnPullTimer = window.setTimeout(function () { zmnPullTimer = null; zmnPull(true); }, 500);
+	}
+
+	/* ---------- Ctrl+K: быстрый переход по разделам Zapret Manager ---------- */
+
+	function zmnSearchItems() {
+		var found = zmFound || {}, out = [];
+		if (found['dashboard'] && ZM_INFO.dashboard)
+			out.push({ id: 'dashboard', title: ZM_INFO.dashboard[0], desc: ZM_INFO.dashboard[1], href: found['dashboard'], group: 'Обзор', gid: 'dashboard', cat: 'fav' });
+		ZM_GROUPS.forEach(function (g) {
+			g.items.forEach(function (id) {
+				if (!found[id] || !ZM_INFO[id]) return;
+				out.push({ id: id, title: ZM_INFO[id][0], desc: ZM_INFO[id][1], href: found[id], group: g.title, gid: g.id, cat: g.id });
+			});
+		});
+		return out;
+	}
+
+	function zmnSearchMatch(q) {
+		var items = zmnSearchItems();
+		var toks = String(q == null ? '' : q).toLowerCase().replace(/ё/g, 'е').trim().split(/\s+/).filter(Boolean);
+		if (!toks.length) return items;
+		var scored = [];
+		items.forEach(function (it) {
+			var title = it.title.toLowerCase().replace(/ё/g, 'е');
+			var hay = (title + ' ' + it.desc + ' ' + it.group + ' ' + (ZM_ALIASES[it.id] || '') + ' ' + it.id).toLowerCase().replace(/ё/g, 'е');
+			var score = 0, ok = true;
+			toks.forEach(function (tok) {
+				var p = hay.indexOf(tok);
+				if (p < 0) { ok = false; return; }
+				score += title.indexOf(tok) === 0 ? 0 : p < 24 ? 1 : 2;
+			});
+			if (ok) scored.push({ it: it, score: score });
+		});
+		scored.sort(function (a, b) { return a.score - b.score; });
+		return scored.map(function (x) { return x.it; });
+	}
+
+	function zmnSearchBuild() {
+		if (zmnSrch || !document.body) return;
+		var overlay = E('div', { 'class': 'koka-zmn-search', 'hidden': '', 'role': 'dialog', 'aria-modal': 'true', 'aria-label': 'Поиск по разделам Zapret Manager' });
+		var input = E('input', {
+			'type': 'text', 'class': 'koka-zmn-search-input',
+			'placeholder': 'Поиск раздела: Zapret2, AmneziaWG, DNS…',
+			'aria-label': 'Поиск по разделам Zapret Manager',
+			'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': 'false',
+			'role': 'combobox', 'aria-controls': 'koka-zmn-search-list', 'aria-expanded': 'true'
+		});
+		var list = E('div', { 'class': 'koka-zmn-search-list', 'id': 'koka-zmn-search-list', 'role': 'listbox', 'aria-label': 'Разделы Zapret Manager' });
+		var note = E('div', { 'class': 'koka-zmn-search-note' });
+		var box = E('div', { 'class': 'koka-zmn-search-box' }, [
+			E('div', { 'class': 'koka-zmn-search-row' }, [ zmnSvg('search'), input, E('kbd', { 'class': 'koka-zmn-search-esc' }, 'Esc') ]),
+			list, note
+		]);
+		overlay.appendChild(box);
+		overlay.addEventListener('mousedown', function (ev) { if (ev.target === overlay) zmnSearchClose(); });
+		input.addEventListener('input', function () { zmnSearchDraw(input.value); });
+		input.addEventListener('keydown', function (ev) {
+			var s = zmnSrch;
+			if (!s) return;
+			if (ev.key === 'ArrowDown') { ev.preventDefault(); zmnSearchHi(s.active + 1); }
+			else if (ev.key === 'ArrowUp') { ev.preventDefault(); zmnSearchHi(s.active - 1); }
+			else if (ev.key === 'Home' && !ev.ctrlKey) { ev.preventDefault(); zmnSearchHi(0); }
+			else if (ev.key === 'End' && !ev.ctrlKey) { ev.preventDefault(); zmnSearchHi(s.results.length - 1); }
+			else if (ev.key === 'Enter') { ev.preventDefault(); zmnSearchPick(); }
+			else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); zmnSearchClose(); }
+			else if (ev.key === 'Tab') { ev.preventDefault(); }
+		});
+		document.body.appendChild(overlay);
+		zmnSrch = { overlay: overlay, input: input, list: list, note: note, results: [], active: -1, opener: null };
+	}
+
+	function zmnSearchDraw(q) {
+		var s = zmnSrch;
+		if (!s) return;
+		var query = String(q == null ? '' : q);
+		var results = zmnSearchMatch(query);
+		var updates = zmnUpdates();
+		s.results = results;
+		s.active = results.length ? 0 : -1;
+		s.list.textContent = '';
+		if (!results.length) {
+			s.list.appendChild(E('div', { 'class': 'koka-zmn-search-empty' }, 'Раздел не найден. Попробуйте «zapret», «dns», «терминал» или «AmneziaWG».'));
+		} else {
+			results.forEach(function (it, idx) {
+				var right = E('span', { 'class': 'koka-zmn-right' });
+				zmnRightFill(right, it.id, updates);
+				var ico = (ZM_INFO[it.id] || [])[2] || 'service';
+				var a = E('a', {
+					'class': 'koka-zmn-sitem' + (idx === s.active ? ' is-active' : ''),
+					'data-cat': it.gid === 'dashboard' ? 'fav' : it.cat,
+					'href': it.href,
+					'role': 'option',
+					'id': 'koka-zmn-so-' + idx,
+					'data-idx': String(idx),
+					'aria-selected': idx === s.active ? 'true' : 'false'
+				}, [
+					E('span', { 'class': 'koka-zmn-ico koka-zm-ico-' + ico, 'aria-hidden': 'true' }),
+					E('span', { 'class': 'koka-zmn-sitem-t' }, [
+						E('span', { 'class': 'koka-zmn-sitem-name' }, it.title),
+						E('span', { 'class': 'koka-zmn-sitem-meta' }, it.group + ' · ' + it.desc)
+					]),
+					right
+				]);
+				a.addEventListener('click', function () { zmnSearchClose(false); });
+				a.addEventListener('pointermove', function () { if (s.active !== idx) zmnSearchHi(idx); });
+				s.list.appendChild(a);
+			});
+		}
+		s.note.textContent = results.length
+			? (query.trim() ? 'Найдено разделов: ' + results.length + ' · ↑↓ выбрать · Enter открыть · Esc закрыть' : 'Все разделы · ↑↓ выбрать · Enter открыть · Esc закрыть')
+			: 'Esc — закрыть';
+		if (s.active >= 0) s.input.setAttribute('aria-activedescendant', 'koka-zmn-so-0');
+		else s.input.removeAttribute('aria-activedescendant');
+	}
+
+	function zmnSearchHi(idx) {
+		var s = zmnSrch;
+		if (!s || !s.results.length) return;
+		var n = s.results.length;
+		idx = ((idx % n) + n) % n;
+		if (s.active === idx) return;
+		s.active = idx;
+		[].forEach.call(s.list.children, function (el) {
+			if (!el.getAttribute || el.getAttribute('data-idx') == null) return;
+			var on = Number(el.getAttribute('data-idx')) === idx;
+			el.classList.toggle('is-active', on);
+			el.setAttribute('aria-selected', on ? 'true' : 'false');
+			if (on) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+		});
+		s.input.setAttribute('aria-activedescendant', 'koka-zmn-so-' + idx);
+	}
+
+	function zmnGo(href) {
+		if (!href || href === '#') return;
+		var a = document.createElement('a');
+		a.href = href;
+		a.style.display = 'none';
+		document.body.appendChild(a);
+		try { a.click(); } catch (e) {}
+		if (a.parentNode) a.parentNode.removeChild(a);
+	}
+
+	function zmnSearchPick() {
+		var s = zmnSrch;
+		if (!s || s.active < 0) return;
+		var a = s.list.querySelector('[data-idx="' + s.active + '"]');
+		if (!a) return;
+		var href = a.getAttribute('href');
+		zmnSearchClose(false);
+		zmnGo(href);
+	}
+
+	function zmnSearchClose(restoreFocus) {
+		var s = zmnSrch;
+		if (!s || s.overlay.hidden) return;
+		s.overlay.hidden = true;
+		document.body.classList.remove('koka-zmn-search-open');
+		if (restoreFocus !== false && s.opener && document.body.contains(s.opener)) {
+			try { s.opener.focus(); } catch (e) {}
+		}
+		s.opener = null;
+	}
+
+	function zmnSearchOpen() {
+		if (!zmnOnPage()) return;
+		if (!zmnSrch) zmnSearchBuild();
+		if (!zmnSrch) return;
+		zmnSrch.opener = document.activeElement;
+		zmnSrch.overlay.hidden = false;
+		document.body.classList.add('koka-zmn-search-open');
+		zmnSrch.input.value = '';
+		try { zmnSrch.input.focus(); } catch (e) {}
+		zmnSearchDraw('');
+	}
+
+	function zmnUpdateSearchIfOpen() {
+		if (!zmnSrch || zmnSrch.overlay.hidden) return;
+		var cur = zmnSrch.active, q = zmnSrch.input.value;
+		zmnSearchDraw(q);
+		if (cur > 0 && cur < zmnSrch.results.length) zmnSearchHi(cur);
+	}
+
+	/* ---------- Кликабельные строки компонентов и версий на дашборде ---------- */
+
+	function zmnCompRoute(l) {
+		if (/^zapret\s*2\b/.test(l)) return 'zapret2';
+		if (/^zapret\b/.test(l)) return 'strategy';
+		if (/^steer\b/.test(l)) return 'steer';
+		if (/^forkozz\b/.test(l)) return 'forkozz';
+		if (/byetube/.test(l)) return 'bytetube';
+		if (/^tg\s+ws|^tg\s+proxy|telegram/.test(l)) return 'tgproxy';
+		if (/^mixomo|^mihomo|magitrickle/.test(l)) return 'mixomo';
+		if (/^podkapot|^podkop/.test(l)) return 'podkoplite';
+		if (/^amnezia|^awg\b/.test(l)) return 'awg';
+		if (/dns over https|^doh\b/.test(l)) return 'doh';
+		if (/^hosts\b|домены в hosts|^хосты/.test(l)) return 'hosts';
+		if (/блокировка рекламы|^adblock/.test(l)) return 'adblock';
+		if (/^терминал|^terminal/.test(l)) return 'terminal';
+		if (/^htop\b/.test(l)) return 'monitor';
+		return null;
+	}
+
+	function zmnRowHref(cardTitle, label) {
+		var t = String(cardTitle || '').trim().toLowerCase();
+		var l = String(label || '').trim().toLowerCase().replace(/ё/g, 'е');
+		if (!l || !zmFound) return null;
+		var id = null;
+		if (t === 'версии') id = zmnVerRoute(l);
+		else if (t === 'компоненты') id = zmnCompRoute(l);
+		if (!id) return null;
+		if (id === 'doh') return zmFound['dnsproxy'] || zmFound['doh'] || null;
+		if (id === 'dnsproxy') return zmFound['dnsproxy'] || null;
+		return zmFound[id] || null;
+	}
+
+	function zmMakeRows() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+		if (page !== 'admin-services-zapret-manager-dashboard')
+			return;
+		$$('#view .zm-card .zm-row').forEach(function (row) {
+			if (row.hasAttribute('data-zmn-row')) return;
+			var card = row.closest ? row.closest('.zm-card') : null;
+			if (!card) return;
+			var h = card.querySelector(':scope > h3') || card.querySelector('h3');
+			if (!h) return;
+			var title = (h.textContent || '').trim();
+			if (title !== 'Компоненты' && title !== 'Версии') return;
+			var lab = row.querySelector('.zm-label');
+			if (!lab) return;
+			var label = (lab.textContent || '').trim();
+			var href = zmnRowHref(title, label);
+			if (!href) return;
+			row.setAttribute('data-zmn-row', '1');
+			row.setAttribute('data-zmn-href', href);
+			row.classList.add('koka-zmn-rowlink');
+			row.setAttribute('role', 'link');
+			row.setAttribute('tabindex', '0');
+			row.title = 'Открыть раздел «' + label + '»';
+			row.setAttribute('aria-label', label + ' — открыть раздел');
+			row.addEventListener('click', function (ev) {
+				if (ev.target && ev.target.closest && ev.target.closest('a, button')) return;
+				var h2 = row.getAttribute('data-zmn-href');
+				if (h2) zmnGo(h2);
+			});
+			row.addEventListener('keydown', function (ev) {
+				if (ev.key !== 'Enter' && ev.key !== ' ') return;
+				ev.preventDefault();
+				var h2 = row.getAttribute('data-zmn-href');
+				if (h2) zmnGo(h2);
+			});
+		});
+	}
+
+	function zmnCleanup() {
+		$$('.fs-content.koka-zmn-layout').forEach(function (el) { el.classList.remove('koka-zmn-layout'); });
+		if (zmnSrch && !zmnSrch.overlay.hidden) zmnSearchClose(false);
+		document.body.classList.remove('koka-zmn-search-open');
+	}
+
+	function zmnRender() {
+		if (!zmnOnPage()) return;
+		var content = document.querySelector('.fs-content');
+		if (!content) return;
+		var host = document.getElementById('tabmenu');
+		if (!host) {
+			host = E('div', { 'id': 'tabmenu' });
+			content.appendChild(host);
+		} else if (host.parentNode !== content) {
+			content.appendChild(host);
+		}
+		var wasOpen = !!(host.querySelector && host.querySelector('.koka-zmn.is-mob-open'));
+		content.classList.add('koka-zmn-layout');
+		host.classList.add('koka-zmn-host');
+		host.style.display = '';
+		var current = zmSlug(location.pathname);
+		var nav = zmnBuild(current, zmFound || {});
+		if (wasOpen) {
+			nav.classList.add('is-mob-open');
+			var b = nav.querySelector('.koka-zmn-burger');
+			if (b) b.setAttribute('aria-expanded', 'true');
+		}
+		host.textContent = '';
+		host.appendChild(nav);
 	}
 
 	/* Koka-оформление Zapret Manager подключаем сами: у менеджера свой
@@ -1840,12 +2686,14 @@
 	function zapretNav() {
 		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
 
-		if (page.indexOf('admin-services-zapret-manager') !== 0)
+		if (page.indexOf('admin-services-zapret-manager') !== 0) {
+			var old = document.querySelector('.fs-content.koka-zmn-layout');
+			if (old) old.classList.remove('koka-zmn-layout');
+			if (zmnSrch && !zmnSrch.overlay.hidden) zmnSearchClose(false);
 			return;
+		}
 
 		zmCss();
-
-		var host = $('#tabmenu');
 
 		/* Удалённые из сборки разделы (поддержка, удалённый доступ)
 		 * уводим на дашборд, чтобы не открывались по прямой ссылке. */
@@ -1854,23 +2702,17 @@
 			return;
 		}
 
-		/* После SPA-переходов LuCI может убрать #tabmenu — создаём заново. */
+		var content = document.querySelector('.fs-content') ||
+			($('#view') ? $('#view').parentNode : null);
+		if (!content)
+			return;
+
+		var host = document.getElementById('tabmenu');
 		if (!host) {
-			var content = document.querySelector('.fs-content') ||
-				($('#view') ? $('#view').parentNode : null);
-			if (!content)
-				return;
 			host = E('div', { 'id': 'tabmenu' });
 			content.appendChild(host);
-		}
-
-		var current = zmSlug(location.pathname);
-		var nav = host.querySelector('.koka-zm-nav');
-
-		/* Уже собрано для этой страницы — второй раз не перерисовываем. */
-		if (nav && nav.getAttribute('data-cur') === current) {
-			zmChrome();
-			return;
+		} else if (host.parentNode !== content) {
+			content.appendChild(host);
 		}
 
 		/* Список разделов кэшируем: после первой сборки LuCI может убрать
@@ -1890,96 +2732,87 @@
 		if (!zmFound || !Object.keys(zmFound).length)
 			return;
 
-		var found = zmFound;
-
 		/* Заменяем вкладку zapret doh на приложение DNS-прокси. */
 		try {
-			found['dnsproxy'] = L.url('admin/services/dnsproxy');
+			zmFound['dnsproxy'] = L.url('admin/services/dnsproxy');
 		} catch (e) {
-			found['dnsproxy'] = '/cgi-bin/luci/admin/services/dnsproxy';
-		}
-		nav = E('div', { 'class': 'koka-zm-nav', 'data-cur': current });
-
-		var currentGroup = null;
-		ZM_GROUPS.forEach(function (g) {
-			if (g.items.indexOf(current) >= 0)
-				currentGroup = g.id;
-		});
-
-		/* На дашборде — все категории, на внутренней странице — только её
-		 * категория (плюс ссылка «Все разделы»), чтобы контент не уезжал вниз. */
-		var single = current !== 'dashboard' && currentGroup ? currentGroup : null;
-		if (single)
-			nav.classList.add('koka-zm-single');
-
-		ZM_GROUPS.forEach(function (group) {
-			if (single && group.id !== single)
-				return;
-
-			var present = group.items.filter(function (id) { return found[id]; });
-			if (!present.length)
-				return;
-
-			var head = E('div', { 'class': 'koka-zm-ghead' }, [
-				E('span', { 'class': 'koka-zm-gt' }, group.title),
-				E('span', { 'class': 'koka-zm-gn' }, String(present.length))
-			]);
-			if (single && found['dashboard'])
-				head.appendChild(E('a', { 'class': 'koka-zm-all', 'href': found['dashboard'] }, 'все разделы →'));
-
-			var panel = E('section', {
-				'class': 'koka-zm-group',
-				'data-cat': group.id,
-				'style': '--zm-span:' + group.span
-			}, [head]);
-
-			var list = E('div', { 'class': 'koka-zm-links' });
-
-			present.forEach(function (id) {
-				var info = ZM_INFO[id] || [id, '', 'service'];
-				var kids = [
-					E('span', { 'class': 'koka-zm-ico koka-zm-ico-' + info[2], 'aria-hidden': 'true' }),
-					E('span', { 'class': 'koka-zm-body' }, [
-						E('span', { 'class': 'koka-zm-name' }, info[0]),
-						E('span', { 'class': 'koka-zm-desc' }, info[1])
-					])
-				];
-				if (id === current)
-					kids.push(E('span', { 'class': 'koka-zm-here' }, 'вы здесь'));
-
-				var card = E('a', {
-					'class': 'koka-zm-card' + (id === current ? ' is-current' : ''),
-					'href': found[id]
-				}, kids);
-				list.appendChild(card);
-			});
-
-			panel.appendChild(list);
-			nav.appendChild(panel);
-		});
-
-		host.innerHTML = '';
-		host.appendChild(nav);
-		host.classList.add('koka-zm-ready');
-
-		/* На дашборде родные блоки — большая карточка сверху, наши категории ниже.
-		 * На внутренних страницах навигация остаётся сверху. */
-		var view = $('#view');
-		if (view) {
-			if (current === 'dashboard') {
-				host.classList.add('koka-zm-below');
-				if (view.nextSibling !== host)
-					view.parentNode.insertBefore(host, view.nextSibling);
-			} else {
-				host.classList.remove('koka-zm-below');
-				if (host.nextSibling !== view)
-					view.parentNode.insertBefore(host, view);
-			}
+			zmFound['dnsproxy'] = '/cgi-bin/luci/admin/services/dnsproxy';
 		}
 
+		var current = zmSlug(location.pathname);
+		var nav = host.querySelector('.koka-zmn');
+
+		/* Уже собрано для этой страницы — обновляем только данные. */
+		if (nav && nav.getAttribute('data-cur') === current && host.classList.contains('koka-zmn-host')) {
+			content.classList.add('koka-zmn-layout');
+			host.style.display = '';
+			zmnPull();
+			zmChrome();
+			return;
+		}
+
+		zmnRender();
+		zmnPull();
 		zmChrome();
 		window.setTimeout(zmChrome, 700);
 		window.setTimeout(zmChrome, 1800);
+	}
+
+	/* Запуск Ctrl+K/Cmd+K, Esc, периодическое обновление статусов/ресурсов. */
+	function zmnWire() {
+		document.addEventListener('keydown', function (ev) {
+			if (!zmnOnPage()) return;
+			if (ev.altKey || ev.shiftKey) return;
+			if (!(ev.ctrlKey || ev.metaKey)) return;
+			var k = String(ev.key || '').toLowerCase();
+			if (k !== 'k' && ev.code !== 'KeyK') return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			if (zmnSrch && !zmnSrch.overlay.hidden) zmnSearchClose();
+			else zmnSearchOpen();
+		}, true);
+		document.addEventListener('keydown', function (ev) {
+			if (ev.key !== 'Escape' || !zmnSrch || zmnSrch.overlay.hidden) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			zmnSearchClose();
+		}, true);
+
+		/* События дашборда: обновляем бейджи/индикаторы без лишних запросов. */
+		window.addEventListener('zm:health', function (ev) {
+			if (!zmnOnPage() || !ev.detail || typeof ev.detail !== 'object') return;
+			zmnState.health = ev.detail;
+			zmnRefreshSidebarData();
+		});
+		window.addEventListener('zm:update', function (ev) {
+			if (!zmnOnPage() || !ev.detail || typeof ev.detail !== 'object') return;
+			zmnState.upd = ev.detail;
+			zmnRefreshSidebarData();
+		});
+		window.addEventListener('zm:sysinfo', function (ev) {
+			if (!zmnOnPage() || !ev.detail) return;
+			if (ev.detail.sys && typeof ev.detail.sys === 'object') zmnState.sysInfo = ev.detail.sys;
+			if (ev.detail.board && typeof ev.detail.board === 'object') zmnState.board = ev.detail.board;
+			var res = document.querySelector('.koka-zmn-res');
+			if (res) zmnResFill(res);
+		});
+		window.addEventListener('zm:changed', function () { if (zmnOnPage()) zmnPullSoon(); });
+
+		document.addEventListener('visibilitychange', function () {
+			if (document.visibilityState === 'visible' && zmnOnPage()) zmnPull(true);
+		});
+		window.addEventListener('focus', function () { if (zmnOnPage()) zmnPull(); });
+
+		window.setInterval(function () {
+			if (!zmnOnPage()) { zmnCleanup(); return; }
+			if (document.visibilityState === 'visible') zmnPull();
+		}, 45000);
+
+		if (window.MutationObserver && document.body) {
+			new MutationObserver(function () {
+				if (!zmnOnPage()) zmnCleanup();
+			}).observe(document.body, { attributes: true, attributeFilter: [ 'data-page' ] });
+		}
 	}
 
 	/* Родной дашборд собираем в одну большую карточку с секциями. */
@@ -2039,6 +2872,7 @@
 	/* Менеджер иногда перерисовывает содержимое после нас — следим за #view
 	 * и повторно применяем шапку/оформление, пока открыта его страница. */
 	var zmWatcher = null;
+	var zmWatchEl = null;
 	var zmWatchTimer = null;
 
 	function watchZapret() {
@@ -2049,16 +2883,25 @@
 			if (zmWatcher) {
 				zmWatcher.disconnect();
 				zmWatcher = null;
+				zmWatchEl = null;
 			}
 			return;
 		}
 
-		if (zmWatcher || !window.MutationObserver)
+		if (!window.MutationObserver)
 			return;
 
 		var view = $('#view');
 		if (!view)
 			return;
+
+		if (zmWatcher && zmWatchEl === view)
+			return;
+
+		if (zmWatcher) {
+			zmWatcher.disconnect();
+			zmWatcher = null;
+		}
 
 		zmWatcher = new MutationObserver(function () {
 			if (zmWatchTimer)
@@ -2071,6 +2914,7 @@
 		});
 
 		zmWatcher.observe(view, { childList: true, subtree: true });
+		zmWatchEl = view;
 	}
 
 	/* Авторские ссылки и упоминания убираем; шапка менеджера становится
@@ -2106,6 +2950,8 @@
 			if (h2 && !h.querySelector('.koka-zm-hsub'))
 				h.appendChild(E('div', { 'class': 'koka-zm-hsub' }, 'Состояние и управление обходом блокировок'));
 		});
+
+		zmMakeRows();
 	}
 
 	/* Устройства: своя карточная сетка вместо таблицы LuCI. */
@@ -2247,7 +3093,7 @@
 				? !!document.querySelector('.koka-iface-card')
 				: startup
 					? !!document.querySelector('.koka-svc-card')
-					: !!document.querySelector('.koka-zm-nav');
+					: !!document.querySelector('.koka-zmn');
 
 			if (ok || tries > 8) {
 				window.clearInterval(lateCardsTimer);
@@ -2529,6 +3375,7 @@
 		noBatch();
 		fixBrand();
 		wireBrand();
+		zmnWire();
 		polish();
 		missingApp();
 		navProgress();
