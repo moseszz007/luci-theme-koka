@@ -70,10 +70,9 @@
 Пакет ставит тему, иконки и дашборд и сразу включает Koka в LuCI.
 
 ```sh
-opkg install luci-theme-koka_2026.12.15-r272_all.ipk
-# или для apk:
-cp luci-theme-koka.rsa.pub /etc/apk/keys/
-apk add --allow-untrusted luci-theme-koka-2026.11.27-r20.apk
+opkg install luci-theme-koka_2026.12.26-r273_all.ipk
+# или для apk (пакет без подписи):
+apk add --allow-untrusted luci-theme-koka-2026.12.26-r273.apk
 ```
 
 Или одной командой установщиком:
