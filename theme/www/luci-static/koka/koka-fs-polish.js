@@ -3218,6 +3218,147 @@
 		}
 	}
 
+	/* ---------- Менеджер пакетов: индикатор занятого места ---------- */
+
+	var PM_PAGE = 'admin-system-package-manager';
+
+	function pmBytes(value, unit) {
+		var u = String(unit || '').toLowerCase()
+			.replace(/и/g, 'i').replace(/б/g, 'b').replace(/к/g, 'k')
+			.replace(/м/g, 'm').replace(/г/g, 'g').replace(/т/g, 't');
+
+		if (u === 'b')
+			return value;
+		if (u === 'kib' || u === 'kb')
+			return value * 1024;
+		if (u === 'mib' || u === 'mb')
+			return value * 1048576;
+		if (u === 'gib' || u === 'gb')
+			return value * 1073741824;
+		if (u === 'tib' || u === 'tb')
+			return value * 1099511627776;
+
+		return 0;
+	}
+
+	function pmDiskRefresh(pb, badge, stats, state) {
+		var title = pb.getAttribute('title') || '';
+		var tile = pb.parentNode;
+
+		if (!tile || title === state.lastTitle)
+			return;
+
+		state.lastTitle = title;
+
+		var re = /([0-9]+(?:[.,][0-9]+)?)\s*(TiB|GiB|MiB|KiB|TB|GB|MB|KB|B|ТиБ|ГиБ|МиБ|КиБ|ТБ|ГБ|МБ|КБ|Б)/gi;
+		var tokens = [];
+		var m;
+
+		while ((m = re.exec(title))) {
+			tokens.push({
+				text: m[1] + ' ' + m[2],
+				bytes: pmBytes(parseFloat(m[1].replace(',', '.')), m[2])
+			});
+		}
+
+		if (tokens.length < 2) {
+			badge.textContent = '…';
+			stats.replaceChildren();
+			tile.classList.remove('koka-pm-disk-ready', 'is-warn', 'is-bad');
+			return;
+		}
+
+		var used = tokens[0];
+		var total = tokens[1];
+		var free = tokens[2] || { text: '', bytes: Math.max(0, total.bytes - used.bytes) };
+		var pct = total.bytes > 0 ? Math.min(100, used.bytes / total.bytes * 100) : 0;
+		var pctTxt = pct >= 100 ? '100%'
+			: pct === 0 ? '0%'
+			: pct < 0.01 ? '<0.01%'
+			: (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)).replace(/\.?0+$/, '') + '%';
+
+		badge.textContent = pctTxt;
+
+		var ru = /использовано|свободно|занято|из/i.test(title);
+		var labelUsed = ru ? 'Занято' : 'Used';
+		var labelTotal = ru ? 'Всего' : 'Total';
+		var labelFree = ru ? 'Свободно' : 'Free';
+
+		function stat(k, v) {
+			return E('span', { 'class': 'koka-pm-disk-stat' }, [
+				E('span', { 'class': 'koka-pm-disk-k' }, k),
+				E('strong', { 'class': 'koka-pm-disk-v' }, v)
+			]);
+		}
+
+		stats.replaceChildren(
+			stat(labelUsed, used.text),
+			stat(labelTotal, total.text),
+			stat(labelFree, free.text || (ru ? '—' : '—'))
+		);
+
+		tile.classList.add('koka-pm-disk-ready');
+		tile.classList.toggle('is-zero', pct === 0);
+		tile.classList.toggle('is-warn', pct >= 80 && pct < 90);
+		tile.classList.toggle('is-bad', pct >= 90);
+	}
+
+	function packageManagerPolish() {
+		if (!document.body || document.body.getAttribute('data-page') !== PM_PAGE)
+			return;
+
+		var pb = $('#view > .controls .cbi-progressbar');
+		if (!pb || pb.__kokaPmDisk)
+			return;
+
+		var tile = pb.parentNode;
+		var label = tile ? tile.querySelector(':scope > label') : null;
+
+		if (!tile || !label)
+			return;
+
+		pb.__kokaPmDisk = true;
+
+		var badge = E('b', { 'class': 'koka-pm-disk-pct' }, '…');
+		label.appendChild(badge);
+
+		var stats = E('div', { 'class': 'koka-pm-disk-stats' });
+		pb.parentNode.insertBefore(stats, pb.nextSibling);
+
+		var state = { lastTitle: null };
+
+		pmDiskRefresh(pb, badge, stats, state);
+
+		if (window.MutationObserver) {
+			new MutationObserver(function () {
+				pmDiskRefresh(pb, badge, stats, state);
+			}).observe(pb, { attributes: true, attributeFilter: [ 'title' ] });
+		}
+	}
+
+	/* ---------- Ruantiblock: цвет статус-бейджа ---------- */
+
+	function ruantiblockPolish() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+
+		if (page.indexOf('admin-services-ruantiblock') !== 0)
+			return;
+
+		$$('#view .label-status').forEach(function (el) {
+			var cls = ' ' + (el.className || '') + ' ';
+			var danger = /\s(stopped|disabled|error)\s/.test(cls);
+			var good = /\s(started|running|enabled|active)\s/.test(cls);
+			var v = danger ? '--fs-danger' : (good ? '--fs-good' : '--fs-accent');
+			var tint = (danger || good) ? '13%' : '14%';
+			var line = (danger || good) ? '38%' : '34%';
+
+			el.style.setProperty('color', 'var(' + v + ')', 'important');
+			el.style.setProperty('background-color', 'color-mix(in srgb, var(' + v + ') ' + tint + ', transparent)', 'important');
+			el.style.setProperty('background-image', 'none', 'important');
+			el.style.setProperty('border-color', 'color-mix(in srgb, var(' + v + ') ' + line + ', transparent)', 'important');
+		});
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -3242,6 +3383,8 @@
 		devicesCards();
 		menuCells();
 		fileManagerPolish();
+		packageManagerPolish();
+		ruantiblockPolish();
 		dirtyBar();
 		compactToggle();
 		ensureLateCards();
@@ -3288,6 +3431,7 @@
 
 		pending = window.setTimeout(function () {
 			pending = null;
+			errorPage();
 			polish();
 		}, 250);
 	}
@@ -3548,11 +3692,57 @@
 		apply();
 	}
 
+	/* ---------- 404 без #view: оформляем в стиле Koka ---------- */
+
+	function errorPage() {
+		var content = $('.fs-content');
+		if (!content || content.querySelector('#view'))
+			return;
+
+		var h2 = null;
+
+		for (var i = 0; i < content.children.length; i++) {
+			var el = content.children[i];
+			if (el.tagName === 'H2') {
+				h2 = el;
+				break;
+			}
+		}
+
+		if (!h2 || !/404|not found|не найдено/i.test(h2.textContent || ''))
+			return;
+
+		if (!content.classList.contains('koka-error-page')) {
+			content.classList.add('koka-error-page');
+			content.insertBefore(E('span', { 'class': 'koka-error-ico', 'aria-hidden': 'true' }), h2);
+		}
+
+		if (content.querySelector('.koka-error-actions'))
+			return;
+
+		var dash = '/cgi-bin/luci/admin/status/koka';
+		try {
+			if (window.L && L.url)
+				dash = L.url('admin/status/koka');
+		}
+		catch (e) {}
+
+		content.appendChild(E('div', { 'class': 'koka-error-actions' }, [
+			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': dash }, 'На дашборд'),
+			E('button', {
+				'class': 'btn cbi-button',
+				'type': 'button',
+				'click': function () { history.back(); }
+			}, 'Назад')
+		]));
+	}
+
 	function boot() {
 		noBatch();
 		fixBrand();
 		wireBrand();
 		zmnWire();
+		errorPage();
 		polish();
 		missingApp();
 		navProgress();

@@ -7304,6 +7304,303 @@ body[data-page="admin-system-filemanager"] #view #content-settings .custom-save-
 	}
 }
 
+/* ==== Filebrowser: список файлов на всю ширину карточки ==== */
+
+body[data-page="admin-system-filebrowser"] #view .cbi-value:has(.cbi-filebrowser) {
+	display: block !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-value:has(.cbi-filebrowser) > div[id^="cbid"] {
+	width: 100% !important;
+	max-width: none !important;
+	flex: 1 1 100% !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser {
+	box-sizing: border-box;
+	width: 100% !important;
+	max-width: none !important;
+	margin-top: 10px;
+	padding: 6px 8px 8px;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 62%, transparent);
+	border-radius: 13px;
+	background: color-mix(in srgb, var(--fs-panel2) 42%, transparent);
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser > p {
+	display: block;
+	margin: 0 0 6px !important;
+	padding: 6px 8px;
+	border-bottom: 1px solid color-mix(in srgb, var(--fs-border) 42%, transparent);
+	color: var(--fs-dim);
+	font-size: .76rem;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser > p a {
+	color: var(--fs-accent) !important;
+	text-decoration: none;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	min-width: 0;
+	margin: 0 !important;
+	padding: 7px 8px !important;
+	border: 0 !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--fs-border) 34%, transparent) !important;
+	border-radius: 9px;
+	background: transparent !important;
+	transition: background .12s ease;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li:last-child {
+	border-bottom: 0 !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li:hover {
+	background: color-mix(in srgb, var(--fs-accent) 7%, transparent) !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .name {
+	display: flex;
+	align-items: center;
+	flex: 1 1 200px;
+	gap: 8px;
+	min-width: 0;
+	padding: 0 !important;
+	font-size: .82rem;
+	font-weight: 550;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .name img {
+	flex: 0 0 auto;
+	width: 17px;
+	height: 17px;
+	opacity: .9;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .name a {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--fs-text) !important;
+	text-decoration: none;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .name a:hover {
+	color: var(--fs-accent) !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .mtime {
+	flex: 0 0 auto;
+	width: auto !important;
+	color: var(--fs-dim);
+	font-family: var(--M);
+	font-size: .73rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li > div:last-child {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 6px;
+	margin-inline-start: auto;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li > div:last-child .btn {
+	height: 30px;
+	min-height: 30px;
+	margin: 0 !important;
+	padding: 0 11px !important;
+	border-radius: 8px !important;
+	font-size: .74rem !important;
+	line-height: 1 !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li > div:last-child .cbi-button-negative {
+	border-color: color-mix(in srgb, var(--fs-danger) 34%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-danger) 10%, transparent) !important;
+	color: var(--fs-danger) !important;
+}
+
+body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li > div:last-child .cbi-button-negative:hover {
+	border-color: color-mix(in srgb, var(--fs-danger) 52%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-danger) 18%, transparent) !important;
+}
+
+@media (max-width: 720px) {
+	body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li .name {
+		flex-basis: 100%;
+	}
+
+	body[data-page="admin-system-filebrowser"] #view .cbi-filebrowser ul li > div:last-child {
+		margin-inline-start: 0;
+	}
+}
+
+/* ==== Ruantiblock: статус-бейдж в стиле Koka ==== */
+
+body[data-page^="admin-services-ruantiblock"] #view .label-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 9px;
+	border: 1px solid color-mix(in srgb, var(--fs-accent) 34%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--fs-accent) 14%, transparent) !important;
+	color: var(--fs-accent) !important;
+	font-size: .72rem !important;
+	font-weight: 700 !important;
+	line-height: 1.5 !important;
+	letter-spacing: 0 !important;
+	text-transform: none !important;
+	white-space: nowrap;
+}
+
+body[data-page^="admin-services-ruantiblock"] #view .label-status::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+body[data-page^="admin-services-ruantiblock"] #view .label-status.stopped,
+body[data-page^="admin-services-ruantiblock"] #view .label-status.disabled,
+body[data-page^="admin-services-ruantiblock"] #view .label-status.error {
+	border-color: color-mix(in srgb, var(--fs-danger) 38%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-danger) 13%, transparent) !important;
+	color: var(--fs-danger) !important;
+}
+
+body[data-page^="admin-services-ruantiblock"] #view .label-status.started,
+body[data-page^="admin-services-ruantiblock"] #view .label-status.running,
+body[data-page^="admin-services-ruantiblock"] #view .label-status.enabled,
+body[data-page^="admin-services-ruantiblock"] #view .label-status.active {
+	border-color: color-mix(in srgb, var(--fs-good) 38%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-good) 13%, transparent) !important;
+	color: var(--fs-good) !important;
+}
+
+/* ==== 404 без #view: карточка в стиле Koka ==== */
+
+.fs-content.koka-error-page {
+	position: relative;
+	flex: 0 0 auto !important;
+	align-self: center !important;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 860px;
+	min-height: 0 !important;
+	height: auto !important;
+	margin: 28px auto;
+	padding: 28px 30px 26px;
+	border: 1px solid var(--fs-border);
+	border-radius: var(--fs-radius-lg);
+	background: linear-gradient(135deg,
+		color-mix(in srgb, var(--fs-accent) 8%, var(--fs-panel)),
+		color-mix(in srgb, var(--fs-panel) 94%, transparent) 58%);
+	color: var(--fs-text);
+	box-shadow: 0 16px 40px rgba(2, 8, 23, .18);
+}
+
+.koka-error-ico {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 46px;
+	height: 46px;
+	margin-bottom: 14px;
+	border: 1px solid color-mix(in srgb, var(--fs-accent) 34%, transparent);
+	border-radius: 14px;
+	background: color-mix(in srgb, var(--fs-accent) 14%, transparent);
+	color: var(--fs-accent);
+}
+
+.koka-error-ico::before {
+	content: "";
+	width: 24px;
+	height: 24px;
+	background: currentColor;
+	-webkit-mask: var(--koka-ico-help) center/contain no-repeat;
+	mask: var(--koka-ico-help) center/contain no-repeat;
+}
+
+.fs-content.koka-error-page > h2 {
+	margin: 0 0 10px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: none !important;
+	color: var(--fs-text) !important;
+	font-size: 1.32rem !important;
+	font-weight: 750 !important;
+	line-height: 1.25 !important;
+	letter-spacing: -.01em;
+}
+
+.fs-content.koka-error-page > p {
+	margin: 6px 0 !important;
+	color: color-mix(in srgb, var(--fs-dim) 90%, var(--fs-text)) !important;
+	font-size: .84rem !important;
+	line-height: 1.55 !important;
+}
+
+.fs-content.koka-error-page > p:nth-of-type(2) {
+	color: var(--fs-dim) !important;
+	font-size: .76rem !important;
+}
+
+.fs-content.koka-error-page > tt {
+	display: block;
+	max-width: 100%;
+	box-sizing: border-box;
+	margin-top: 10px;
+	padding: 8px 11px;
+	overflow-wrap: anywhere;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 62%, transparent);
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--fs-panel2) 62%, transparent);
+	color: var(--fs-text);
+	font-family: var(--M);
+	font-size: .74rem;
+	line-height: 1.45;
+	white-space: normal;
+}
+
+.koka-error-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 18px;
+}
+
+.koka-error-actions .btn {
+	min-width: 0;
+}
+
+@media (max-width: 720px) {
+	.fs-content.koka-error-page {
+		margin: 16px 0 0;
+		padding: 20px 18px 18px;
+	}
+}
+
 /* ==== Package Manager: шапка-панель управления ==== */
 
 body[data-page="admin-system-package-manager"] {
@@ -7411,6 +7708,103 @@ body[data-page="admin-system-package-manager"] #view > .controls:has(> div > lab
 body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div:nth-child(5) > label::before {
 	-webkit-mask-image: var(--pm-ico-globe);
 	mask-image: var(--pm-ico-globe);
+}
+
+/* Процент занятого места — заметный бейдж справа от заголовка плитки */
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div:nth-child(1) > label .koka-pm-disk-pct {
+	flex: 0 0 auto;
+	margin-inline-start: auto;
+	padding: 2px 8px;
+	border: 1px solid color-mix(in srgb, var(--fs-accent) 34%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--fs-accent) 14%, transparent);
+	color: var(--fs-accent) !important;
+	font-size: .74rem !important;
+	font-weight: 700 !important;
+	line-height: 1.25 !important;
+	letter-spacing: 0 !important;
+	text-transform: none !important;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.is-warn > label .koka-pm-disk-pct {
+	border-color: color-mix(in srgb, var(--fs-warn) 40%, transparent);
+	background: color-mix(in srgb, var(--fs-warn) 14%, transparent);
+	color: var(--fs-warn) !important;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.is-bad > label .koka-pm-disk-pct {
+	border-color: color-mix(in srgb, var(--fs-danger) 42%, transparent);
+	background: color-mix(in srgb, var(--fs-danger) 15%, transparent);
+	color: var(--fs-danger) !important;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.koka-pm-disk-ready:nth-child(1) > .cbi-progressbar > div {
+	min-width: 8px !important;
+	box-shadow: 0 0 10px color-mix(in srgb, var(--fs-accent) 45%, transparent);
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.koka-pm-disk-ready:nth-child(1).is-zero > .cbi-progressbar > div {
+	min-width: 0 !important;
+	box-shadow: none;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.koka-pm-disk-ready:nth-child(1).is-warn > .cbi-progressbar > div {
+	background: linear-gradient(90deg, var(--fs-warn), #fb923c) !important;
+	box-shadow: 0 0 10px color-mix(in srgb, var(--fs-warn) 42%, transparent);
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.koka-pm-disk-ready:nth-child(1).is-bad > .cbi-progressbar > div {
+	background: linear-gradient(90deg, var(--fs-danger), #f43f5e) !important;
+	box-shadow: 0 0 10px color-mix(in srgb, var(--fs-danger) 42%, transparent);
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) > div.koka-pm-disk-ready:nth-child(1) > .cbi-progressbar::after {
+	content: none !important;
+	display: none !important;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) .koka-pm-disk-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 7px;
+	margin: 2px 0 0;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) .koka-pm-disk-stat {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	padding: 5px 8px;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 46%, transparent);
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--fs-panel) 46%, transparent);
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) .koka-pm-disk-k {
+	overflow: hidden;
+	color: color-mix(in srgb, var(--fs-dim) 82%, transparent);
+	font-size: .56rem;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) .koka-pm-disk-v {
+	overflow: hidden;
+	color: var(--fs-text);
+	font-family: var(--M);
+	font-size: .72rem;
+	font-weight: 600;
+	line-height: 1.25;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
 }
 
 body[data-page="admin-system-package-manager"] #view > .controls:has(> div > label) .control-group {
