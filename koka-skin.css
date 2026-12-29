@@ -5919,3 +5919,1351 @@ body.koka-zmn-search-open { overflow: hidden; }
 	.koka-topo-live { gap: 3px; font-size: .58rem; }
 	.koka-topo-node .koka-hero-spark { width: 22px; height: 9px; }
 }
+
+/* ==== File Manager (luci-app-filemanager): native Koka look and layout ==== */
+
+body[data-page="admin-system-filemanager"] {
+	--fm-ico-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+	--fm-ico-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E");
+	--fm-ico-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'/%3E%3C/svg%3E");
+	--fm-ico-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3Cpath d='M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E");
+	--fm-ico-folder-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpath d='M12 11v6'/%3E%3Cpath d='M9 14h6'/%3E%3C/svg%3E");
+	--fm-ico-file-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M12 12v6'/%3E%3Cpath d='M9 15h6'/%3E%3C/svg%3E");
+	--fm-ico-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4h8v2'/%3E%3Cpath d='M19 6l-1 14H6L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3C/svg%3E");
+	--fm-ico-save: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z'/%3E%3Cpath d='M7 3v6h8V3'/%3E%3Cpath d='M7 21v-7h10v7'/%3E%3C/svg%3E");
+	--fm-ico-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+	--fm-ico-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3C/svg%3E");
+	--fm-ico-arrow-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m13 6 6 6-6 6'/%3E%3C/svg%3E");
+}
+
+/* Path toolbar */
+body[data-page="admin-system-filemanager"] #view .file-manager-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin: 0 0 14px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 70%, transparent);
+	border-radius: var(--fs-radius-lg);
+	background: linear-gradient(120deg,
+		color-mix(in srgb, var(--fs-accent) 8%, var(--fs-panel)),
+		var(--fs-panel) 58%);
+	box-shadow: 0 10px 26px rgba(2, 8, 23, .14);
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header h2 {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 !important;
+	padding: 0 2px 0 0;
+	color: var(--fs-text) !important;
+	font-size: .98rem !important;
+	font-weight: 700;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header h2::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	background: var(--fs-accent);
+	-webkit-mask: var(--fm-ico-folder) center/contain no-repeat;
+	mask: var(--fm-ico-folder) center/contain no-repeat;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #path-input {
+	flex: 1 1 320px;
+	width: auto !important;
+	max-width: none !important;
+	min-width: 0;
+	height: 38px !important;
+	min-height: 38px !important;
+	margin: 0 !important;
+	padding: 0 12px !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: 10px !important;
+	background: color-mix(in srgb, var(--fs-panel2) 76%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-family: var(--M) !important;
+	font-size: .86rem !important;
+	line-height: 1.2;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, .08);
+	transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #path-input:focus {
+	border-color: var(--fs-accent) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fs-accent) 22%, transparent) !important;
+	outline: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #go-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 38px !important;
+	min-height: 38px !important;
+	margin: 0 !important;
+	padding: 0 15px !important;
+	border: 0 !important;
+	border-radius: 10px !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	font: inherit;
+	font-size: .84rem !important;
+	font-weight: 700 !important;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--fs-accent) 26%, transparent);
+	transition: transform .12s ease, filter .15s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #go-button::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask: var(--fm-ico-arrow-right) center/contain no-repeat;
+	mask: var(--fm-ico-arrow-right) center/contain no-repeat;
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #go-button:hover {
+	filter: brightness(1.08);
+}
+
+body[data-page="admin-system-filemanager"] #view .file-manager-header #go-button:active {
+	transform: translateY(1px);
+}
+
+body[data-page="admin-system-filemanager"] #view #tab-group > .cbi-tabmenu {
+	margin-bottom: 14px !important;
+}
+
+/* Table card */
+body[data-page="admin-system-filemanager"] #view #file-list-container {
+	position: relative;
+	width: 100% !important;
+	height: auto !important;
+	min-width: 0 !important;
+	min-height: 0 !important;
+	max-height: min(62vh, 680px) !important;
+	margin: 14px 0 0 !important;
+	padding: 0 !important;
+	overflow: auto !important;
+	resize: none !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: var(--fs-radius-lg) !important;
+	background: color-mix(in srgb, var(--fs-panel) 92%, transparent) !important;
+	box-shadow: 0 12px 30px rgba(2, 8, 23, .16), inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-list-container.drag-over {
+	border: 2px dashed var(--fs-accent) !important;
+	background: color-mix(in srgb, var(--fs-accent) 7%, var(--fs-panel)) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #drag-overlay {
+	border-radius: var(--fs-radius-lg);
+	background-color: color-mix(in srgb, var(--fs-accent) 12%, transparent) !important;
+	color: var(--fs-accent) !important;
+	font-size: 1.05rem !important;
+	font-weight: 700;
+}
+
+/* Row filter becomes the card's top bar */
+body[data-page="admin-system-filemanager"] #view #file-list-container > .koka-filter {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 !important;
+	padding: 10px 12px !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--fs-border) 55%, transparent);
+	background: color-mix(in srgb, var(--fs-panel2) 46%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-list-container > .koka-filter::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	background: color-mix(in srgb, var(--fs-dim) 70%, transparent);
+	-webkit-mask: var(--fm-ico-search) center/contain no-repeat;
+	mask: var(--fm-ico-search) center/contain no-repeat;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-list-container > .koka-filter .koka-filter-input {
+	flex: 1 1 260px;
+	max-width: 340px;
+	height: 34px !important;
+	min-height: 34px !important;
+	padding: 0 12px !important;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 80%, transparent) !important;
+	border-radius: 9px !important;
+	background: color-mix(in srgb, var(--fs-panel) 72%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-size: .8rem !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-list-container > .koka-filter .koka-filter-input:focus {
+	border-color: var(--fs-accent) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fs-accent) 22%, transparent) !important;
+	outline: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table {
+	width: 100% !important;
+	min-width: 0 !important;
+	table-layout: fixed !important;
+	border: none !important;
+	border-collapse: separate !important;
+	border-spacing: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	color: var(--fs-text);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table thead th {
+	position: sticky !important;
+	top: 0 !important;
+	z-index: 3 !important;
+	box-sizing: border-box;
+	padding: 11px 12px !important;
+	border: none !important;
+	border-right: 1px solid color-mix(in srgb, var(--fs-border) 45%, transparent) !important;
+	border-bottom: 1px solid var(--fs-border) !important;
+	background: color-mix(in srgb, var(--fs-panel2) 92%, var(--fs-panel)) !important;
+	color: color-mix(in srgb, var(--fs-dim) 88%, var(--fs-text)) !important;
+	font-size: .69rem !important;
+	font-weight: 700 !important;
+	letter-spacing: .055em;
+	line-height: 1.25;
+	text-align: left !important;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table thead th[data-field] {
+	padding-right: 34px !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table thead th:last-child {
+	border-right: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table thead th:last-child input[type="checkbox"] {
+	margin-right: 7px;
+	vertical-align: -5px;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .resizer {
+	display: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .sort-button {
+	position: absolute;
+	right: 7px;
+	top: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	padding: 0 !important;
+	border: 1px solid transparent !important;
+	border-radius: 6px !important;
+	background: transparent !important;
+	color: color-mix(in srgb, var(--fs-dim) 58%, transparent) !important;
+	line-height: 1;
+	cursor: pointer;
+	transform: translateY(-50%);
+	transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .sort-button svg {
+	display: block;
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .sort-button:hover {
+	border-color: color-mix(in srgb, var(--fs-accent) 30%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-accent) 16%, transparent) !important;
+	color: var(--fs-text) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .sort-button:focus-visible {
+	outline: 2px solid var(--fs-accent);
+	outline-offset: 1px;
+}
+
+/* Column proportions: name takes the rest, action icons stay compact */
+@media (min-width: 721px) {
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(1),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(1) {
+		width: auto !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(2),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(2) {
+		width: 136px !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(3),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(3) {
+		width: 108px !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(4),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(4) {
+		width: 190px !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(5),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(5) {
+		width: 184px !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+}
+
+@media (min-width: 721px) and (max-width: 980px) {
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(2),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(2) { width: 112px !important; }
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(3),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(3) { width: 92px !important; }
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(4),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(4) { width: 160px !important; }
+
+	body[data-page="admin-system-filemanager"] #view #file-table th:nth-child(5),
+	body[data-page="admin-system-filemanager"] #view #file-table td:nth-child(5) { width: 172px !important; }
+}
+
+/* Rows and cells */
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr {
+	background: transparent !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:hover {
+	background-color: transparent !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr[hidden] {
+	display: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td {
+	padding: 8px 12px !important;
+	border: none !important;
+	border-right: 1px solid color-mix(in srgb, var(--fs-border) 34%, transparent) !important;
+	border-bottom: 1px solid color-mix(in srgb, var(--fs-border) 46%, transparent) !important;
+	background: transparent !important;
+	color: var(--fs-text) !important;
+	font-size: .82rem !important;
+	line-height: 1.35;
+	vertical-align: middle;
+	transition: background .12s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:last-child td {
+	border-bottom: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td:last-child {
+	border-right: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:not(.koka-fm-up):hover > td {
+	background: color-mix(in srgb, var(--fs-accent) 7%, transparent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:hover > td:first-child {
+	border-radius: 8px 0 0 8px;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:hover > td:last-child {
+	border-radius: 0 8px 8px 0;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr > td:first-child {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr:not(.koka-fm-up) > td:first-child::before {
+	content: "";
+	display: inline-block;
+	width: 15px;
+	height: 15px;
+	margin-right: 7px;
+	vertical-align: -3px;
+	background-color: color-mix(in srgb, var(--fs-dim) 72%, transparent);
+	-webkit-mask: var(--fm-ico-file) center/contain no-repeat;
+	mask: var(--fm-ico-file) center/contain no-repeat;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr[data-file-type="directory"]:not(.koka-fm-up) > td:first-child::before {
+	background-color: var(--fs-accent);
+	-webkit-mask-image: var(--fm-ico-folder);
+	mask-image: var(--fm-ico-folder);
+	opacity: .9;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr[data-file-type="symlink"]:not(.koka-fm-up) > td:first-child::before {
+	-webkit-mask-image: var(--fm-ico-link);
+	mask-image: var(--fm-ico-link);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td a {
+	text-decoration: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td a.file-link {
+	color: var(--fs-text) !important;
+	font-weight: 500;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td a.file-link:hover {
+	color: var(--fs-accent) !important;
+	text-decoration: underline !important;
+	text-underline-offset: 2px;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td a.directory-link {
+	color: var(--fs-accent) !important;
+	font-weight: 600;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td a.directory-link:hover {
+	text-decoration: underline !important;
+	text-underline-offset: 2px;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr > td:nth-child(4) {
+	color: var(--fs-dim) !important;
+	font-size: .79rem !important;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td.size-cell {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	padding-right: 16px !important;
+	color: var(--fs-dim) !important;
+	font-family: var(--M) !important;
+	font-size: .78rem !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td.size-cell .size-number {
+	width: auto;
+	min-width: 8ch;
+	text-align: right;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody td.size-cell .size-unit {
+	width: auto;
+	min-width: 1ch;
+	margin-left: .3ch;
+	text-align: left;
+	opacity: .72;
+}
+
+/* Parent directory row */
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr.koka-fm-up > td {
+	padding: 0 !important;
+	background: color-mix(in srgb, var(--fs-panel2) 36%, transparent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr.koka-fm-up > td a {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 12px;
+	color: var(--fs-accent) !important;
+	font-size: .8rem;
+	font-weight: 600;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table tbody tr.koka-fm-up > td a::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask: var(--fm-ico-up) center/contain no-repeat;
+	mask: var(--fm-ico-up) center/contain no-repeat;
+}
+
+/* Action icons and checkboxes */
+body[data-page="admin-system-filemanager"] #view #file-table td.koka-fm-actions {
+	overflow: visible !important;
+	text-overflow: clip !important;
+	white-space: nowrap;
+	text-align: left !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table td.koka-fm-actions > input.select-checkbox {
+	margin: 0 6px 0 0 !important;
+	vertical-align: middle;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act {
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	margin: 0 0 0 3px !important;
+	padding: 0 !important;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent !important;
+	color: color-mix(in srgb, var(--fs-dim) 82%, transparent) !important;
+	line-height: 1;
+	cursor: pointer;
+	vertical-align: middle;
+	transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act:hover {
+	border-color: color-mix(in srgb, var(--fs-accent) 26%, transparent);
+	background: color-mix(in srgb, var(--fs-accent) 14%, transparent) !important;
+	color: var(--fs-accent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act:active {
+	transform: scale(.94);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act.duplicate-button:hover {
+	border-color: color-mix(in srgb, #a78bfa 30%, transparent);
+	background: color-mix(in srgb, #a78bfa 14%, transparent) !important;
+	color: #a78bfa !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act.delete-button:hover {
+	border-color: color-mix(in srgb, var(--fs-danger) 32%, transparent);
+	background: color-mix(in srgb, var(--fs-danger) 14%, transparent) !important;
+	color: var(--fs-danger) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act.download-button:hover {
+	border-color: color-mix(in srgb, var(--fs-good) 32%, transparent);
+	background: color-mix(in srgb, var(--fs-good) 14%, transparent) !important;
+	color: var(--fs-good) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table .koka-fm-act:focus-visible {
+	outline: 2px solid var(--fs-accent);
+	outline-offset: 1px;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"] {
+	--bd-color: color-mix(in srgb, var(--fs-border) 92%, var(--fs-text) 8%);
+	--fg-color: var(--z);
+	--box: 17px;
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	vertical-align: middle;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]::before {
+	border-radius: 5px !important;
+	border: 1px solid var(--bd-color) !important;
+	background: color-mix(in srgb, var(--fs-panel2) 70%, transparent) !important;
+	transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]:hover::before {
+	border-color: var(--fs-accent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]:checked::before,
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]:indeterminate::before {
+	border-color: transparent !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	box-shadow: 0 2px 8px color-mix(in srgb, var(--fs-accent) 32%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]:checked::after {
+	background: var(--z) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #file-table input[type="checkbox"]:indeterminate::after {
+	content: "" !important;
+	width: 8px !important;
+	height: 2px !important;
+	border-radius: 1px;
+	background: var(--z) !important;
+	-webkit-mask: none !important;
+	mask: none !important;
+}
+
+/* Status / inline edit bar */
+body[data-page="admin-system-filemanager"] #view #status-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	min-height: 48px !important;
+	margin-top: 12px !important;
+	padding: 10px 12px !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: var(--fs-radius) !important;
+	background: color-mix(in srgb, var(--fs-panel) 88%, transparent) !important;
+	color: var(--fs-text) !important;
+	box-shadow: 0 8px 22px rgba(2, 8, 23, .12);
+}
+
+body[data-page="admin-system-filemanager"] #view #status-info {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	flex: 1 1 260px;
+	min-width: 0;
+	color: var(--fs-dim) !important;
+	font-size: .8rem !important;
+	font-weight: 600 !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-info input {
+	flex: 0 1 110px;
+	width: 110px !important;
+	max-width: 160px;
+	min-width: 70px;
+	height: 34px !important;
+	min-height: 34px !important;
+	margin: 0 !important;
+	padding: 0 9px !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: 9px !important;
+	background: color-mix(in srgb, var(--fs-panel2) 70%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-family: var(--M) !important;
+	font-size: .78rem !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-info input[type="text"]:first-of-type {
+	flex: 1 1 190px;
+	width: 190px !important;
+	max-width: 320px;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-info input:focus {
+	border-color: var(--fs-accent) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fs-accent) 22%, transparent) !important;
+	outline: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-progress {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	flex: 0 1 auto;
+	width: auto !important;
+	min-width: 0;
+	margin-left: auto;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-progress .btn {
+	display: inline-flex;
+	align-items: center;
+	height: 34px;
+	min-height: 34px;
+	margin: 0;
+	padding: 0 14px !important;
+	border: 0 !important;
+	border-radius: 9px !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	font-size: .8rem !important;
+	font-weight: 700 !important;
+	cursor: pointer;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--fs-accent) 24%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #status-progress .btn:disabled {
+	opacity: .5;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-progress .cbi-progressbar {
+	width: 220px !important;
+	max-width: 44vw;
+	height: 8px;
+	overflow: hidden;
+	border-radius: 999px !important;
+	background: color-mix(in srgb, var(--fs-track) 80%, transparent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #status-progress .cbi-progressbar > div {
+	border-radius: 999px;
+	background: linear-gradient(90deg, var(--a), #a78bfa) !important;
+}
+
+/* Main action buttons */
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0 0 !important;
+	padding: 0 !important;
+	border: none !important;
+	background: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 38px;
+	min-height: 38px;
+	margin: 0 !important;
+	padding: 0 14px !important;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 78%, transparent) !important;
+	border-radius: 11px !important;
+	background: color-mix(in srgb, var(--fs-panel) 62%, transparent) !important;
+	color: var(--fs-dim) !important;
+	font-size: .8rem !important;
+	font-weight: 600 !important;
+	line-height: 1;
+	cursor: pointer;
+	box-shadow: 0 4px 12px rgba(2, 8, 23, .08);
+	transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	-webkit-mask: var(--fm-ico-file-plus) center/contain no-repeat;
+	mask: var(--fm-ico-file-plus) center/contain no-repeat;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:nth-child(1) {
+	border-color: transparent !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--fs-accent) 24%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:nth-child(1)::before {
+	-webkit-mask-image: var(--fm-ico-upload);
+	mask-image: var(--fm-ico-upload);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:nth-child(2)::before {
+	-webkit-mask-image: var(--fm-ico-folder-plus);
+	mask-image: var(--fm-ico-folder-plus);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:nth-child(3)::before {
+	-webkit-mask-image: var(--fm-ico-file-plus);
+	mask-image: var(--fm-ico-file-plus);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:not(#delete-selected-button):hover {
+	border-color: color-mix(in srgb, var(--fs-accent) 30%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-accent) 10%, transparent) !important;
+	color: var(--fs-text) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:nth-child(1):hover {
+	border-color: transparent !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	filter: brightness(1.08);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button:active {
+	transform: translateY(1px);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button#delete-selected-button {
+	border-color: color-mix(in srgb, var(--fs-danger) 34%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-danger) 10%, transparent) !important;
+	color: var(--fs-danger) !important;
+	box-shadow: none;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button#delete-selected-button::before {
+	-webkit-mask-image: var(--fm-ico-trash);
+	mask-image: var(--fm-ico-trash);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-filemanager > .cbi-page-actions .btn.action-button#delete-selected-button:hover {
+	border-color: color-mix(in srgb, var(--fs-danger) 50%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-danger) 18%, transparent) !important;
+	color: var(--fs-danger) !important;
+}
+
+/* Editor tab */
+body[data-page="admin-system-filemanager"] #view #content-editor {
+	margin-top: 16px !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-message {
+	margin: 0 0 12px !important;
+	padding: 10px 12px !important;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 65%, transparent) !important;
+	border-radius: 11px !important;
+	background: color-mix(in srgb, var(--fs-panel) 60%, transparent) !important;
+	color: var(--fs-dim) !important;
+	font-size: .8rem !important;
+	font-weight: 600 !important;
+	overflow-wrap: anywhere;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container {
+	margin-top: 0 !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .editor-container {
+	width: 100% !important;
+	max-width: 100% !important;
+	height: auto !important;
+	min-height: 0 !important;
+	overflow: hidden !important;
+	resize: none !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: var(--fs-radius-lg) !important;
+	background: color-mix(in srgb, var(--fs-panel) 92%, transparent) !important;
+	box-shadow: 0 12px 30px rgba(2, 8, 23, .16);
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .editor-content {
+	flex: 0 0 auto !important;
+	height: clamp(320px, 58vh, 640px) !important;
+	min-height: 300px;
+	border-radius: var(--fs-radius-lg) var(--fs-radius-lg) 0 0;
+	background: color-mix(in srgb, var(--fs-panel) 88%, transparent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .line-numbers {
+	box-sizing: border-box !important;
+	width: 56px !important;
+	padding-top: 12px !important;
+	padding-right: 8px !important;
+	padding-left: 4px !important;
+	border-right: 1px solid color-mix(in srgb, var(--fs-border) 70%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-panel2) 55%, transparent) !important;
+	color: color-mix(in srgb, var(--fs-dim) 58%, transparent) !important;
+	font-family: var(--M) !important;
+	user-select: none;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .line-numbers div {
+	height: 1.55em !important;
+	font-family: var(--M) !important;
+	font-size: 13px !important;
+	line-height: 1.55 !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-textarea {
+	flex: 1 1 auto !important;
+	width: auto !important;
+	min-width: 0 !important;
+	padding: 12px 14px !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	color: var(--fs-text) !important;
+	font-family: var(--M) !important;
+	font-size: 13px !important;
+	line-height: 1.55 !important;
+	caret-color: var(--fs-accent);
+	box-shadow: none !important;
+	resize: none !important;
+	tab-size: 4;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-textarea:focus {
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-textarea::selection {
+	background: color-mix(in srgb, var(--fs-accent) 32%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 !important;
+	padding: 10px 12px !important;
+	border-top: 1px solid color-mix(in srgb, var(--fs-border) 55%, transparent);
+	border-radius: 0 0 var(--fs-radius-lg) var(--fs-radius-lg);
+	background: color-mix(in srgb, var(--fs-panel2) 40%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 34px;
+	min-height: 34px;
+	margin: 0 !important;
+	padding: 0 13px !important;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 78%, transparent) !important;
+	border-radius: 9px !important;
+	background: color-mix(in srgb, var(--fs-panel) 65%, transparent) !important;
+	color: var(--fs-dim) !important;
+	font-size: .79rem !important;
+	font-weight: 600 !important;
+	line-height: 1;
+	cursor: pointer;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions .btn:hover {
+	border-color: color-mix(in srgb, var(--fs-accent) 30%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-accent) 10%, transparent) !important;
+	color: var(--fs-text) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions .custom-save-button {
+	border-color: transparent !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--fs-accent) 24%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions .custom-save-button::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 14px;
+	height: 14px;
+	background: currentColor;
+	-webkit-mask: var(--fm-ico-save) center/contain no-repeat;
+	mask: var(--fm-ico-save) center/contain no-repeat;
+}
+
+/* Hex editor */
+body[data-page="admin-system-filemanager"] #view .hexedit {
+	--clr-background: color-mix(in srgb, var(--fs-panel) 92%, transparent);
+	--clr-selected: color-mix(in srgb, var(--fs-accent) 30%, transparent);
+	--clr-selected-editing: color-mix(in srgb, var(--fs-accent) 52%, transparent);
+	--clr-non-printable: color-mix(in srgb, var(--fs-dim) 48%, transparent);
+	--clr-border: color-mix(in srgb, var(--fs-border) 75%, transparent);
+	--clr-offset: color-mix(in srgb, var(--fs-dim) 70%, transparent);
+	--clr-header: var(--fs-text);
+	--clr-highlight: color-mix(in srgb, var(--fs-warn) 46%, transparent);
+	--clr-cursor-active: var(--fs-accent);
+	--clr-cursor-passive: color-mix(in srgb, var(--fs-accent) 40%, transparent);
+	overflow: hidden;
+	border-color: color-mix(in srgb, var(--fs-border) 75%, transparent);
+	border-radius: 12px;
+	color: var(--fs-text);
+	font-family: var(--M);
+	font-size: 13px;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit .hexedit-headers {
+	background: color-mix(in srgb, var(--fs-panel2) 55%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-container {
+	border-bottom: 1px solid var(--fs-border) !important;
+	background: color-mix(in srgb, var(--fs-panel2) 55%, transparent) !important;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-input {
+	border: 1px solid var(--fs-border);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--fs-panel) 70%, transparent);
+	color: var(--fs-text);
+	font-family: var(--M);
+	font-size: .8rem;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-input:focus {
+	border-color: var(--fs-accent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fs-accent) 20%, transparent);
+	outline: none;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-status {
+	color: var(--fs-dim);
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-button {
+	border-radius: 8px;
+	background: var(--fs-accent);
+	color: var(--z);
+	font-weight: 600;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit-search-button:hover {
+	background: #a78bfa;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit .active-view-cursor {
+	animation: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view .hexedit .search-highlight,
+body[data-page="admin-system-filemanager"] #view .hexedit .highlighted {
+	background-color: var(--clr-highlight) !important;
+}
+
+/* Help tab */
+body[data-page="admin-system-filemanager"] #view #content-help {
+	width: 100% !important;
+	max-width: 980px;
+	height: auto !important;
+	max-height: min(70vh, 720px);
+	margin-top: 16px;
+	padding: 18px 22px !important;
+	overflow: auto !important;
+	resize: none !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: var(--fs-radius-lg) !important;
+	background: color-mix(in srgb, var(--fs-panel) 86%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-size: .85rem;
+	line-height: 1.6;
+	box-shadow: 0 10px 26px rgba(2, 8, 23, .14);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help h1 {
+	margin: 0 0 12px;
+	color: var(--fs-text);
+	font-size: 1.25rem;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help h2 {
+	margin: 20px 0 8px;
+	color: var(--fs-text);
+	font-size: 1.04rem;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help h3 {
+	margin: 16px 0 6px;
+	color: var(--fs-text);
+	font-size: .92rem;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help p,
+body[data-page="admin-system-filemanager"] #view #content-help ul,
+body[data-page="admin-system-filemanager"] #view #content-help ol {
+	color: var(--fs-dim);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help p {
+	margin: 8px 0;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help ul,
+body[data-page="admin-system-filemanager"] #view #content-help ol {
+	margin: 8px 0 8px 1.25em;
+	padding: 0;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help li {
+	margin: 4px 0;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help code {
+	padding: 1px 5px;
+	border: 1px solid var(--fs-border);
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--fs-panel2) 65%, transparent);
+	color: var(--fs-text);
+	font-family: var(--M);
+	font-size: .82em;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help pre {
+	padding: 10px 12px;
+	overflow: auto;
+	border: 1px solid var(--fs-border);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--fs-panel2) 65%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-help a {
+	color: var(--fs-accent);
+}
+
+/* Settings tab */
+body[data-page="admin-system-filemanager"] #view #content-settings {
+	max-width: 960px;
+	margin-top: 16px;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings h3 {
+	margin: 0 0 8px;
+	color: var(--fs-text);
+	font-size: .98rem;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-container {
+	padding: 14px;
+	border: 1px solid var(--fs-border);
+	border-radius: var(--fs-radius-lg);
+	background: color-mix(in srgb, var(--fs-panel) 86%, transparent);
+	box-shadow: 0 10px 26px rgba(2, 8, 23, .14);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+	gap: 10px 14px;
+	align-items: end;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form > div:not(.cbi-page-actions) {
+	min-width: 0;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings label {
+	display: block;
+	margin: 0 0 4px;
+	color: var(--fs-dim) !important;
+	font-size: .72rem !important;
+	font-weight: 600;
+	letter-spacing: .02em;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form input[type="number"],
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form input[type="text"] {
+	width: 100% !important;
+	height: 36px !important;
+	min-height: 36px !important;
+	margin: 0 !important;
+	padding: 0 10px !important;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: 9px !important;
+	background: color-mix(in srgb, var(--fs-panel2) 68%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-family: var(--M) !important;
+	font-size: .78rem !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form input[type="number"]:focus,
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form input[type="text"]:focus {
+	border-color: var(--fs-accent) !important;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--fs-accent) 22%, transparent) !important;
+	outline: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form > .cbi-page-actions {
+	grid-column: 1 / -1;
+	display: flex;
+	margin: 4px 0 0 !important;
+	padding: 0 !important;
+	border: none !important;
+	background: none !important;
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings #settings-form > .cbi-page-actions .btn.custom-save-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 36px;
+	min-height: 36px;
+	margin: 0 !important;
+	padding: 0 16px !important;
+	border: 0 !important;
+	border-radius: 10px !important;
+	background: linear-gradient(135deg, var(--a), #a78bfa) !important;
+	color: var(--z) !important;
+	font-size: .8rem !important;
+	font-weight: 700 !important;
+	cursor: pointer;
+	box-shadow: 0 8px 20px color-mix(in srgb, var(--fs-accent) 24%, transparent);
+}
+
+body[data-page="admin-system-filemanager"] #view #content-settings .custom-save-button::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 14px;
+	height: 14px;
+	background: currentColor;
+	-webkit-mask: var(--fm-ico-save) center/contain no-repeat;
+	mask: var(--fm-ico-save) center/contain no-repeat;
+}
+
+/* Phones: rows turn into compact cards */
+@media (max-width: 720px) {
+	body[data-page="admin-system-filemanager"] #view .file-manager-header {
+		gap: 8px;
+		padding: 10px;
+	}
+
+	body[data-page="admin-system-filemanager"] #view .file-manager-header h2 {
+		flex: 1 1 100%;
+	}
+
+	body[data-page="admin-system-filemanager"] #view .file-manager-header #path-input {
+		flex: 1 1 160px;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-list-container {
+		max-height: 66vh !important;
+		overflow-x: hidden !important;
+		overflow-y: auto !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table,
+	body[data-page="admin-system-filemanager"] #view #file-table tbody {
+		display: block !important;
+		width: 100% !important;
+		table-layout: auto !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table thead {
+		display: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr {
+		display: block !important;
+		width: auto !important;
+		margin: 0 !important;
+		padding: 10px 12px !important;
+		border: 0 !important;
+		border-bottom: 1px solid color-mix(in srgb, var(--fs-border) 50%, transparent) !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr:last-child {
+		border-bottom: 0 !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr:hover {
+		background: color-mix(in srgb, var(--fs-accent) 6%, transparent) !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr:hover > td {
+		border-radius: 0 !important;
+		background: transparent !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td {
+		display: block !important;
+		width: auto !important;
+		min-width: 0 !important;
+		max-width: none !important;
+		padding: 3px 0 !important;
+		border: none !important;
+		background: transparent !important;
+		white-space: normal !important;
+		overflow: visible !important;
+		text-overflow: clip !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td:first-child {
+		padding-bottom: 4px !important;
+		font-size: .88rem !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td[data-title]::before {
+		content: attr(data-title);
+		display: block;
+		margin-bottom: 1px;
+		color: color-mix(in srgb, var(--fs-dim) 62%, transparent);
+		font-size: .6rem;
+		letter-spacing: .05em;
+		text-transform: uppercase;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td:first-child::before {
+		content: "";
+		display: inline-block;
+		margin-bottom: 0;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td.size-cell {
+		display: flex !important;
+		justify-content: flex-start !important;
+		gap: 5px;
+		padding-right: 0 !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td.size-cell::before {
+		margin: 0;
+		display: inline;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr > td:nth-child(4) {
+		white-space: normal;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td.koka-fm-actions {
+		display: flex !important;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px;
+		margin-top: 4px;
+		padding-top: 6px !important;
+		border-top: 1px dashed color-mix(in srgb, var(--fs-border) 50%, transparent) !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody td.koka-fm-actions::before {
+		content: none !important;
+		display: none !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr.koka-fm-up > td {
+		padding: 0 !important;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #file-table tbody tr.koka-fm-up > td a {
+		padding: 10px 12px;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #status-progress {
+		margin-left: 0;
+	}
+
+	body[data-page="admin-system-filemanager"] #view #editor-container .cbi-page-actions .btn {
+		flex: 1 1 auto;
+		justify-content: center;
+	}
+}

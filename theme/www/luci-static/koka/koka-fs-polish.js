@@ -308,10 +308,13 @@
 			tbl.parentNode.insertBefore(box, tbl);
 
 		function apply() {
+			/* Строки перезапрашиваем каждый раз: File Manager перерисовывает
+			 * tbody при переходе в другой каталог, и старый список мёртв. */
+			var live = $$('.tr:not(.table-titles)', tbl);
 			var q = input.value.trim().toLowerCase();
 			var shown = 0;
 
-			rows.forEach(function (r) {
+			live.forEach(function (r) {
 				var ok = !q || (r.textContent || '').toLowerCase().indexOf(q) >= 0;
 
 				if (ok)
@@ -323,7 +326,7 @@
 					r.hidden = false;
 			});
 
-			count.textContent = q ? (shown + ' из ' + rows.length) : '';
+			count.textContent = q ? (shown + ' из ' + live.length) : '';
 		}
 
 		input.addEventListener('input', apply);
@@ -455,10 +458,17 @@
 				bar.hidden = true;
 		}
 
+		/* У File Manager нет своей формы сохранения: его поля (путь, фильтр,
+		 * переименование) не должны поднимать плашку «есть несохранённые изменения». */
+		function skipPage(t) {
+			return !!(t && t.closest && (t.closest('#file-manager-container') ||
+				(document.body && document.body.getAttribute('data-page') === 'admin-system-filemanager')));
+		}
+
 		document.addEventListener('input', function (e) {
 			var t = e.target;
 
-			if (!t || !t.closest || !t.closest('#view'))
+			if (!t || !t.closest || !t.closest('#view') || skipPage(t))
 				return;
 
 			if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))
@@ -468,7 +478,7 @@
 		document.addEventListener('change', function (e) {
 			var t = e.target;
 
-			if (t && t.closest && t.closest('#view'))
+			if (t && t.closest && t.closest('#view') && !skipPage(t))
 				show();
 		}, true);
 
@@ -3042,6 +3052,155 @@
 		table.style.display = 'none';
 	}
 
+	/* ---------- File Manager (luci-app-filemanager): иконки, подписи, живой фильтр ---------- */
+
+	var FM_PAGE = 'admin-system-filemanager';
+
+	var FM_ACTIONS = {
+		'edit-button': { icon: 'edit', label: 'Редактировать' },
+		'duplicate-button': { icon: 'duplicate', label: 'Дублировать' },
+		'delete-button': { icon: 'delete', label: 'Удалить' },
+		'download-button': { icon: 'download', label: 'Скачать' }
+	};
+
+	var FM_SVG = {
+		edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+		duplicate: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+		delete: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+		download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+		sort: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>'
+	};
+
+	function fmIconButton(el) {
+		if (!el || el.__kokaFmIcon)
+			return false;
+
+		for (var cls in FM_ACTIONS) {
+			if (!el.classList.contains(cls))
+				continue;
+
+			var meta = FM_ACTIONS[cls];
+			el.classList.add('koka-fm-act');
+			el.innerHTML = FM_SVG[meta.icon];
+			el.setAttribute('title', meta.label);
+			el.setAttribute('aria-label', meta.label);
+			el.setAttribute('role', 'button');
+			el.tabIndex = 0;
+			el.addEventListener('keydown', function (ev) {
+				if (ev.key === 'Enter' || ev.key === ' ') {
+					ev.preventDefault();
+					el.click();
+				}
+			});
+			el.__kokaFmIcon = true;
+			return true;
+		}
+		return false;
+	}
+
+	function fmPolishRow(row) {
+		if (!row || row.nodeType !== 1 || row.classList.contains('table-titles'))
+			return false;
+
+		var changed = false;
+
+		if (!row.classList.contains('koka-fm-up') && row.querySelector('td[colspan] > a')) {
+			row.classList.add('koka-fm-up');
+			changed = true;
+		}
+
+		var cells = row.children;
+		if (!cells.length)
+			return changed;
+
+		var first = cells[0];
+		if (first && first.colSpan <= 1) {
+			var link = first.querySelector('a.file-link, a.directory-link');
+			if (link && !link.getAttribute('title'))
+				link.setAttribute('title', (link.textContent || '').trim());
+		}
+
+		if (cells.length > 1) {
+			var typeCell = cells[1];
+			var typeText = (typeCell.textContent || '').trim();
+			if (!typeCell.getAttribute('title') && typeText)
+				typeCell.setAttribute('title', typeText);
+			/* «Символическая ссылка» не влезает в колонку — короткая метка, полная в подсказке. */
+			if (/^Символическая ссылка$/i.test(typeText) && typeCell.textContent !== 'Симлинк') {
+				typeCell.textContent = 'Симлинк';
+				changed = true;
+			}
+			else if (/^Symbolic link$/i.test(typeText) && typeCell.textContent !== 'Symlink') {
+				typeCell.textContent = 'Symlink';
+				changed = true;
+			}
+		}
+
+		var last = cells[cells.length - 1];
+		if (!last)
+			return changed;
+
+		var icons = $$('.edit-button, .duplicate-button, .delete-button, .download-button', last);
+		if (!icons.length)
+			return changed;
+
+		if (!last.classList.contains('koka-fm-actions')) {
+			last.classList.add('koka-fm-actions');
+			changed = true;
+		}
+
+		icons.forEach(function (el) {
+			if (fmIconButton(el))
+				changed = true;
+		});
+
+		return changed;
+	}
+
+	function fmRefilter() {
+		var input = $('#file-list-container .koka-filter-input');
+		if (input && input.value)
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+
+	function fileManagerPolish() {
+		if (!document.body || document.body.getAttribute('data-page') !== FM_PAGE)
+			return;
+
+		if (!$('#file-manager-container'))
+			return;
+
+		$$('#file-table .sort-button').forEach(function (btn) {
+			if (btn.__kokaFmIcon)
+				return;
+
+			btn.__kokaFmIcon = true;
+			btn.innerHTML = FM_SVG.sort;
+			btn.setAttribute('aria-label', btn.getAttribute('title') || 'Сортировка');
+		});
+
+		var list = $('#file-list');
+		if (!list)
+			return;
+
+		var changed = false;
+		$$('tr', list).forEach(function (row) {
+			if (fmPolishRow(row))
+				changed = true;
+		});
+
+		if (changed)
+			fmRefilter();
+
+		if (!list.__kokaFmWatch && window.MutationObserver) {
+			list.__kokaFmWatch = true;
+			new MutationObserver(function () {
+				/* Каталог перерисован: применяем фильтр к новым строкам сразу. */
+				fmRefilter();
+			}).observe(list, { childList: true });
+		}
+	}
+
 	function polish() {
 		if (!$('#view'))
 			return;
@@ -3065,6 +3224,7 @@
 		interfacesCards();
 		devicesCards();
 		menuCells();
+		fileManagerPolish();
 		dirtyBar();
 		compactToggle();
 		ensureLateCards();
