@@ -330,6 +330,23 @@
 		}
 
 		input.addEventListener('input', apply);
+
+		/* Таблица перерисовалась (пагинация, обновление списка) — возвращаем
+		 * фильтр к новым строкам, если запрос ещё введён. */
+		if (window.MutationObserver) {
+			var refilterTimer = null;
+
+			new MutationObserver(function () {
+				if (!input.value.trim() || refilterTimer)
+					return;
+
+				refilterTimer = window.setTimeout(function () {
+					refilterTimer = null;
+					if (document.body.contains(tbl))
+						apply();
+				}, 60);
+			}).observe(tbl, { childList: true, subtree: true });
+		}
 	}
 
 	function numericColumns(rows) {

@@ -702,8 +702,9 @@
 			arr.forEach(function (v) { max = Math.max(max, v.rx, v.tx); });
 
 			function poly(key) {
+				/* Отступ в 1px по краям: полутолщина обводки не вылезает за viewBox. */
 				return arr.map(function (v, i) {
-					return (i / Math.max(1, arr.length - 1) * W).toFixed(1) + ',' +
+					return (1 + i / Math.max(1, arr.length - 1) * (W - 2)).toFixed(1) + ',' +
 						(H - 1 - v[key] / max * (H - 2)).toFixed(1);
 				}).join(' ');
 			}
@@ -2361,10 +2362,15 @@
 	function refresh() {
 			radios().then(function (list) {
 				if (!list.length) {
-					box.textContent = 'Wi-Fi выключен';
+					card.classList.add('is-empty');
+					box.replaceChildren(E('div', { class: 'koka-wifi-empty' }, [
+						E('span', { class: 'koka-wifi-empty-title' }, 'Wi-Fi-радио не найдено'),
+						E('span', { class: 'koka-wifi-empty-sub' }, 'В этом устройстве нет беспроводного модуля или он отключён.')
+					]));
 					return;
 				}
 
+				card.classList.remove('is-empty');
 				var rows = [];
 
 				list.forEach(function (r) {
