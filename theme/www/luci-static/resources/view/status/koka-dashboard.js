@@ -1154,15 +1154,9 @@ function ensureStyles() {
 --kd-services:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='3' width='20' height='8' rx='2'/%3E%3Crect x='2' y='13' width='20' height='8' rx='2'/%3E%3Cpath d='M6 7h.01M6 17h.01'/%3E%3C/svg%3E");
 }
 [data-page="admin-status-overview"] h2[name="content"]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.koka-aurora{position:fixed;inset:0;z-index:-1;display:none;overflow:hidden;pointer-events:none}
-.koka-aurora::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,color-mix(in srgb,var(--koka-glow-b,#8ab4ff) 8%,transparent),transparent 45%,color-mix(in srgb,var(--koka-glow-c,#2dd4bf) 10%,transparent))}
-.koka-glass .koka-aurora{display:block}
+/* .koka-aurora is defined once in koka-skin.css (static glow on all pages). */
 body[data-page="admin-status-koka"] .fs-main{background:transparent;position:relative;z-index:0;isolation:isolate}
 body[data-page="admin-status-koka"] .fs-footer{background:transparent}
-.koka-aurora i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;opacity:.26;background:radial-gradient(circle at 50% 50%,var(--koka-glow-a,#7aa2ff) 0%,transparent 68%)}
-.koka-aurora i:nth-child(1){top:-22%;left:-12%}
-.koka-aurora i:nth-child(2){top:-18%;right:-16%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-b,#8b5cf6) 0%,transparent 68%)}
-.koka-aurora i:nth-child(3){bottom:-22%;left:22%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-c,#2dd4bf) 0%,transparent 68%)}
 .koka-glass .koka-card{background:linear-gradient(160deg,color-mix(in srgb,var(--an) 66%,transparent),color-mix(in srgb,var(--an) 48%,transparent));border-color:rgba(255,255,255,.1);box-shadow:0 22px 48px rgba(2,8,23,.28),inset 0 1px 0 rgba(255,255,255,.08)}
 .koka-glass .koka-hero{background:linear-gradient(130deg,color-mix(in srgb,var(--a) 20%,transparent),color-mix(in srgb,var(--an) 58%,transparent));border-color:rgba(255,255,255,.12)}
 #view .koka-dash{display:flex;flex-direction:column;gap:16px;color:var(--d)}

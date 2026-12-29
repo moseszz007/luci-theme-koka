@@ -1303,23 +1303,7 @@ html[data-koka-qa="mono"] {
 	gap: 8px;
 }
 
-.koka-det {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-	min-width: 0;
-	padding: 10px 12px;
-	border: 1px solid color-mix(in srgb, var(--S) 55%, transparent);
-	border-radius: 12px;
-	background: color-mix(in srgb, var(--V) 32%, transparent);
-	transition: border-color .15s ease, background .15s ease;
-}
-
-.koka-det:hover {
-	border-color: color-mix(in srgb, var(--a) 35%, transparent);
-	background: color-mix(in srgb, var(--a) 7%, transparent);
-}
-
+/* .koka-det base lives in koka-dashboard.js CSS (trusted unlayered style). */
 .koka-det-main {
 	display: flex;
 	align-items: center;
@@ -1334,16 +1318,7 @@ html[data-koka-qa="mono"] {
 	opacity: .9;
 }
 
-.koka-det-name {
-	font-weight: 600;
-	font-size: .92rem;
-	flex: 0 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
+/* .koka-det-name is defined in koka-dashboard.js CSS. */
 .koka-net-pill {
 	flex: 0 0 auto;
 	padding: 1px 9px;
@@ -1395,33 +1370,7 @@ html[data-koka-qa="mono"] {
 	color: var(--c);
 }
 
-.koka-det-params {
-	padding-inline-start: 25px;
-	font-size: .73rem;
-	color: color-mix(in srgb, var(--c) 70%, transparent);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.koka-vpns {
-	display: flex;
-	gap: 6px;
-	flex-wrap: wrap;
-	margin-inline-start: auto;
-	justify-content: flex-end;
-}
-
-.koka-vpn {
-	font-size: .7rem;
-	padding: .2em .55em;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--V) 60%, transparent);
-	border: 1px solid color-mix(in srgb, var(--S) 45%, transparent);
-	color: var(--c);
-	font-family: var(--M, ui-monospace);
-}
-
+/* .koka-det-params, .koka-vpns and .koka-vpn base are in koka-dashboard.js CSS. */
 .koka-vpn.on {
 	border-color: color-mix(in srgb, var(--O, #15803d) 45%, transparent);
 	color: var(--O, #15803d);
@@ -3296,11 +3245,9 @@ html[data-koka-qa="mono"] {
 
 .btn,
 .cbi-button,
-.koka-action,
 .koka-toolbtn,
 .koka-wifi-eye,
 .koka-wifi-qrbtn,
-.koka-service-restart,
 .koka-be-ico {
 	transition: background-color .15s ease, color .15s ease,
 		border-color .15s ease, transform .12s ease, opacity .12s ease;
