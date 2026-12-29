@@ -3344,7 +3344,23 @@
 		if (page.indexOf('admin-services-ruantiblock') !== 0)
 			return;
 
+		var ruStatus = {
+			'disabled': 'Отключён',
+			'enabled': 'Включён',
+			'running': 'Работает',
+			'stopped': 'Остановлен',
+			'active': 'Активен',
+			'inactive': 'Неактивен'
+		};
+
 		$$('#view .label-status').forEach(function (el) {
+			if (!el.children.length) {
+				var raw = (el.textContent || '').trim();
+				var translated = ruStatus[raw.toLowerCase()];
+				if (translated && raw !== translated)
+					el.textContent = translated;
+			}
+
 			var cls = ' ' + (el.className || '') + ' ';
 			var danger = /\s(stopped|disabled|error)\s/.test(cls);
 			var good = /\s(started|running|enabled|active)\s/.test(cls);
@@ -3356,6 +3372,50 @@
 			el.style.setProperty('background-color', 'color-mix(in srgb, var(' + v + ') ' + tint + ', transparent)', 'important');
 			el.style.setProperty('background-image', 'none', 'important');
 			el.style.setProperty('border-color', 'color-mix(in srgb, var(' + v + ') ' + line + ', transparent)', 'important');
+		});
+	}
+
+	/* ---------- youtubeUnblock: русские подписи кнопок и статусов ---------- */
+
+	function youtubeUnblockPolish() {
+		var page = document.body ? (document.body.getAttribute('data-page') || '') : '';
+
+		if (page.indexOf('admin-services-youtubeUnblock') !== 0)
+			return;
+
+		if (document.title && document.title.indexOf('Service Status') >= 0)
+			document.title = document.title.replace('Service Status', 'Статус службы');
+
+		var map = {
+			'Enable': 'Включить',
+			'Disable': 'Отключить',
+			'Start': 'Запустить',
+			'Stop': 'Остановить',
+			'Restart': 'Перезапустить',
+			'Firewall reload': 'Перезагрузить firewall',
+			'Reset configuration': 'Сбросить конфигурацию',
+			'Logs': 'Логи',
+			'Service Status': 'Статус службы',
+			'Configuration': 'Конфигурация',
+			'active': 'активен',
+			'inactive': 'неактивен',
+			'enabled': 'включён',
+			'disabled': 'отключён',
+			'running': 'работает',
+			'stopped': 'остановлен',
+			'If you want to scroll logs, disable refreshing by clicking the button in the upper right corner of the screen':
+				'Чтобы прокручивать логи, отключите обновление кнопкой в правом верхнем углу экрана.'
+		};
+
+		$$('#view button, #view .cbi-value-field, #view h3, #view p, #view .cbi-section-descr, .cbi-tabmenu a, .tabs a').forEach(function (el) {
+			if (el.children.length)
+				return;
+
+			var raw = (el.textContent || '').trim();
+			var translated = map[raw];
+
+			if (translated && raw !== translated)
+				el.textContent = translated;
 		});
 	}
 
@@ -3385,6 +3445,7 @@
 		fileManagerPolish();
 		packageManagerPolish();
 		ruantiblockPolish();
+		youtubeUnblockPolish();
 		dirtyBar();
 		compactToggle();
 		ensureLateCards();

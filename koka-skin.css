@@ -4161,8 +4161,8 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
  * ============================================================ */
 
 /* Геометрия всех обычных кнопок (кроме иконочных/чипов/переключателей). */
-#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act),
-#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act) {
+#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act):not(.prev):not(.next),
+#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act):not(.prev):not(.next) {
 	min-height: 36px !important;
 	padding: 0 14px !important;
 	border-radius: 10px !important;
@@ -4337,8 +4337,8 @@ body[data-page="admin-system-startup"] .koka-svc-btn[data-koka-act="stop"]::befo
 
 /* Мобильные: та же форма, чуть крупнее для пальца. */
 @media (max-width: 767px) {
-	#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act),
-	#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act) {
+	#view .btn:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act):not(.prev):not(.next),
+	#view .cbi-button:not(.koka-svc-act):not(.koka-svc-open):not(.koka-detector-add):not(.koka-svc-switch):not(.koka-svc-chip):not(.koka-svc-btn):not(.koka-toolbtn):not(.koka-wifi-eye):not(.koka-wifi-qrbtn):not(.koka-service-restart):not(.koka-be-ico):not(.koka-menu-btn):not(.koka-tray-chip):not(.koka-tray-toggle):not(.koka-iface-act):not(.prev):not(.next) {
 		min-height: 42px !important;
 	}
 }
@@ -7306,6 +7306,85 @@ body[data-page="admin-system-filemanager"] #view #content-settings .custom-save-
 
 /* ==== Filebrowser: список файлов на всю ширину карточки ==== */
 
+/* ==== Ttyd: терминал в рамке карточки Koka ==== */
+
+body[data-page="admin-services-ttyd-ttyd"] #view iframe {
+	display: block !important;
+	box-sizing: border-box;
+	width: 100% !important;
+	min-height: 520px !important;
+	margin-top: 14px;
+	border: 1px solid var(--fs-border) !important;
+	border-radius: var(--fs-radius-lg) !important;
+	background: #0b1220 !important;
+	box-shadow: 0 14px 34px rgba(2, 8, 23, .22), inset 0 1px 0 rgba(255, 255, 255, .03);
+}
+
+/* ==== Пагинация: стрелки-иконки вместо мелких символов ==== */
+
+#view .pager {
+	--pager-ico-prev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E");
+	--pager-ico-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E");
+}
+
+#view .pager .btn.prev,
+#view .pager .btn.next {
+	position: relative;
+	display: inline-flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 38px !important;
+	min-width: 38px !important;
+	height: 36px !important;
+	padding: 0 !important;
+	border: 1px solid color-mix(in srgb, var(--fs-border) 78%, transparent) !important;
+	border-radius: 10px !important;
+	background: color-mix(in srgb, var(--fs-panel) 58%, transparent) !important;
+	color: var(--fs-text) !important;
+	font-size: 0 !important;
+	line-height: 0 !important;
+	box-shadow: 0 3px 10px rgba(2, 8, 23, .08);
+	transition: background .15s ease, border-color .15s ease, color .15s ease, transform .12s ease;
+}
+
+#view .pager .btn.prev::before,
+#view .pager .btn.next::before {
+	content: "";
+	display: block;
+	width: 16px;
+	height: 16px;
+	background: currentColor;
+	-webkit-mask: var(--pager-ico-prev) center/contain no-repeat;
+	mask: var(--pager-ico-prev) center/contain no-repeat;
+}
+
+#view .pager .btn.next::before {
+	-webkit-mask-image: var(--pager-ico-next);
+	mask-image: var(--pager-ico-next);
+}
+
+#view .pager .btn.prev:hover:not([disabled]),
+#view .pager .btn.next:hover:not([disabled]) {
+	border-color: color-mix(in srgb, var(--fs-accent) 45%, transparent) !important;
+	background: color-mix(in srgb, var(--fs-accent) 13%, transparent) !important;
+	color: var(--fs-accent) !important;
+}
+
+#view .pager .btn.prev:active:not([disabled]),
+#view .pager .btn.next:active:not([disabled]) {
+	transform: translateY(1px);
+}
+
+#view .pager .btn.prev[disabled],
+#view .pager .btn.next[disabled] {
+	opacity: .38;
+	cursor: default;
+	box-shadow: none;
+}
+
+#view .pager .text {
+	font-variant-numeric: tabular-nums;
+}
 body[data-page="admin-system-filebrowser"] #view .cbi-value:has(.cbi-filebrowser) {
 	display: block !important;
 }
