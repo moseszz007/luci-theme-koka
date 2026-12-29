@@ -2423,9 +2423,9 @@
 			});
 		}
 
-		/* ---------- Активность Zapret Manager / Splify2 и безопасная перезагрузка ---------- */
+		/* ---------- Активность Zapret Manager и безопасная перезагрузка ---------- */
 
-	var ACT_STATE = { zm: null, splify: null };
+	var ACT_STATE = { zm: null };
 	var rebootBusy = false;
 	var rebootDone = false;
 
@@ -2482,8 +2482,6 @@
 
 		if (/zapret/.test(label) || href.indexOf('zapret-manager') >= 0)
 			return 'zm';
-		if (/splify/.test(label) || href.indexOf('splify2') >= 0)
-			return 'splify';
 		if (href.indexOf('system/reboot') >= 0 || /^(перезагрузить|перезагрузка|reboot)$/i.test(label))
 			return 'reboot';
 
@@ -2527,32 +2525,6 @@
 
 			applyHeroDots('zm', ACT_STATE.zm);
 		});
-
-		ubusCall('splify2', 'status').then(function (st) {
-			if (!st || typeof st !== 'object' || !st.outputs) {
-				ACT_STATE.splify = { on: null, title: 'Splify2: статус недоступен' };
-			}
-			else {
-				var total = 0, up = 0;
-
-				Object.keys(st.outputs).forEach(function (k) {
-					var o = st.outputs[k];
-
-					if (!o || o.kind === 'direct')
-						return;
-
-					total++;
-					if (o.up)
-						up++;
-				});
-
-				ACT_STATE.splify = up > 0
-					? { on: true, title: 'Splify2: активен (' + up + ' из ' + total + ' выходов поднято)' }
-					: { on: false, title: total ? 'Splify2: активных выходов нет' : 'Splify2: выходы не настроены' };
-			}
-
-			applyHeroDots('splify', ACT_STATE.splify);
-		});
 	}
 
 	function closeRebootModal() {
@@ -2587,7 +2559,7 @@
 			E('p', { class: 'koka-cmodal-text', id: 'koka-reboot-text' },
 				'Все подключения прервутся на 1–2 минуты: пропадёт интернет, VPN-туннели и панель управления.'),
 			E('div', { class: 'koka-cmodal-warn' },
-				'Туннели, Zapret2 и Splify2 поднимутся автоматически после запуска. Не выключайте питание во время перезагрузки.'),
+				'Туннели и Zapret2 поднимутся автоматически после запуска. Не выключайте питание во время перезагрузки.'),
 			msg,
 			E('div', { class: 'koka-cmodal-btns' }, [ cancel, go ])
 		]);
@@ -2700,13 +2672,12 @@
 				if (a.title.indexOf('подтверждением') < 0)
 					a.title = 'Перезагрузить роутер (потребуется подтверждение)';
 			}
-			else if (kind === 'zm' || kind === 'splify') {
+			else if (kind === 'zm') {
 				ensureDot(a);
 
-				var st = ACT_STATE[kind];
-				applyDot(a, st || {
+				applyDot(a, ACT_STATE.zm || {
 					on: null,
-					title: (kind === 'zm' ? 'Zapret Manager' : 'Splify2') + ': проверяю статус…'
+					title: 'Zapret Manager: проверяю статус…'
 				});
 			}
 		});

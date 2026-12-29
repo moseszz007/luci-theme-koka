@@ -127,7 +127,7 @@ case "$1" in
 			json_get_var _luci luci
 
 			case "$_task" in
-				base|dnsproxy|dnsproxy-config|zapret|splify|fix-apk|zerotier) ;;
+				base|dnsproxy|dnsproxy-config|zapret|fix-apk|zerotier) ;;
 				*) echo '{"ok":false}'; exit 0 ;;
 			esac
 

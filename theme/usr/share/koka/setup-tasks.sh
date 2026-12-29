@@ -81,13 +81,6 @@ https://ghfast.top/https://raw.githubusercontent.com/moseszz007/Zapret-Manager/m
 		sh /usr/share/koka/install-zapret-layer.sh || fail "Не удалось применить Koka-слой Zapret Manager"
 	fi
 	;;
-splify)
-	say "Splify2"
-	fetch "https://gitlab.com/xyzmean/splify2/-/raw/main/install.sh" /tmp/koka-splify.sh \
-		|| fail "Не удалось скачать установщик Splify2"
-	sh /tmp/koka-splify.sh || fail "Установщик Splify2 завершился с ошибкой"
-	rm -f /tmp/koka-splify.sh
-	;;
 fix-apk)
 	say "Фикс APK в LuCI"
 	if [ -f /usr/libexec/package-manager-call ]; then

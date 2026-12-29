@@ -221,7 +221,6 @@ return view.extend({
 			{ id: 'dnsproxy', title: 'DNS-прокси', desc: 'Демон dnsproxy и мой LuCI-интерфейс', on: true },
 			{ id: 'dnsproxy-config', title: 'Готовый конфиг DNS-прокси', desc: 'Upstream-списки и dnsmasq на 127.0.0.1:5353', on: true },
 			{ id: 'zapret', title: 'Zapret Manager', desc: 'Обход блокировок', on: false },
-			{ id: 'splify', title: 'Splify2', desc: 'Маршрутизация трафика', on: false },
 			{ id: 'zerotier', title: 'ZeroTier', desc: 'VPN-сеть и доступ к роутеру', on: false },
 			{ id: 'fix-apk', title: 'Фикс APK в LuCI', desc: 'Разрешить локальные пакеты (OpenWrt 25.12)', on: false }
 		];

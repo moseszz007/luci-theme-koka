@@ -67,7 +67,7 @@
   и отключение IPv6 — на одном экране, с проверкой полей и применением без
   экрана rollback. Блок **«Компоненты установщика»** переносит пункты
   Start_setup: базовый набор пакетов, DNS Proxy и готовый конфиг, Zapret,
-  Splify2, ZeroTier (Network ID, автозапуск, доступ к LuCI) и фикс APK.
+  ZeroTier (Network ID, автозапуск, доступ к LuCI) и фикс APK.
 
 ## Требования
 
@@ -82,9 +82,9 @@
 Пакет ставит тему, иконки и дашборд и сразу включает Koka в LuCI.
 
 ```sh
-opkg install luci-theme-koka_2026.12.29-r277_all.ipk
+opkg install luci-theme-koka_2026.12.29-r278_all.ipk
 # или для apk (пакет без подписи):
-apk add --allow-untrusted luci-theme-koka-2026.12.29-r277.apk
+apk add --allow-untrusted luci-theme-koka-2026.12.29-r278.apk
 ```
 
 Или одной командой установщиком:

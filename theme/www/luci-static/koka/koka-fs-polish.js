@@ -967,7 +967,6 @@
 		dnsproxy: 'DNS-прокси с DoH/DoT и кэшем.',
 		'internet-detector': 'Проверяет доступность интернета и восстанавливает соединение.',
 		zapret: 'Обход блокировок (zapret).',
-		splify2: 'Маршрутизация трафика Splify2.',
 		'https-dns-proxy': 'DNS-over-HTTPS прокси.',
 		amneziawg: 'VPN AmneziaWG.',
 		warp: 'Cloudflare WARP.',
@@ -993,7 +992,7 @@
 	};
 
 	var SVC_SYSTEM = /^(sysfixtime|umgd|boot|system|sysctl|fstab|log|rpcd|uhttpd|dropbear|led|gpio_switch|done|cron|sysntpd|koka-update)$/;
-	var SVC_NET = /(network|firewall|dnsmasq|odhcpd|wireguard|amnezia|zerotier|warp|zapret|splify|steer|sqm|mwan3|tailscale|dnsproxy|https-dns|adguard|smartdns|podkop|sing-box|xray|openvpn|vpn)/i;
+	var SVC_NET = /(network|firewall|dnsmasq|odhcpd|wireguard|amnezia|zerotier|warp|zapret|steer|sqm|mwan3|tailscale|dnsproxy|https-dns|adguard|smartdns|podkop|sing-box|xray|openvpn|vpn)/i;
 
 	function svcGroup(name) {
 		if (SVC_SYSTEM.test(name))
