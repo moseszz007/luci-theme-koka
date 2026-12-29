@@ -1157,14 +1157,11 @@ function ensureStyles() {
 body[data-page="admin-status-koka"] .fs-main{background:transparent;position:relative;z-index:0;isolation:isolate}
 body[data-page="admin-status-koka"] .fs-footer{background:transparent}
 .koka-aurora i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;opacity:.26;background:radial-gradient(circle at 50% 50%,var(--koka-glow-a,#7aa2ff) 0%,transparent 68%)}
-.koka-aurora i:nth-child(1){top:-22%;left:-12%;animation:koka-drift-a 32s ease-in-out infinite alternate}
-.koka-aurora i:nth-child(2){top:-18%;right:-16%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-b,#8b5cf6) 0%,transparent 68%);animation:koka-drift-b 38s ease-in-out infinite alternate}
-.koka-aurora i:nth-child(3){bottom:-22%;left:22%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-c,#2dd4bf) 0%,transparent 68%);animation:koka-drift-c 44s ease-in-out infinite alternate}
-@keyframes koka-drift-a{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vw,7vh,0) scale(1.12)}}
-@keyframes koka-drift-b{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-7vw,5vh,0) scale(.95)}}
-@keyframes koka-drift-c{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(4vw,-6vh,0) scale(1.1)}}
-.koka-glass .koka-card{background:linear-gradient(160deg,color-mix(in srgb,var(--an) 60%,transparent),color-mix(in srgb,var(--an) 38%,transparent));border-color:rgba(255,255,255,.1);box-shadow:0 22px 48px rgba(2,8,23,.28),inset 0 1px 0 rgba(255,255,255,.08);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
-.koka-glass .koka-hero{background:linear-gradient(130deg,color-mix(in srgb,var(--a) 20%,transparent),color-mix(in srgb,var(--an) 50%,transparent));border-color:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(20px) saturate(1.35);backdrop-filter:blur(20px) saturate(1.35)}
+.koka-aurora i:nth-child(1){top:-22%;left:-12%}
+.koka-aurora i:nth-child(2){top:-18%;right:-16%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-b,#8b5cf6) 0%,transparent 68%)}
+.koka-aurora i:nth-child(3){bottom:-22%;left:22%;background:radial-gradient(circle at 50% 50%,var(--koka-glow-c,#2dd4bf) 0%,transparent 68%)}
+.koka-glass .koka-card{background:linear-gradient(160deg,color-mix(in srgb,var(--an) 66%,transparent),color-mix(in srgb,var(--an) 48%,transparent));border-color:rgba(255,255,255,.1);box-shadow:0 22px 48px rgba(2,8,23,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+.koka-glass .koka-hero{background:linear-gradient(130deg,color-mix(in srgb,var(--a) 20%,transparent),color-mix(in srgb,var(--an) 58%,transparent));border-color:rgba(255,255,255,.12)}
 #view .koka-dash{display:flex;flex-direction:column;gap:16px;color:var(--d)}
 .koka-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:22px;border:1px solid color-mix(in srgb,var(--S) 70%,transparent);border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--a) 14%,var(--an)),var(--an) 55%);box-shadow:0 14px 40px rgba(2,8,23,.16),inset 0 1px 0 rgba(255,255,255,.05)}
 .koka-hero::after{content:"";position:absolute;right:-120px;top:-150px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a) 28%,transparent),transparent 70%);pointer-events:none}

@@ -89,6 +89,9 @@ html:not([data-palette])[data-darkmode="false"] body {
 	opacity: .26;
 	background: radial-gradient(circle at 50% 50%, var(--koka-glow-a, #7aa2ff) 0%, transparent 68%);
 }
+.koka-aurora i:nth-child(1) {
+	top: -22%; left: -12%;
+}
 .koka-aurora i:nth-child(2) {
 	top: -18%; right: -16%;
 	background: radial-gradient(circle at 50% 50%, var(--koka-glow-b, #8b5cf6) 0%, transparent 68%);
@@ -98,25 +101,10 @@ html:not([data-palette])[data-darkmode="false"] body {
 	background: radial-gradient(circle at 50% 50%, var(--koka-glow-c, #2dd4bf) 0%, transparent 68%);
 }
 
-/* The drifting glow is a constant repaint behind every blurred panel, so it
- * only runs on large screens with a real pointer. Phones and touch devices
- * get the same look, frozen вЂ” that is what keeps scrolling smooth. */
-@media (min-width: 1024px) and (pointer: fine) {
-	.koka-aurora i { will-change: transform; }
-	.koka-aurora i:nth-child(1) { top: -22%; left: -12%; animation: koka-drift-a 32s ease-in-out infinite alternate; }
-	.koka-aurora i:nth-child(2) { animation: koka-drift-b 38s ease-in-out infinite alternate; }
-	.koka-aurora i:nth-child(3) { animation: koka-drift-c 44s ease-in-out infinite alternate; }
-}
-@media (max-width: 1023px), (pointer: coarse) {
-	.koka-aurora i {
-		animation: none !important;
-		will-change: auto !important;
-	}
-	.koka-aurora i:nth-child(1) { top: -22%; left: -12%; }
-}
-@keyframes koka-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vw, 7vh, 0) scale(1.12); } }
-@keyframes koka-drift-b { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-7vw, 5vh, 0) scale(.95); } }
-@keyframes koka-drift-c { from { transform: translate3d(0, 0, 0) scale(.95); } to { transform: translate3d(4vw, -6vh, 0) scale(1.1); } }
+/* Aurora is intentionally static: the view is identical, but there is no
+ * 32–44s transform animation forcing a full-screen repaint + backdrop blur
+ * recomposition on every frame. That drift made browser audio stutter on
+ * desktops while any Koka page was open and was worst during navigation. */
 
 /* Glass panels across the whole theme. */
 .fs-main,
@@ -133,14 +121,15 @@ html:not([data-palette])[data-darkmode="false"] body {
 .koka-glass #view .cbi-section,
 .koka-glass .fs-ap-card {
 	background: linear-gradient(160deg,
-		color-mix(in srgb, var(--an) 56%, transparent),
-		color-mix(in srgb, var(--an) 36%, transparent)) !important;
+		color-mix(in srgb, var(--an) 64%, transparent),
+		color-mix(in srgb, var(--an) 46%, transparent)) !important;
 	border-color: rgba(255, 255, 255, .08) !important;
 	box-shadow:
 		0 18px 40px rgba(2, 8, 23, .22),
 		inset 0 1px 0 rgba(255, 255, 255, .06) !important;
-	-webkit-backdrop-filter: blur(18px) saturate(1.2);
-	backdrop-filter: blur(18px) saturate(1.2);
+	/* No per-card backdrop blur: only the smooth page gradient is behind the
+	 * card, so the blur was invisible yet created a full-size blur surface per
+	 * section and made page switches expensive. */
 }
 
 /* РЎС‚РµРєР»Рѕ С€Р°РїРєРё Р¶РёРІС‘С‚ РЅР° РїСЃРµРІРґРѕСЌР»РµРјРµРЅС‚Рµ, Р° РЅРµ РЅР° СЃР°РјРѕРј .fs-sidebar.
@@ -174,8 +163,8 @@ html:not([data-palette])[data-darkmode="false"] body {
 	background: color-mix(in srgb, var(--an) 62%, transparent);
 	border-radius: inherit;
 	pointer-events: none;
-	-webkit-backdrop-filter: blur(18px) saturate(1.2);
-	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(12px) saturate(1.15);
+	backdrop-filter: blur(12px) saturate(1.15);
 	/* Отдельный слой для блюра: без него липкая шапка пересобирает
 	 * подложку на каждом кадре и иконки поверх неё визуально дрожат. */
 	transform: translateZ(0);
@@ -194,15 +183,15 @@ html:not([data-palette])[data-darkmode="false"] body {
 	background: color-mix(in srgb, var(--an) 78%, transparent) !important;
 	border-color: rgba(255, 255, 255, .12) !important;
 	box-shadow: 0 24px 60px rgba(2, 8, 23, .38) !important;
-	-webkit-backdrop-filter: blur(22px) saturate(1.2);
-	backdrop-filter: blur(22px) saturate(1.2);
+	-webkit-backdrop-filter: blur(16px) saturate(1.15);
+	backdrop-filter: blur(16px) saturate(1.15);
 }
 
 .koka-glass .fs-search-box {
 	background: color-mix(in srgb, var(--an) 80%, transparent) !important;
 	border-color: var(--fs-border) !important;
-	-webkit-backdrop-filter: blur(20px) saturate(1.2);
-	backdrop-filter: blur(20px) saturate(1.2);
+	-webkit-backdrop-filter: blur(14px) saturate(1.15);
+	backdrop-filter: blur(14px) saturate(1.15);
 }
 
 /* РћРІРµСЂР»РµР№ РЅРµ Р°РЅРёРјРёСЂСѓРµРј: РёРЅР°С‡Рµ РјРѕРґР°Р»РєР° РІРЅСѓС‚СЂРё РЅРµРіРѕ РЅРµ РјРѕР¶РµС‚ РїРѕРєР°Р·Р°С‚СЊ Р±Р»СЋСЂ,
@@ -228,9 +217,9 @@ html:not([data-palette])[data-darkmode="false"] body {
 
 .koka-glass ul.dropdown,
 .koka-glass .cbi-dropdown > ul.dropdown {
-	background: color-mix(in srgb, var(--an) 82%, transparent) !important;
-	-webkit-backdrop-filter: blur(20px) saturate(1.2);
-	backdrop-filter: blur(20px) saturate(1.2);
+	background: color-mix(in srgb, var(--an) 84%, transparent) !important;
+	-webkit-backdrop-filter: blur(14px) saturate(1.15);
+	backdrop-filter: blur(14px) saturate(1.15);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
