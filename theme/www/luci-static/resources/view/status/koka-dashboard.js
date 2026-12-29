@@ -1132,7 +1132,10 @@ function ensureStyles() {
 	if (document.getElementById('koka-dash-style'))
 		return;
 
-	document.head.appendChild(E('style', { 'id': 'koka-dash-style' }, `
+	/* data-fs-shell: this is our own trusted stylesheet; keep it out of the
+	 * app-CSS fencing layer so normal specificity/order applies between it
+	 * and koka-skin.css instead of the unlayered skin always winning. */
+	document.head.appendChild(E('style', { 'id': 'koka-dash-style', 'data-fs-shell': '1' }, `
 :root{
 --kd-router:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='8' x='2' y='14' rx='2'/%3E%3Cpath d='M6.01 18H6'/%3E%3Cpath d='M10.01 18H10'/%3E%3Cpath d='M15 10v4'/%3E%3Cpath d='M17.84 7.17a4 4 0 0 0-5.66 0'/%3E%3Cpath d='M20.66 4.34a8 8 0 0 0-11.31 0'/%3E%3C/svg%3E");
 --kd-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M2 12h20'/%3E%3Cpath d='M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20'/%3E%3C/svg%3E");

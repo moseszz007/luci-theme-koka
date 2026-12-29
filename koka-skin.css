@@ -7380,7 +7380,8 @@ body[data-page="admin-system-filebrowser"] #view .cbi-value:has(.cbi-filebrowser
 
 body[data-page="admin-system-filebrowser"] #view .cbi-value:has(.cbi-filebrowser) > div[id^="cbid"] {
 	width: 100% !important;
-	max-width: none !important;
+	max-width: 1080px !important;
+	margin-inline: auto !important;
 	flex: 1 1 100% !important;
 }
 

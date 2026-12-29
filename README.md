@@ -84,9 +84,9 @@
 Пакет ставит тему, иконки и дашборд и сразу включает Koka в LuCI.
 
 ```sh
-opkg install luci-theme-koka_2026.12.29-r279_all.ipk
+opkg install luci-theme-koka_2026.12.29-r280_all.ipk
 # или для apk (пакет без подписи):
-apk add --allow-untrusted luci-theme-koka-2026.12.29-r279.apk
+apk add --allow-untrusted luci-theme-koka-2026.12.29-r280.apk
 ```
 
 Или одной командой установщиком:
@@ -136,8 +136,13 @@ sh /root/luci-theme-koka/uninstall-koka-theme.sh  # удалить файлы р
 ```sh
 py -3 make-koka-icons.py        # пересобрать icons/*.svg
 py -3 make-koka-interfaces.py   # пересобрать koka-interfaces.js из стокового LuCI
-py -3 packages/build-packages.py --version 2026.11.27-r20
+py -3 packages/build-packages.py --version 2026.12.29-r280
+py -3 tools/smoke-ui.py --host http://192.168.1.1 --password "<пароль LuCI>"
 ```
+
+`tools/smoke-ui.py` — smoke-проверка 14 ключевых страниц LuCI в headless
+Chrome/Edge: JS-исключения, 404, горизонтальное переполнение. Нужен
+`pip install websocket-client` и установленный браузер (или `--browser`).
 
 Структура исходников темы:
 

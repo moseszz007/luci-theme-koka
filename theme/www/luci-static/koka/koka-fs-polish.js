@@ -2705,6 +2705,7 @@
 		var link = document.createElement('link');
 		link.id = 'koka-zm-css';
 		link.rel = 'stylesheet';
+		link.setAttribute('data-fs-shell', '1');
 		link.href = href + tok;
 		document.head.appendChild(link);
 	}
